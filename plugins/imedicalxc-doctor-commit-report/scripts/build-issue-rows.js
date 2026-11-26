@@ -9,6 +9,9 @@
  * 每周问题登记》目标表 9 列标准行值，输出结构化 JSON（UTF-8 无 BOM），供 Agent
  * 经 tencent_docs MCP 读表去重后批量写入。
  *
+ * 星级为初评（impactRatingStage=preliminary）时同样登记，登记行不留评级时点标记；
+ * 回评定档后按同一批短哈希回写该行（见 SKILL 步骤 ⑨）。
+ *
  * 用法：
  *   node build-issue-rows.js <evaluations.json> [--date YYYY-MM-DD]
  *
@@ -152,11 +155,6 @@ function main() {
     throw new Error(`输入文件应为评估条目数组或 { evaluations: [...] } 结构: ${inputPath}`);
   }
   const impactRatingStage = parsed && !Array.isArray(parsed) && parsed.impactRatingStage ? String(parsed.impactRatingStage) : null;
-  if (impactRatingStage === 'preliminary') {
-    throw new Error(
-      '影响范围星级仍为初评（impactRatingStage=preliminary）：测试用例 / 联调用例产出后先回评定档，再登记低星问题。'
-    );
-  }
 
   const label = labelOf(inputPath);
   const date = opts.date || todayYMD();
