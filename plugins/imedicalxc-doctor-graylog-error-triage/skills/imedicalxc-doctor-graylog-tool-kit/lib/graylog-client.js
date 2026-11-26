@@ -2,7 +2,7 @@
 // Graylog 查询客户端：Views / legacy 两种搜索、异步轮询、分页与窗口切片、ERROR+慢请求两路并集。
 // 只依赖连接对象与查询配置，不读写任何插件文件。
 
-const { parseSlow } = require('./log-parse');
+const { parseSlow, extractUrls } = require('./log-parse');
 
 function authHeaders(conn) {
   if (conn.cookie) return { Cookie: `authentication=${conn.cookie}` };
@@ -355,16 +355,20 @@ async function enrichTracePeers(conn, envCfg, cfg, items, win) {
   const q = cfg.query || {};
   if (q.traceLookup === false) return new Map();
   const ids = [...new Set(items.map((i) => i.traceId).filter(Boolean))]
-    .slice(0, Number(q.maxTraceLookups) || 20);
+    .slice(0, Number(q.maxTraceLookups) || 300);
   const peers = new Map();
+  // 请求入口日志（HeaderFilter 等）可能略早于错误发生时刻，向前多留一段窗口
+  const lookbackMin = Number(q.traceUrlLookbackMinutes);
+  const from = new Date(win.from.getTime() - (Number.isFinite(lookbackMin) && lookbackMin > 0 ? lookbackMin : 15) * 60000);
 
   for (const id of ids) {
     try {
       const r = await searchPage(conn, envCfg, q, {
-        query: `traceId:${id}`, from: win.from.toISOString(), to: win.to.toISOString(),
+        query: `traceId:${id}`, from: from.toISOString(), to: win.to.toISOString(),
         limit: 200, offset: 0, sort: 'ASC',
       });
       const apps = new Map();
+      let first = null;
       for (const m of r.messages) {
         const appName = String(m.app_name || m.application || '') || '(未标注)';
         const cur = apps.get(appName) || { appName, count: 0, hasError: false };
@@ -372,11 +376,23 @@ async function enrichTracePeers(conn, envCfg, cfg, items, win) {
         const lvl = String(m.level_name || m.level || '').toUpperCase();
         if (lvl.includes('ERROR') || lvl === '3') cur.hasError = true;
         apps.set(appName, cur);
+        // 第一责任人：ASC 顺序下第一条含请求 URL 的日志，多 URL 时取第一个
+        if (!first) {
+          const urls = extractUrls(m.full_message || m.message || '');
+          if (urls.length > 0) {
+            first = {
+              url: urls[0],
+              ts: m.timestamp || '',
+              appName,
+              message: String(m.message || m.full_message || '').slice(0, 500),
+            };
+          }
+        }
       }
-      peers.set(id, [...apps.values()]);
+      peers.set(id, { peers: [...apps.values()], firstUrl: first });
     } catch (err) {
       console.warn(`[WARN] traceId ${id} 邻域查询失败，跳过: ${err.message}`);
-      peers.set(id, []);
+      peers.set(id, { peers: [], firstUrl: null });
     }
   }
   return peers;

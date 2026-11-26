@@ -6,11 +6,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadConfig, resolvePath, pluginPath } = require('./config-env');
+const pii = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/pii');
 
 const BOOLEAN_FLAGS = new Set(['latest', 'check', 'stdout', 'help']);
 const SAFE_NAME_RE = /[\\/:*?"<>|\s]+/g;
 // markdown 代码围栏用字符码构造：字面量三反引号在多层代码嵌套里容易被吞掉
 const FENCE = String.fromCharCode(96, 96, 96);
+let piiCfg = {};
 
 function parseArgs(argv) {
   const args = {};
@@ -63,7 +65,7 @@ function redact(text, extra) {
       console.warn('[WARN] redactPatterns 中存在非法正则，已跳过: ' + raw);
     }
   }
-  return out;
+  return pii.sanitize(out, piiCfg);
 }
 
 function stackExcerpt(raw, maxLines) {
@@ -173,12 +175,14 @@ function validateOutput(name, md) {
   if (/(?:token|密码)\s*(?:信息)?\s*(?:为|是)?\s*[：:]\s*(?!\*\*\*)[A-Za-z0-9_\-+/=.]{16,}/i.test(md)) return name + ': 残留 token 明文';
   if (/%22(?:password|token)%22%3A%22(?!\*\*\*)/i.test(md)) return name + ': 残留 URL 编码凭据';
   if (/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(md)) return name + ': 残留 IP 地址';
+  const residual = pii.detect(md, piiCfg);
+  if (residual.length > 0) return name + ': 残留患者/医护/标识信息（' + residual.join('、') + '）';
   return '';
 }
 
 // 只清理「状态快照」型产物：通知与基础设施报告过期后会让读者以为问题仍在；
 // 本组问题 / 巡检总览是历史轨迹，不在此列。旧英文名兼容到历史目录清空为止
-const STALE_SNAPSHOT_RE = /^(?:(?:notify|report-infra)-.*|(?:他组通知|基础设施)-.*)\.md$/i;
+const STALE_SNAPSHOT_RE = /^(?:(?:notify|report-infra)-.*|(?:他组通知|基础设施|无法认定组)-.*)\.md$/i;
 
 function pruneStale(outDir, keepNames, currentHm) {
   const keep = new Set(keepNames);
@@ -331,6 +335,7 @@ function evidenceLabel(c) {
   const lv = evidenceLevelOf(c);
   if (lv === 'module-frame') return '有本组堆栈帧（module-frame）';
   if (lv === 'interface-fqcn') return '接口全限定名（interface-fqcn，慢请求无堆栈，按接口包前缀归属）';
+  if (lv === 'url-prefix') return '请求入口 URL（url-prefix，按微服务端口表前缀归属）';
   if (lv === 'app-only') return '仅应用名推断（app-only，无本组代码证据）';
   return '-';
 }
@@ -457,7 +462,13 @@ function renderCluster(no, c, ctx) {
     if (basis) L.push('| 处置依据 | ' + redact(String(basis), redactPatterns) + ' |');
   }
   L.push('| 归属 | ' + c.ownerKind + (c.ownerModule ? ' / ' + c.ownerModule : '') + (c.ownerGroup ? ' / ' + c.ownerGroup : '') + ' |');
-  L.push('| 归属判定 | ' + c.rule + '（' + c.confidence + '） |');
+  let ownerVerdict = c.rule + '（' + c.confidence + '）';
+  if (c.requestUrl) {
+    ownerVerdict += '<br>第一责任人 URL：`' + redact(c.requestUrl, redactPatterns) + '`';
+  } else if (String(c.rule || '').startsWith('url-prefix')) {
+    ownerVerdict += '<br>第一责任人 URL：未获取（trace 内无含请求 URL 的日志）';
+  }
+  L.push('| 归属判定 | ' + ownerVerdict + ' |');
   L.push('| 来源 | ' + originLabel(c) + ' |');
   L.push('| 证据等级 | ' + evidenceLabel(c) + ' |');
   if (slow) {
@@ -675,13 +686,25 @@ function renderSummary(payload, fileNames, ctx) {
   const selfSlow = typeof s.selfSlow === 'number' ? s.selfSlow : 0;
   const selfMf = typeof s.selfModuleFrame === 'number' ? s.selfModuleFrame : selfTotal - selfSlow;
   const selfAo = typeof s.selfAppOnly === 'number' ? s.selfAppOnly : 0;
+  const selfUrl = typeof s.selfUrlPrefix === 'number' ? s.selfUrlPrefix : 0;
   L.push('| 本组（有本组堆栈帧） | ' + selfMf + ' | 出根因与修正方案 |');
+  L.push('| 本组（URL 入口归属） | ' + selfUrl + ' | 按微服务端口表 URL 前缀判定（第一责任人原则），需结合堆栈定性 |');
   L.push('| 本组（仅应用名推断） | ' + selfAo + ' | 列证据但不定性，需交叉基础设施/他组簇 |');
   L.push('| 本组（慢请求） | ' + selfSlow + ' | 分析耗时原因，出优化方案 |');
   L.push('| 基础设施 | ' + (s.infra || 0) + ' | 仅汇总，不单独推送 |');
   L.push('| 他组 | ' + (s.externalClusters || 0) + '（' + (s.externalGroups || 0) + ' 组） | 生成转发文档并推送 |');
   L.push('| 无关 | ' + (s.unrelated || 0) + ' | 他组应用自身故障，本组未参与，仅统计不推送 |');
-  L.push('| 待定 | ' + (s.unknown || 0) + ' | 不推送，进人工确认队列 |');
+  // URL 前缀判不了的簇与「传统规则判不出」的待定分开展示：前者只进无法认定组，不进本组报告
+  const unknownClustersOf = ((payload.groups || {}).unknown || {}).clusters || [];
+  const urlUnknown = typeof s.urlUnresolved === 'number'
+    ? s.urlUnresolved
+    : unknownClustersOf.filter((c) => String(c.rule || '').startsWith('url-prefix')).length;
+  const tradUnknown = Math.max(0, (s.unknown || 0) - urlUnknown);
+  if (urlUnknown > 0) L.push('| 无法认定（URL 前缀缺失/未命中） | ' + urlUnknown + ' | 一律只进 `无法认定组-*.md`，不推送、不在本组报告重复展开 |');
+  if (tradUnknown > 0) L.push('| 待定（传统规则判不出） | ' + tradUnknown + ' | 待定队列，人工校准后再补 `ownerGroups` |');
+  if (urlUnknown === 0 && tradUnknown === 0 && (s.unknown || 0) > 0) {
+    L.push('| 待定 / 无法认定 | ' + s.unknown + ' | 不推送；URL 前缀无法认定时写入 `无法认定组-*.md` |');
+  }
   L.push('');
   const originN = (o) => all.filter((c) => c.origin === o).length;
   const originMissing = all.filter((c) => !c.origin).length;
@@ -746,14 +769,15 @@ function renderSelf(payload, ctx) {
   const errors = clusters.filter((c) => c.kind !== 'slow');
   const slows = clusters.filter((c) => c.kind === 'slow');
   const withFrame = errors.filter((c) => evidenceLevelOf(c) === 'module-frame');
-  const inferred = errors.filter((c) => evidenceLevelOf(c) !== 'module-frame');
+  const urlBased = errors.filter((c) => evidenceLevelOf(c) === 'url-prefix');
+  const inferred = errors.filter((c) => !['module-frame', 'url-prefix'].includes(evidenceLevelOf(c)));
   const p0 = clusters.filter((c) => severityOf(c, ctx.queue.get(c.errorHash)) === 'P0').length;
   const p1 = clusters.filter((c) => severityOf(c, ctx.queue.get(c.errorHash)) === 'P1').length;
   const L = [];
   L.push('# 本组报错与慢请求明细（' + payload.env + ' 环境 · ' + (g.label || '医生站') + '）');
   L.push('');
   L.push('- 生成时间：' + fmtLocal(payload.generatedAt) + '（本地时间 UTC+8）');
-  L.push('- 本组簇数：' + clusters.length + '（报错 ' + errors.length + '：有本组堆栈帧 ' + withFrame.length + ' / 仅应用名推断 ' + inferred.length + '；慢请求 ' + slows.length + '）');
+  L.push('- 本组簇数：' + clusters.length + '（报错 ' + errors.length + '：有本组堆栈帧 ' + withFrame.length + ' / URL 入口 ' + urlBased.length + ' / 仅应用名推断 ' + inferred.length + '；慢请求 ' + slows.length + '）');
   L.push('- 严重度：P0 ' + p0 + ' 簇 / P1 ' + p1 + ' 簇（脚本初判，分析轮结论可改判）');
   const dispOfSelf = (c) => dispositionOf(c, ctx.queue.get(c.errorHash));
   const dispCountSelf = (d) => clusters.filter((c) => c.kind !== 'slow' && dispOfSelf(c) === d).length;
@@ -765,7 +789,11 @@ function renderSelf(payload, ctx) {
   L.push('');
   // 报告按处置分流分章（运行时缺陷 / 需人工介入 / 日志级别复核 / 业务控制 / 慢请求），
   // 章内先有本组帧、再仅应用名、最后慢请求；章节顺序与「处置分流」表一致，编号一一对应。
-  const rankOf = (c) => (c.kind === 'slow' ? 2 : (evidenceLevelOf(c) === 'module-frame' ? 0 : 1));
+  const rankOf = (c) => {
+    if (c.kind === 'slow') return 2;
+    const lv = evidenceLevelOf(c);
+    return (lv === 'module-frame' || lv === 'url-prefix') ? 0 : 1;
+  };
   const sortByEvidence = (list) => list.slice().sort((a, b) => rankOf(a) - rankOf(b));
   const chapterRows = DISPOSITION_ORDER
     .map((d) => ({ d, list: sortByEvidence(clusters.filter((c) => dispOfSelf(c) === d)) }))
@@ -835,9 +863,13 @@ function renderSelf(payload, ctx) {
         L.push('> 慢请求日志由框架 `LogFilter` 以 WARN 打印，**没有堆栈**：归属优先按接口全限定名的包前缀判定，');
         L.push('> 前缀未登记时退回应用名推断（见各簇「证据等级」行，不得直接定性为本组缺陷）。');
         L.push('> 每簇必须分析耗时原因：按最慢样例 traceId 拉全链路，分阶段分解耗时，区分数据量正常与代码缺陷。');
-      } else if (list.some((c) => evidenceLevelOf(c) !== 'module-frame')) {
+      } else if (list.some((c) => evidenceLevelOf(c) === 'app-only')) {
         L.push('> 本章含「仅应用名推断」簇（无本组代码证据）：仅凭应用名 `his-mediway-server` 判定归属，');
         L.push('> **不能证明异常由本组代码抛出**；请先看同 traceId 是否存在基础设施/他组簇，再决定是否按本组缺陷处理。');
+      }
+      if (list.some((c) => evidenceLevelOf(c) === 'url-prefix')) {
+        L.push('> 本章含「URL 入口」簇：归属按 trace 中第一条含请求 URL 的日志命中微服务端口表判定（第一责任人原则），');
+        L.push('> 只说明请求落在本组负责的 URL 前缀内，不等于异常出在本组代码，仍需结合堆栈与源码定位定性。');
       }
       if (row.d === 'business-control') {
         L.push('> 业务正常处理抛出，不强制改码；若发现实为程序缺陷，用 `analysis.disposition` 改判。');
@@ -864,13 +896,22 @@ function renderSelf(payload, ctx) {
       for (const line of renderCluster('C' + (i + 1), c, ctx)) L.push(line);
     });
   }
-  if (unknown.clusters && unknown.clusters.length > 0) {
+  // URL 前缀判不了的簇（含 trace 取不到 URL 的 url-prefix-missing）一律只进「无法认定组」，
+  // 不在这里重复展开，避免同一簇在本组报告里被当成待人工确认的归属问题反复出现。
+  const unknownAll = unknown.clusters || [];
+  const urlUndetermined = unknownAll.filter((c) => String(c.rule || '').startsWith('url-prefix'));
+  const pendingUnknown = unknownAll.filter((c) => !String(c.rule || '').startsWith('url-prefix'));
+  if (urlUndetermined.length > 0) {
+    L.push('> 另有 ' + urlUndetermined.length + ' 簇为 URL 判不了归属（`url-prefix-missing` / `url-prefix-unresolved`），**一律只在 `无法认定组-*.md`**，不在本文件展开。');
+    L.push('');
+  }
+  if (pendingUnknown.length > 0) {
     L.push('# 附录：待定归属（需人工确认，未推送）');
     L.push('');
     L.push('以下簇无法确认归属，已进入待确认队列。确认后可修改 `config/graylog-triage.json` 的 `ownerGroups` 或补充 `external.appGroups`。');
     L.push('');
     const offset = clusters.length;
-    unknown.clusters.forEach((c, i) => {
+    pendingUnknown.forEach((c, i) => {
       for (const line of renderCluster(offset + i + 1, c, ctx)) L.push(line);
     });
   }
@@ -942,9 +983,49 @@ function renderExternal(payload, bucket, ctx) {
   return L.join('\n');
 }
 
+// 第一责任人原则下，URL 缺失或未命中前缀的簇单独成文，避免混在本组与待定附录里无人认领
+function renderUndetermined(payload, ctx) {
+  const clusters = ((payload.groups || {}).unknown || {}).clusters || [];
+  const u = payload.urlPrefixMap || {};
+  const label = u.label || '无法认定组';
+  const errors = clusters.filter((c) => c.kind !== 'slow');
+  const slows = clusters.filter((c) => c.kind === 'slow');
+  const L = [];
+  L.push('# ' + label + '：URL 前缀无法认定（' + payload.env + ' 环境）');
+  L.push('');
+  L.push('> 本文件收集两类簇：按「第一责任人原则」无法从请求 URL 判定责任组的簇（`url-prefix-*`），以及 URL 规则未启用时传统规则判不出的待定簇；均不推送他组。');
+  L.push('> `url-prefix-missing`（trace 内取不到请求 URL）与 `url-prefix-unresolved`（前缀未登记/快照缺失）的簇**一律只在本文件列出**，不在 `本组问题-*` 的待定附录重复展开。');
+  if (!u.enabled) L.push('> 当前 URL 前缀规则未启用或无可用快照，本文件包含的是传统归属判定无法定性的簇。');
+  L.push('');
+  L.push('- 生成时间：' + fmtLocal(payload.generatedAt));
+  if (u.file) L.push('- URL 前缀表：`' + u.file + '`（快照 ' + (u.fetchedDate || '-') + (u.stale ? '，非当日' : '') + '，' + (u.prefixCount || 0) + ' 条前缀）');
+  if (u.docUrl) L.push('- 来源文档：' + u.docUrl);
+  L.push('- 簇数：' + clusters.length + '（报错 ' + errors.length + ' / 慢请求 ' + slows.length + '）');
+  L.push('');
+  L.push('常见原因：');
+  L.push('');
+  L.push('- `url-prefix-missing`：trace 内没有包含请求 URL 的日志，**且应用名/logger/堆栈帧均无法定性**（缺 URL 不短路，传统判定链先跑）；');
+  L.push('- `url-prefix-unresolved`：有请求 URL，但未命中「微服务端口」页签的任何 URL 前缀；');
+  L.push('- 其他：URL 规则未启用，且堆栈/应用名/logger 均无法定性。');
+  L.push('');
+  L.push('> 补齐方式：在腾讯文档「微服务端口」页签补充 URL 前缀后执行 `node scripts/sync-url-prefix.js --force`；');
+  L.push('> 或在 `config/graylog-triage.json` 的 `ownerGroups` 中扩展包名/应用名规则。');
+  L.push('');
+  if (clusters.length === 0) {
+    L.push('本窗口内没有无法认定归属的簇。');
+    L.push('');
+    return L.join('\n');
+  }
+  clusters.forEach((c, i) => {
+    for (const line of renderCluster(i + 1, c, ctx)) L.push(line);
+  });
+  return L.join('\n');
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const cfg = loadConfig();
+  piiCfg = cfg.pii || {};
   const envId = String(args.env || cfg.defaultEnv || '87');
   if (!(cfg.environments || {})[envId]) {
     console.error('[ERROR] 未配置环境 ' + envId);
@@ -1022,6 +1103,10 @@ function main() {
   }
   for (const bucket of payload.groups.external || []) {
     outputs.push(['他组通知-' + safeName(bucket.group) + '-' + hm + '.md', renderExternal(payload, bucket, notifyCtx)]);
+  }
+  const unknownClusters = ((payload.groups || {}).unknown || {}).clusters || [];
+  if (unknownClusters.length > 0) {
+    outputs.push(['无法认定组-' + hm + '.md', renderUndetermined(payload, selfCtx)]);
   }
 
   const written = [];

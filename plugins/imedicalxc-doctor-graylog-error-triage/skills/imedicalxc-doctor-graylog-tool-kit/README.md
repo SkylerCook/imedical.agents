@@ -1,8 +1,10 @@
-# graylog-toolkit
+# imedicalxc-doctor-graylog-tool-kit
+
+内嵌于 `imedicalxc-doctor-graylog-error-triage` 插件的 skill（`skills/imedicalxc-doctor-graylog-tool-kit/`），不再作为独立插件安装。
 
 可复用的 Graylog 巡检工具链：**查询客户端 + 日志解析 + 归属/处置规则引擎 + 薄 CLI**。零第三方依赖，Node >= 18，CommonJS。
 
-本插件不产生报告、不推送、不维护水位线与去重状态——这些属于消费方（如 `imedicalxc-doctor-graylog-error-triage`）。本插件只回答四个问题：
+本 skill不产生报告、不推送、不维护水位线与去重状态——这些属于消费方（如 `imedicalxc-doctor-graylog-error-triage`）。本 skill只回答四个问题：
 
 1. 怎么从 Graylog 取回 ERROR 与慢请求两路日志；
 2. 怎么把原始日志解析成带 `errorHash` 的条目与簇；
@@ -20,14 +22,14 @@
 | `lib/owner-index.js` | 归属索引：配置声明 ∪ 工作区源码扫描，`classify(item) → ownerKind/ownerGroup/origin/证据等级` |
 | `lib/classify.js` | 规则引擎：聚簇、处置分类、严重度、分桶（`groupClusters`），规则全部来自配置 |
 | `lib/log-site-locate.js` | 按 `logger_name` + 文案反查源码 `log.*` 语句（缓存可关） |
-| `bin/graylog-toolkit.js` | 薄 CLI（JSON 输入输出） |
+| `bin/imedicalxc-doctor-graylog-tool-kit.js` | 薄 CLI（JSON 输入输出） |
 | `config/schema.json` | 配置 schema；`config/example.config.json` 为可跑样例 |
 
 ## 作为库使用
 
 ```js
 const path = require('node:path');
-const toolkit = require('<repo>/.agents/plugins/graylog-toolkit');
+const toolkit = require('<repo>/.agents/plugins/imedicalxc-doctor-graylog-error-triage/skills/imedicalxc-doctor-graylog-tool-kit');
 
 const ctx = toolkit.config.createContext({ repoRoot: process.cwd() });
 const conn = toolkit.config.resolveConnection(ctx, cfg, 'prod');
@@ -46,10 +48,10 @@ const sites = toolkit.logSiteLocate.locateLogSites(cfg, appOnlyClusters, { repoR
 ## 作为 CLI 使用
 
 ```bash
-node bin/graylog-toolkit.js validate-config --config config/example.config.json
-node bin/graylog-toolkit.js collect  --config cfg.json --env prod --from 2026-11-22T00:00:00Z --to 2026-11-22T01:00:00Z --out raw.json
-node bin/graylog-toolkit.js classify --config cfg.json --raw raw.json --out classified.json --repo-root /path/to/repo
-node bin/graylog-toolkit.js locate   --config cfg.json --classified classified.json --raw raw.json --out sites.json
+node bin/imedicalxc-doctor-graylog-tool-kit.js validate-config --config config/example.config.json
+node bin/imedicalxc-doctor-graylog-tool-kit.js collect  --config cfg.json --env prod --from 2026-11-22T00:00:00Z --to 2026-11-22T01:00:00Z --out raw.json
+node bin/imedicalxc-doctor-graylog-tool-kit.js classify --config cfg.json --raw raw.json --out classified.json --repo-root /path/to/repo
+node bin/imedicalxc-doctor-graylog-tool-kit.js locate   --config cfg.json --classified classified.json --raw raw.json --out sites.json
 ```
 
 - `collect` 不维护水位线，一次调用一个窗口；水位线/去重/报告渲染由消费方负责。
@@ -59,7 +61,7 @@ node bin/graylog-toolkit.js locate   --config cfg.json --classified classified.j
 
 ## 配置
 
-只写**环境变量名**，真实连接值由 IDE mcp.json 或进程环境提供，本插件不落盘凭据。字段说明见 `config/schema.json`；归属相关关键项：
+只写**环境变量名**，真实连接值由 IDE mcp.json 或进程环境提供，本 skill不落盘凭据。字段说明见 `config/schema.json`；归属相关关键项：
 
 - `ownerGroups.self.repos`：本组源码仓库（相对 `repoRoot`），用于扫描真实模块前缀与日志语句；
 - `ownerGroups.self.packagePrefixTemplate` / `urlPrefixTemplate` / `appKeywords`：模块包与进程识别；

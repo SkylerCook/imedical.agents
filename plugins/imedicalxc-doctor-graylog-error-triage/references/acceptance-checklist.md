@@ -5,11 +5,11 @@
 | 层 | 前置 | 判据 | 无需 Graylog |
 |---|---|---|---|
 | L0 静态 | P1–P7 文件落盘 | `verify-install.js --strict` 全 PASS | 是 |
-| L1 渲染 | L0 通过 | fixture 四簇渲染出 summary/self/notify 三类文档，校验闸门反向测试生效 | 是 |
+| L1 渲染 | L0 通过 | fixture 四簇渲染出 summary/self/notify 三类文档，校验闸门反向测试生效；含无法判定 URL 的簇时另出 `无法认定组-*.md` | 是 |
 | L2 通知 | L1 通过 + 推送配置 + 令牌 | `push-notify.js --dry-run` 文本合规、去重与拒发闸门生效 | 是 |
 | L3 调度 | L2 通过 | Qoder 采集轮（Full Access）与分析轮（Auto Approval）已创建且 cron 错开；`qoder_cron run` 触发后日志 mtime + `[SUMMARY]`、产物、state cursor 三项齐备（`lastRunStatus` 不作判据）。回退 OS 时才校验 `install-schedule.ps1 -DryRun`。注意 `run-triage.ps1` **没有 `-DryRun`**，只有 `-Env` / `-McpConfig` / `-Limit` / `-SkipCollect` / `-SkipNotify` / `-NoLock`；连接配在工作区 `.mcp.json` 的环境（如 `cangwu-test`）采集轮须带 `-McpConfig .mcp.json` | 是 |
 | L4 取数 | graylog-87 注册 | `collect-errors.js --env 87` 退出 0，raw JSON 有真实 ERROR；日志两路计数齐备（`报错命中 N 条` + `慢请求（>=15s）命中 N 条…达标 N 条`）。慢请求达标 0 条可以是正常结果，但必须能看到这一路的计数，不能整路缺失 | 否 |
-| L5 归属 | L4 通过 | `classify-owner.js --calibrate` 观测证据齐备，待定桶可解释；慢请求簇按规则 `slow-interface-fqcn` 定组（**只有归本组的簇才另标证据等级 `interface-fqcn`**，他组簇不标该字段），前缀未登记的落 app-only/待定；不得因打印进程是 `his-mediway-server` 就判成本组 | 否 |
+| L5 归属 | L4 通过 | `classify-owner.js --calibrate` 观测证据齐备，待定桶可解释；慢请求簇按规则 `slow-interface-fqcn` 定组（**只有归本组的簇才另标证据等级 `interface-fqcn`**，他组簇不标该字段），前缀未登记的落 app-only/待定；不得因打印进程是 `his-mediway-server` 就判成本组。启用 `urlPrefixMap` 时另核：快照 `fetchedDate` 为当日或日志有保留旧快照的 WARN；`归属判定` 带 `第一责任人 URL`；命中前缀的簇组名与页签一致；有 URL 但未命中的记 `url-prefix-unresolved`，trace 无 URL 的必须先在 `归属判定` 里体现传统链结论（应用名/logger/堆栈帧），只有全链落空才记 `url-prefix-missing`；两类 `url-prefix-*` 的簇只出现在 `无法认定组-*.md` | 否 |
 | L6 穿透 | 前端索引可选构建 | `classified-*.json` 的 `frontend.degradeReason` 与实际相符（`no-target-cluster` / `no-frontend-entry` / `index-missing` / `codegraph-index-present-but-codegraph-mode-not-enabled`），每簇 `ui.degradeReason` 有明确解释。`effectiveMode` 当前硬编码 heuristic，**不会出现 codegraph 命中**；慢请求簇无 URL，计入 `no-http-request` 并跳过属正常 | 否 |
 | L7 连续 | L4–L6 通过 | 连续 3 轮真实巡检全部达标 | 否 |
 
@@ -43,6 +43,7 @@
 | 慢请求达标数恒为 0 但确有慢接口 | 阈值只能按解析出的毫秒数判，日志文案分档最高「15秒」。核对 `slowThresholdMs`（当前 15000）与 `parseSlow` 是否解析失败（解析失败会整条丢弃）。**改过阈值的话看新一轮日志打印的 `>=Ns` 是否跟着变**：筛选在采集阶段，对旧 raw 重跑分类只改文案、不改达标集合 |
 | 慢请求被误判成本组 | 打印进程 `his-mediway-server` 是聚合进程。按接口全限定名查归属，确认后补 `external.packagePrefixes`，**不得凭猜测塞进 self** |
 | 待定桶占比 > 30% | 先跑 `--calibrate`，按观测证据补配置，**不得凭猜测把前缀塞进 self** |
+| 无法认定组占比异常高 | 先跑 `sync-url-prefix.js --check` 看快照日期与 `conflicts`。`url-prefix-unresolved` → 页签漏登记，找文档维护人补前缀；`url-prefix-missing` → trace 内无入口 URL 且应用名/logger/堆栈帧都没定出归属（传统链已先跑），属客观事实不得强判——若大量簇都落这里，先怀疑传统链规则（logger 前缀/应用名映射）缺登记；刷新失败的看日志 WARN 与 `tencent-docs` 凭据 |
 | 他组误判 | 保留样本，回查判定命中原因，修正 appGroups/包前缀后重分类 |
 | 穿透全为 heuristic | 这是当前设计状态（`effectiveMode` 硬编码），**重建索引不会改变**。只有摘要显示 `index-missing` 时构建才有意义；慢请求簇无 URL，建索引也不会产生命中 |
 | P0 方案块长期占位 | 分析轮未轮到或证据不足。核对 `pending-queue.json` 的 `status`：`blocked` 须写明缺什么证据，不得改成 `analyzed` 蒙混 |

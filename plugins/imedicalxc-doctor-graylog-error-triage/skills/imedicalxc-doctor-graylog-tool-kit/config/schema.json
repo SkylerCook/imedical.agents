@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "graylog-toolkit config",
+  "title": "imedicalxc-doctor-graylog-tool-kit config",
   "description": "Graylog 巡检工具链配置。连接凭据不在此文件：只写环境变量名，真实值由 IDE mcp.json 或进程环境提供。",
   "type": "object",
   "required": ["environments", "query", "ownerGroups"],

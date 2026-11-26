@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// graylog-toolkit 薄 CLI：给没有 Node 代码的智能体插件/脚本用的 JSON 输入输出封装。
+// imedicalxc-doctor-graylog-tool-kit 薄 CLI：给没有 Node 代码的智能体插件/脚本用的 JSON 输入输出封装。
 // 子命令：validate-config / collect / classify / locate
 // 退出码：0 成功 / 1 运行或落盘失败 / 2 配置或连接不可用
 
@@ -39,7 +39,7 @@ function parseArgs(argv) {
 }
 
 function usage() {
-  console.log(`graylog-toolkit <command> [options]
+  console.log(`imedicalxc-doctor-graylog-tool-kit <command> [options]
 
 命令:
   validate-config  --config <file> [--repo-root <dir>]

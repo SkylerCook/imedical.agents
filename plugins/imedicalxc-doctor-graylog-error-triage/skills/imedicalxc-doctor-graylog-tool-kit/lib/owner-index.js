@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseStack, extractUrls } = require('./log-parse');
+const { loadUrlPrefixIndex, matchUrl, normalizePath } = require('./url-prefix-map');
 
 const SKIP_DIR_NAMES = new Set(['target', 'node_modules', 'logs', 'dist', 'build', 'out', 'bin']);
 const MAX_SCAN_DEPTH = 6;
@@ -226,6 +227,9 @@ function buildIndex(cfg, opts = {}) {
     reason: 'self 与 infra 仓库同时出现该包，已排除出双方，归入待定',
   }));
 
+  // 腾讯文档「微服务端口」URL 前缀快照：第一责任人原则的判定依据，缺失时整条规则禁用
+  const urlPrefixMap = loadUrlPrefixIndex(cfg, repoRoot);
+
   return {
     prefixes,
     appPrefixes,
@@ -234,6 +238,7 @@ function buildIndex(cfg, opts = {}) {
     genericLoggers,
     businessPackageRoot,
     infraUrlPrefixes,
+    urlPrefixMap,
     selfModules: [...new Set([...selfModules, ...observedSelf])].sort(),
     infraModules: [...new Set([...infraModules, ...observedInfra])].sort(),
     moduleToGroup,
@@ -362,7 +367,7 @@ function firstExternalGroup(urls, index) {
 // 判据只看规则与 selfAffected（trace 中本组应用是否参与），不看 ownerKind 单一字段——
 // self-app-external-frame / feign-* 的责任在他组，但异常是本组调用链上产生的。
 const SELF_CALL_RULES = new Set(['self-app-external-frame', 'feign-exception', 'feign-unresolved']);
-const SELF_AFFECTED_EXTERNAL_RULES = new Set(['slow-interface-fqcn', 'trace-peer', 'external-frame']);
+const SELF_AFFECTED_EXTERNAL_RULES = new Set(['slow-interface-fqcn', 'trace-peer', 'external-frame', 'url-prefix-first']);
 
 function originOf(ownerKind, rule, evidence) {
   if (ownerKind === 'self') return 'self';
@@ -442,6 +447,80 @@ function classify(item, index) {
         confidence: 'high',
         evidenceLevel: ifaceOwner.kind === 'self' ? 'interface-fqcn' : '',
         evidence,
+      });
+    }
+  }
+
+  // 第一责任人原则：trace 中第一条含请求 URL 的日志决定责任组（以微服务端口表 URL 前缀为准）。
+  // 慢请求已由接口全限定名定责（上一分支），入口 URL 可能只是调用方页面，不覆盖该强证据。
+  const urlMap = index.urlPrefixMap;
+  const requestUrl = String(item.firstUrl || '').trim() || toArray(urls)[0] || '';
+  const slowFqcnOwned = item.kind === 'slow' && item.interfaceClass
+    && Boolean(ownerFromClass(item.interfaceClass, index));
+  if (urlMap && urlMap.enabled && !slowFqcnOwned) {
+    const hit = matchUrl(requestUrl, urlMap);
+    if (hit) {
+      const appOwner = ownerFromAppName(item.appName || item.source, index);
+      const displayGroup = hit.groupName || hit.group;
+      const baseEvidence = {
+        url: requestUrl,
+        urlPath: normalizePath(requestUrl),
+        urlPrefix: hit.raw,
+        appName: item.appName || '',
+        exceptionClass,
+      };
+      if (hit.kind === 'self') {
+        return makeResult('self', 'url-prefix-first', {
+          ownerModule: hit.module || '',
+          confidence: 'high',
+          evidenceLevel: 'url-prefix',
+          evidence: {
+            ...baseEvidence,
+            reason: `请求入口 URL 命中微服务端口表「${displayGroup}」前缀 ${hit.raw}（第一责任人原则）`,
+          },
+        });
+      }
+      if (hit.kind === 'infra') {
+        return makeResult('infra', 'url-prefix-first', {
+          ownerModule: hit.module || '',
+          confidence: 'high',
+          evidence: {
+            ...baseEvidence,
+            reason: `请求入口 URL 命中微服务端口表「${displayGroup}」前缀 ${hit.raw}（第一责任人原则）`,
+          },
+        });
+      }
+      // 他组应用自己就是请求入口：本组未参与，保持「无关」语义，避免误发通知
+      const externalOwn = appOwner && appOwner.kind === 'external'
+        && (appOwner.group === hit.groupName || lower(appOwner.owner) === lower(hit.module))
+        && !hasSelfCodeFrame;
+      return makeResult(externalOwn ? 'unrelated' : 'external', 'url-prefix-first', {
+        ownerGroup: displayGroup,
+        ownerModule: hit.module || '',
+        confidence: 'high',
+        evidence: {
+          ...baseEvidence,
+          selfAffected: !externalOwn,
+          reason: externalOwn
+            ? `请求入口 URL 命中他组「${displayGroup}」前缀 ${hit.raw}，且日志由该组应用自身打印`
+            : `请求入口 URL 命中他组「${displayGroup}」前缀 ${hit.raw}（第一责任人原则）`,
+        },
+      });
+    }
+    // 有 URL 但前缀未登记才在这里判「无法认定」：URL 是第一责任人证据，表里没有就该补表，
+    // 不能用堆栈/logger 去猜。取不到任何 URL 时**不短路**——缺入口 URL 只是缺第一责任人
+    // 证据，不代表判不了，继续走「trace 对端应用名 → Feign → 应用名 → logger → 堆栈帧」，
+    // 全链落空才在末尾按 url-prefix-missing 归「无法认定组」。
+    if (requestUrl && urlMap.unmatchedPolicy === 'undetermined') {
+      return makeResult('unknown', 'url-prefix-unresolved', {
+        confidence: 'low',
+        evidence: {
+          url: requestUrl,
+          urlPath: normalizePath(requestUrl),
+          exceptionClass,
+          appName: item.appName || '',
+          reason: '请求入口 URL 未命中微服务端口表任何前缀，无法认定责任组',
+        },
       });
     }
   }
@@ -659,14 +738,19 @@ function classify(item, index) {
     });
   }
 
-  return makeResult('unknown', 'undecided', {
+  // 走到这里说明应用名、logger、堆栈帧都没给出归属。trace 内取不到请求 URL 时
+  // 记为 url-prefix-missing：这是「第一责任人证据缺失 + 传统规则也判不出」，
+  // 该簇只进「无法认定组」人工校准，不与普通待定混在一起。
+  return makeResult('unknown', requestUrl ? 'undecided' : 'url-prefix-missing', {
     confidence: 'low',
     evidence: {
       exceptionClass,
       innermostFrame: innermost ? `${innermost.cls}.${innermost.method}` : '',
       appName: item.appName || '',
       urls,
-      reason: innermost ? '最内层业务帧不在已登记归属内' : '无业务堆栈帧',
+      reason: requestUrl
+        ? (innermost ? '最内层业务帧不在已登记归属内' : '无业务堆栈帧')
+        : 'trace 内未找到包含请求 URL 的日志，且应用名/logger/堆栈帧均无法定性',
     },
   });
 }

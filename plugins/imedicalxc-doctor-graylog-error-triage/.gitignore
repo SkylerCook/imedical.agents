@@ -1,3 +1,5 @@
 logs/
 config/logs/
 config/.cache/
+# 每日从腾讯文档刷新的运行时快照，不随插件分发
+references/microservice-url-prefixes.json

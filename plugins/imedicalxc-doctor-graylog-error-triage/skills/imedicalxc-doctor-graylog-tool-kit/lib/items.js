@@ -6,6 +6,7 @@ const path = require('node:path');
 const {
   normalizeMessage, parseStack, parseSlow, deriveErrorKey, deriveSlowKey, extractUrls,
 } = require('./log-parse');
+const { sanitize: sanitizePii } = require('./pii');
 
 function selfPrefixes(cfg) {
   const self = (cfg.ownerGroups || {}).self || {};
@@ -42,7 +43,8 @@ function buildItem(raw, cfg, opts = {}) {
   const msg = normalizeMessage(raw);
   const maxChars = Number((cfg.classify || {}).maxFullMessageChars) || 4000;
   const cut = msg.fullMessage.length > maxChars ? msg.fullMessage.slice(0, maxChars) : msg.fullMessage;
-  const text = maskSecrets(cut);
+  // 患者/医护/标识号码在此一次性脱敏：所有下游产物与 errorHash 都基于同一份文本
+  const text = sanitizePii(maskSecrets(cut), (cfg || {}).pii);
   const stack = parseStack(text);
   const slow = opts.kind === 'slow' ? parseSlow(text) : null;
   // 报告要能直接跳到源码，source_* 字段必须落盘；日志源未提供时不写空对象，
@@ -64,7 +66,7 @@ function buildItem(raw, cfg, opts = {}) {
     level: msg.level,
     loggerName: msg.loggerName,
     kind: slow ? 'slow' : 'error',
-    message: maskSecrets(msg.message).slice(0, 500),
+    message: sanitizePii(maskSecrets(msg.message), (cfg || {}).pii).slice(0, 500),
     fullMessage: text,
     errorHash: slow ? deriveSlowKey(slow.interfaceName) : deriveErrorKey({ ...msg, fullMessage: text }, selfPrefixes(cfg)),
     exceptionClass: slow ? '' : stack.exceptionClass,

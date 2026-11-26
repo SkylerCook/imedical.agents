@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadConfig, resolvePath, pluginPath } = require('./config-env');
+const pii = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/pii');
 
 const BOOLEAN_FLAGS = new Set(['check', 'dry-run', 'skip-upload', 'help']);
 
@@ -334,9 +335,25 @@ async function main() {
     process.exit(0);
   }
 
-  const message = buildMessage(payload, picked, cfg);
+  const message = pii.sanitize(buildMessage(payload, picked, cfg), cfg.pii);
   const uploadFiles = (n.uploadMd !== false && !args['skip-upload']) ? collectUploadFiles(classifiedFile, payload) : [];
   const dryRun = Boolean(args['dry-run']);
+
+  // 外发闸门：消息与待传文件都必须无残留，宁可不发也不泄露
+  const residual = pii.detect(message, cfg.pii);
+  if (residual.length > 0) {
+    console.error('[FAIL] 推送内容残留患者/医护/标识信息（' + residual.join('、') + '），已中止发送');
+    process.exit(1);
+  }
+  for (const file of uploadFiles) {
+    let text = '';
+    try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }
+    const hits = pii.detect(text, cfg.pii);
+    if (hits.length > 0) {
+      console.error('[FAIL] 待上传文件含未脱敏信息: ' + path.basename(file) + '（' + hits.join('、') + '），已中止发送');
+      process.exit(1);
+    }
+  }
 
   if (dryRun) {
     console.log('[DRY-RUN] 分组 ' + groupId + '（' + apiBaseUrl.replace(/\/+$/, '') + '）');

@@ -1,5 +1,5 @@
 'use strict';
-// 聚合入口：require('graylog-toolkit') 或 require('<path>/graylog-toolkit')
+// 聚合入口：require('imedicalxc-doctor-graylog-tool-kit') 或 require('<path>/imedicalxc-doctor-graylog-tool-kit')
 module.exports = {
   config: require('./config'),
   client: require('./graylog-client'),

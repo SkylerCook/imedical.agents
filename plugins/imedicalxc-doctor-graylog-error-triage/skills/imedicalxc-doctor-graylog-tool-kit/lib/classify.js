@@ -198,6 +198,10 @@ function buildClusters(items, index, cfg) {
         appNames: [],
         traceIds: [],
         urls: [],
+        requestUrl: '',
+        requestUrlTs: '',
+        requestUrlSource: '',
+        requestUrlCount: 0,
         samples: [],
         owners: {},
         origins: {},
@@ -247,6 +251,15 @@ function buildClusters(items, index, cfg) {
     }
     if (it.appName && !c.appNames.includes(it.appName)) c.appNames.push(it.appName);
     if (it.traceId && c.traceIds.length < 10 && !c.traceIds.includes(it.traceId)) c.traceIds.push(it.traceId);
+    if (it.firstUrl) {
+      c.requestUrlCount += 1;
+      if (!c.requestUrl) {
+        c.requestUrl = it.firstUrl;
+        c.requestUrlTs = it.firstUrlTs || '';
+        c.requestUrlSource = it.firstUrlSource || '';
+      }
+      if (c.urls.length < 10 && !c.urls.includes(it.firstUrl)) c.urls.unshift(it.firstUrl);
+    }
     for (const u of Array.isArray(it.urls) ? it.urls : []) {
       if (c.urls.length < 10 && !c.urls.includes(u)) c.urls.push(u);
     }
@@ -293,6 +306,10 @@ function buildClusters(items, index, cfg) {
     } else if (lv['interface-fqcn']) {
       // 慢请求没有堆栈，接口全限定名就是它的强证据，不能被当成「无证据」丢掉
       c.evidenceLevel = 'interface-fqcn';
+      c.evidenceLevelMixed = Boolean(lv['app-only']);
+    } else if (lv['url-prefix']) {
+      // 请求入口 URL 命中微服务端口表：没有堆栈也能定位责任组，但不等同于本组代码帧
+      c.evidenceLevel = 'url-prefix';
       c.evidenceLevelMixed = Boolean(lv['app-only']);
     } else {
       c.evidenceLevel = lv['app-only'] ? 'app-only' : '';

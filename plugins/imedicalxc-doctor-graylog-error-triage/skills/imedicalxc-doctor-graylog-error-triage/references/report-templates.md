@@ -45,7 +45,7 @@
 
 章头给出簇数拆分与处理要求；含 app-only 簇的章节附「仅凭应用名、无本组代码证据」提醒；慢请求章附无堆栈与耗时归因要求；业务控制章附「不强制改码」提醒；日志级别章附「降级 / 保留 error」要求。
 
-正文之后另有 **「附录：本组调用他组失败」**（`ownerKind=external` 且 `origin=self-calls-external` 的非慢请求簇，归属在他组、责任在被调方，本组只出容错方案）与 **「附录：待定归属」**。跨组附录的簇**不进 P0 优先处理清单**——清单只索引本组簇；`ownerKind=unknown` 的簇即使来源标成 `self-calls-external`（`selfAffected` 但没解析出被调方）也只留在待定附录，**不得重复渲染**。
+正文之后另有 **「附录：本组调用他组失败」**（`ownerKind=external` 且 `origin=self-calls-external` 的非慢请求簇，归属在他组、责任在被调方，本组只出容错方案）与 **「附录：待定归属」**（只收传统规则判不出的 `unknown`）。跨组附录的簇**不进 P0 优先处理清单**——清单只索引本组簇；`ownerKind=unknown` 的簇即使来源标成 `self-calls-external`（`selfAffected` 但没解析出被调方）也只留在待定附录，**不得重复渲染**。`url-prefix-unresolved`（URL 取到了但前缀未登记）与 `url-prefix-missing`（trace 内取不到 URL，**且应用名/logger/堆栈帧均未定出归属**）的簇**一律只进 `无法认定组-*.md`**，不在本组报告展开，只在文首留一行计数说明。
 
 每簇的公共字段：
 

@@ -59,6 +59,33 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\collect-erro
 
 期望 `status: ready`。`missing-config` / `missing-credentials` / `ambiguous` 均须先解决。
 
+## 步骤 3.5：注册腾讯文档连接（URL 前缀归属，推荐）
+
+`urlPrefixMap.enabled=true` 时，每天首轮采集会从腾讯文档「微服务端口」页签刷新 URL 前缀快照，用于按 trace 首个请求 URL 判定第一责任人。凭据同样只放 mcp.json 的 `tencent-docs` 条目 `env`，**只读、不复制、不回显**：
+
+```json
+"tencent-docs": {
+  "env": {
+    "TD_CLIENT_ID": "<client id>",
+    "TD_OPEN_ID": "<open id>",
+    "TD_ACCESS_TOKEN": "<access token>",
+    "TD_CLIENT_SECRET": "<可选，用于续期>",
+    "TD_REFRESH_TOKEN": "<可选，用于续期>"
+  }
+}
+```
+
+`TD_CLIENT_ID` / `TD_OPEN_ID` / `TD_ACCESS_TOKEN` 必需；access token 过期且配了 secret + refresh token 时脚本会自动续期（仅内存，不落盘）。若尚未注册腾讯文档 MCP，先按其官方方式注册 `tencent-docs`；本插件只读取该条目的 `env`，不依赖其命令实现。
+
+验证：
+
+```powershell
+node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --check
+node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --force
+```
+
+成功会生成 `references/microservice-url-prefixes.json` 并打印前缀分布与冲突。**这一步失败不阻断采集**：URL 规则自动停用，退回原有堆栈/应用名判定；确实不需要时把 `urlPrefixMap.enabled` 设为 `false`。
+
 ## 步骤 4：推送配置与令牌
 
 本步可跳过。不配置时每轮输出一条 `[WARN] 推送未配置`，不影响采集、分类与报告产出。
