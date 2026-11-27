@@ -77,20 +77,39 @@ public sealed partial class ExporterForm : Form {
     void SaveProfile(){
         if(String.IsNullOrWhiteSpace(profiles.Text))throw new Exception("请填写医院配置名称。");
         var profile=new Dictionary<string,string>{{"url",url.Text.Trim()},{"ns",ns.Text.Trim()},{"user",user.Text},{"password",remember.Checked?password.Text:""},{"destination",destination.Text},{"sessions",new[]{1,4,10}[speed.SelectedIndex].ToString()},{"projectVersion",projectVersionInput.Text.Trim()}};
+        string downloadUrl, fingerprint;
+        ReadCertificateOptions(out downloadUrl, out fingerprint);
+        if (downloadUrl.Length > 0) profile["certificateUrl"] = downloadUrl;
+        if (fingerprint.Length > 0) profile["certificateSha256"] = fingerprint;
         foreach(int count in new[]{4,10}) {string identity=CurrentBudgetIdentity(count);if(approvedBudgets.Contains(identity))profile["budget"+count]=identity;}
         saved[profiles.Text]=profile;SaveSettings();if(!profiles.Items.Contains(profiles.Text))profiles.Items.Add(profiles.Text);Append("连接配置已保存。");
+    }
+    void LoadCertificateProfile(Dictionary<string,string> profile) {
+        string value;
+        certificateUrl.Text = profile != null && profile.TryGetValue("certificateUrl", out value) ? value : "";
+        certificateSha256.Text = profile != null && profile.TryGetValue("certificateSha256", out value) ? value : "";
     }
     void LoadProfile(){
         Dictionary<string,string> p;if(!saved.TryGetValue(profiles.Text,out p))return;if(project!=null){project.Dispose();project=null;}
         displayingJob=true;
         try {
             url.Text=p["url"];ns.Text=p["ns"];user.Text=p["user"];password.Text=p["password"];remember.Checked=password.Text.Length>0;destination.Text=p["destination"];
+            LoadCertificateProfile(p);
             string versionValue;projectVersionInput.Text=p.TryGetValue("projectVersion",out versionValue)?versionValue:"";
             string setting;int count;speed.SelectedIndex=p.TryGetValue("sessions",out setting)&&Int32.TryParse(setting,out count)?Math.Max(0,Array.IndexOf(new[]{1,4,10},count)):0;
         } finally {displayingJob=false;}
         RestoreBudget();TryOpenSavedProject();
     }
-    void StartWorker(){var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell/v1.0/powershell.exe"),"-NoProfile -ExecutionPolicy Bypass -File \""+Path.Combine(home,"gui-worker.ps1")+"\" -StateDirectory \""+data+"\""){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};worker=new Process{StartInfo=info,EnableRaisingEvents=true};worker.OutputDataReceived+=(s,e)=>{if(e.Data!=null&&!IsDisposed)BeginInvoke(new Action(()=>Receive(e.Data)));};worker.ErrorDataReceived+=(s,e)=>{if(e.Data!=null&&!IsDisposed)BeginInvoke(new Action(()=>Append(e.Data)));};worker.Exited+=(s,e)=>{if(!IsDisposed)BeginInvoke(new Action(()=>{busy=false;reading=false;runClock.Stop();UpdateElapsed();UpdateButtons();if(shuttingDown)Close();else Append("后台进程已退出；如有未核对会话，下次启动将阻断导出。");}));};worker.Start();workerInput=new StreamWriter(worker.StandardInput.BaseStream,new UTF8Encoding(false));workerInput.AutoFlush=true;worker.BeginOutputReadLine();worker.BeginErrorReadLine();}
+    void StartWorker(){var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell/v1.0/powershell.exe"),"-NoProfile -ExecutionPolicy Bypass -File \""+Path.Combine(home,"gui-worker.ps1")+"\" -StateDirectory \""+data+"\""){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};worker=new Process{StartInfo=info,EnableRaisingEvents=true};worker.OutputDataReceived+=(s,e)=>{if(e.Data!=null&&!IsDisposed)BeginInvoke(new Action(()=>Receive(e.Data)));};worker.ErrorDataReceived+=(s,e)=>{if(e.Data!=null&&!IsDisposed)BeginInvoke(new Action(()=>Append(e.Data)));};worker.Exited+=(s,e)=>{if(!IsDisposed)BeginInvoke(new Action(WorkerExited));};worker.Start();workerInput=new StreamWriter(worker.StandardInput.BaseStream,new UTF8Encoding(false));workerInput.AutoFlush=true;worker.BeginOutputReadLine();worker.BeginErrorReadLine();}
+    void WorkerExited() {
+        busy = reading = false;
+        runClock.Stop();
+        UpdateElapsed();
+        if (connectionCheckPending) FinishConnectionCheck(1, 0, "connection-check-worker-unavailable", "");
+        else UpdateButtons();
+        if (shuttingDown || closeRequested) Close();
+        else Append("后台进程已退出；如有未核对会话，下次启动将阻断导出。");
+    }
     void Send(object value){if(worker==null||worker.HasExited)throw new Exception("后台进程未运行。");workerInput.WriteLine(json.Serialize(value));workerInput.Flush();}
     void Begin(bool continuing){BeginTask(continuing);}
     void DisplayJob(){

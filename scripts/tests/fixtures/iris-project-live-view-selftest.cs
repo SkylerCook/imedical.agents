@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -22,10 +23,51 @@ public static class BaselineLiveViewTest {
         return items;
     }
     static void Capture(Control control, string file) {using (var bitmap = new Bitmap(control.Width, control.Height)) {control.DrawToBitmap(bitmap, new Rectangle(Point.Empty, control.Size)); bitmap.Save(file);}}
+    static void CertificateProfiles(string directory) {
+        string sourceUrl = "https://certificate-source.example.invalid/hospital.cer";
+        string digest = new string('A', 64);
+        using (var form = new ExporterForm(directory)) {
+            Text(form, "url", "http://127.0.0.1:1/api/atelier/");
+            Text(form, "ns", "TEST");
+            Text(form, "profiles", "Old HTTP profile");
+            Call(form, "SaveProfile");
+            Text(form, "profiles", "Configured HTTPS profile");
+            Text(form, "url", "https://127.0.0.1:1/api/atelier/");
+            Text(form, "certificateUrl", sourceUrl);
+            Text(form, "certificateSha256", new string('a', 64).Insert(2, ":"));
+            Call(form, "SaveProfile");
+        }
+        using (var reopened = new ExporterForm(directory)) {
+            var profiles = (ComboBox)Field(reopened, "profiles");
+            profiles.SelectedItem = "Configured HTTPS profile";
+            Check(((TextBox)Field(reopened, "certificateUrl")).Text == sourceUrl, "certificate-source-restores-from-saved-profile");
+            Check(((TextBox)Field(reopened, "certificateSha256")).Text == digest, "certificate-fingerprint-restores-in-canonical-form");
+            var savedJob = new Dictionary<string,object> {{"url", "https://127.0.0.1:1/api/atelier/"}};
+            var sent = (Dictionary<string,object>)Call(reopened, "JobWithCertificate", savedJob);
+            Check((string)sent["certificateUrl"] == sourceUrl && (string)sent["certificateSha256"] == digest, "certificate-values-used-in-online-request");
+            Check(savedJob.Count == 1, "certificate-settings-are-not-written-to-persisted-batch-job");
+            profiles.SelectedItem = "Old HTTP profile";
+            Check(((TextBox)Field(reopened, "certificateUrl")).Text.Length == 0 &&
+                ((TextBox)Field(reopened, "certificateSha256")).Text.Length == 0, "old-profile-loads-without-inheriting-certificate-settings");
+        }
+        bool rejected = false;
+        try { ExporterConnection.NormalizeCertificateUrl("http://certificate-source.example.invalid/hospital.cer"); }
+        catch (IOException) { rejected = true; }
+        Check(rejected, "certificate-source-requires-https");
+        rejected = false;
+        try { ExporterConnection.NormalizeCertificateFingerprint("ab:01"); }
+        catch (IOException) { rejected = true; }
+        Check(rejected, "certificate-fingerprint-requires-sha256");
+        rejected = false;
+        try { using (AiDevOffline.HospitalCertificate.ReadPublicCertificateBytes(Encoding.UTF8.GetBytes("<html>Sign in</html>"))) { } }
+        catch (CryptographicException) { rejected = true; }
+        Check(rejected, "html-cannot-be-installed-as-a-certificate");
+    }
     [STAThread] public static int Main(string[] args) {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         ProjectBaseline project = null; Form popup = null;
         try {
+            CertificateProfiles(Path.Combine(args[0], "certificate-profile-state"));
             using (var form = new ExporterForm(Path.Combine(args[0], "state"))) {
                 form.ShowInTaskbar = false; form.StartPosition = FormStartPosition.Manual; form.Location = new Point(-20000, -20000); form.Show();
                 Text(form, "url", "http://127.0.0.1:1/api/atelier/"); Text(form, "ns", "TEST"); Text(form, "profiles", "Synthetic project"); Text(form, "destination", Path.Combine(args[0], "project"));

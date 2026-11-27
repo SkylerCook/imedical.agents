@@ -2,32 +2,30 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
 const {spawnSync} = require('node:child_process');
 const {spawn} = require('node:child_process');
 const http = require('node:http');
+const {createTempDirectory, ownsTempDirectory} = require('./fixtures/temp-directory');
 const repo = path.resolve(__dirname, '../..');
+const exporterSources = ['ExporterForm.cs','ExporterWorkflow.cs','ExporterWorkbench.cs','ProjectBaseline.cs',
+  'AtelierCertificateTrust.cs','../ai-dev-offline/HospitalCertificate.cs'].map(name => path.join(repo,'tools/iris-code-export',name));
+const exporterReferences = ['/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll',
+  '/r:System.Security.dll','/r:System.Xml.dll','/r:System.Net.Http.dll','/r:System.Net.Http.WebRequest.dll'];
 test('live project receipt expands the sample, filters all missing rows and opens modeless diagnostics', {skip:process.platform !== 'win32'}, t => {
-  const parent = fs.existsSync('D:/tmp') ? 'D:/tmp/Codex' : path.join(os.tmpdir(), 'Codex');
-  fs.mkdirSync(parent, {recursive:true});
-  const dir = fs.mkdtempSync(path.join(parent, 'iris-project-live-view-'));
-  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const dir = createTempDirectory('iris-project-live-view-');
+  t.after(() => {if (ownsTempDirectory(dir)) fs.rmSync(dir, {recursive:true, force:true});});
   const exe = path.join(dir, 'live-view.exe');
   const compiler = path.join(process.env.WINDIR, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
-  const sources = ['ExporterForm.cs','ExporterWorkflow.cs','ExporterWorkbench.cs','ProjectBaseline.cs'].map(n => path.join(repo,'tools/iris-code-export',n));
   const build = spawnSync(compiler, ['/nologo','/codepage:65001','/target:exe','/main:BaselineLiveViewTest','/out:'+exe,
-    '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Xml.dll',
-    ...sources, path.join(__dirname,'fixtures/iris-project-live-view-selftest.cs')], {encoding:'utf8',windowsHide:true});
+    ...exporterReferences, ...exporterSources, path.join(__dirname,'fixtures/iris-project-live-view-selftest.cs')], {encoding:'utf8',windowsHide:true});
   assert.equal(build.status, 0, build.stdout + build.stderr);
   const run = spawnSync(exe, [dir], {encoding:'utf8',windowsHide:true,timeout:30000});
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /live-view-passed/);
 });
 test('project baseline persists append/check/accept/recovery and protects local source', {skip:process.platform !== 'win32'}, t => {
-  const parent = fs.existsSync('D:/tmp') ? 'D:/tmp/Codex' : path.join(os.tmpdir(), 'Codex');
-  fs.mkdirSync(parent, {recursive:true});
-  const dir = fs.mkdtempSync(path.join(parent, 'iris-project-baseline-test-'));
-  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const dir = createTempDirectory('iris-project-baseline-test-');
+  t.after(() => {if (ownsTempDirectory(dir)) fs.rmSync(dir, {recursive:true, force:true});});
   const exe = path.join(dir, 'baseline-test.exe');
   const compiler = path.join(process.env.WINDIR, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
   const build = spawnSync(compiler, ['/nologo','/codepage:65001','/target:exe','/out:'+exe,'/r:System.Web.Extensions.dll',
@@ -40,9 +38,7 @@ test('project baseline persists append/check/accept/recovery and protects local 
   assert.ok(count&&Number(count[1])>=30,'baseline scenarios did not all execute: '+run.stdout);
 });
 test('native workbench runs append/check/accept with one persistent worker and stable project folder', {skip:process.platform !== 'win32'}, async t => {
-  const parent = fs.existsSync('D:/tmp') ? 'D:/tmp/Codex' : path.join(os.tmpdir(),'Codex');
-  fs.mkdirSync(parent,{recursive:true});
-  const dir=fs.mkdtempSync(path.join(parent,'iris-project-gui-flow-'));
+  const dir = createTempDirectory('iris-project-gui-flow-');
   let auth=0,reads=0,exits=0;const counts=new Map(),cookies=new Set();
   const server=http.createServer((req,res)=>{
     if(req.method==='HEAD'){exits++;cookies.delete(req.headers.cookie);res.writeHead(401);res.end();return;}
@@ -55,12 +51,10 @@ test('native workbench runs append/check/accept with one persistent worker and s
     res.end(JSON.stringify({status:{errors:[]},result:{name,content:['Class '+name.slice(0,-4)+' Extends %RegisteredObject','{','// version '+counts.get(name),'}']}}));
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  t.after(async()=>{await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
+  t.after(async()=>{await new Promise(r=>server.close(r));if (ownsTempDirectory(dir)) fs.rmSync(dir,{recursive:true,force:true});});
   const compiler=path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),exe=path.join(dir,'gui-flow.exe');
-  const sources=['ExporterForm.cs','ExporterWorkflow.cs','ExporterWorkbench.cs','ProjectBaseline.cs'].map(n=>path.join(repo,'tools/iris-code-export',n));
   const built=spawnSync(compiler,['/nologo','/codepage:65001','/target:exe','/platform:anycpu','/main:BaselineGuiFlowTest','/out:'+exe,
-    '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Xml.dll',
-    ...sources,path.join(__dirname,'fixtures/iris-project-gui-flow-selftest.cs')],{encoding:'utf8',windowsHide:true});
+    ...exporterReferences, ...exporterSources,path.join(__dirname,'fixtures/iris-project-gui-flow-selftest.cs')],{encoding:'utf8',windowsHide:true});
   assert.equal(built.status,0,built.stdout+built.stderr);
   for(const name of ['gui-worker.ps1','export-iris-code.ps1','export-version-baseline.ps1'])fs.copyFileSync(path.join(repo,'tools/iris-code-export',name),path.join(dir,name));
   const catalog=path.join(dir,'catalogs');fs.mkdirSync(catalog);const list=Buffer.from('Version.First.cls\nVersion.Second.cls\n'),digest=require('node:crypto').createHash('sha256').update(list).digest('hex');

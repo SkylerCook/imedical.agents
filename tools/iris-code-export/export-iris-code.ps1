@@ -15,9 +15,9 @@ AtelierUrl 为已启用 Atelier 应用的根 URL（以 /api/atelier/ 结尾）�
 首次输出目录必须不存在。中断后原参数加 -Resume；本地已保存文件摘要变化时停止。
 先用 -MaxFilesPerRun 1 验证落盘，再用新进程 -Resume 继续。退出码 0 完整、2 部分、1 阻断。
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Export')]
 param(
-    [Parameter(Mandatory = $true)][string]$ListFile,
+    [Parameter(Mandatory = $true, ParameterSetName='Export')][string]$ListFile,
     [string]$VersionSelectionFile,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [string]$AtelierUrl,
@@ -38,6 +38,7 @@ param(
     [switch]$DisableTiming,
     [switch]$ExpandScope,
     [switch]$BrowseScope,
+    [Parameter(Mandatory = $true, ParameterSetName='ConnectionCheck')][switch]$CheckConnection,
     [string]$BrowsePath,
     [switch]$IncludeWebAssets,
     [switch]$PlanOnly,
@@ -45,6 +46,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false, $true)
+$certificateTrust = if ($SessionContext) { $SessionContext.certificateTrust }
 
 function Hash-Bytes([byte[]]$Bytes) {
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -142,7 +144,7 @@ function Close-SessionSnapshot($Snapshot) {
     $exitHandler = $null; $exitClient = $null; $exitRequest = $null; $exitResponse = $null
     try {
         # A separate cookie jar sends precisely this owned session, including after local expiry/rotation.
-        $exitHandler = New-Object Net.Http.HttpClientHandler
+        $exitHandler = if ($certificateTrust) { $certificateTrust.CreateHandler() } else { New-Object Net.Http.HttpClientHandler }
         $exitHandler.AllowAutoRedirect = $false; $exitHandler.UseProxy = $false; $exitHandler.UseCookies = $true
         foreach ($cookie in $Snapshot.cookies) { $exitHandler.CookieContainer.Add($uri, $cookie) }
         $exitClient = New-Object Net.Http.HttpClient($exitHandler); $exitClient.Timeout = [TimeSpan]::FromSeconds([Math]::Min($TimeoutSec, 10))
@@ -156,8 +158,12 @@ function Close-SessionSnapshot($Snapshot) {
     return [pscustomobject]$result
 }
 
+function New-SessionCloser([uri]$uri, [int]$TimeoutSec, $certificateTrust, [scriptblock]$diagnosticCallback) {
+    ${function:Close-SessionSnapshot}.GetNewClosure()
+}
+
 function New-AtelierWorker([int]$Number) {
-    $handler = New-Object Net.Http.HttpClientHandler
+    $handler = if ($certificateTrust) { $certificateTrust.CreateHandler() } else { New-Object Net.Http.HttpClientHandler }
     $handler.AllowAutoRedirect = $false; $handler.UseProxy = $false; $handler.UseCookies = $true
     $handler.CookieContainer = New-Object Net.CookieContainer
     $client = New-Object Net.Http.HttpClient($handler)
@@ -216,10 +222,11 @@ function Get-ScopeRules([string[]]$Lines) {
     }
 }
 
-function Invoke-ScopeListing([string]$Path,[string]$Query,[string[]]$Parameters) {
+function Invoke-ScopeListing([string]$Path,[string]$Query,[string[]]$Parameters,[switch]$ServerInfo) {
     if ($CancelFile -and (Test-Path -LiteralPath $CancelFile)) { throw 'cancelled-by-user' }
     $method = if ($Query) { [Net.Http.HttpMethod]::Post } else { [Net.Http.HttpMethod]::Get }
-    $request = New-Object Net.Http.HttpRequestMessage($method, ($uri.AbsoluteUri + 'v1/' + $Path))
+    $requestUri = if ($ServerInfo) { $uri.AbsoluteUri } else { $uri.AbsoluteUri + 'v1/' + $Path }
+    $request = New-Object Net.Http.HttpRequestMessage($method, $requestUri)
     $response = $null
     try {
         $request.Headers.Accept.ParseAdd('application/json')
@@ -236,15 +243,30 @@ function Invoke-ScopeListing([string]$Path,[string]$Query,[string[]]$Parameters)
         }
         $worker.requests++
         try { $response = $worker.client.SendAsync($request).GetAwaiter().GetResult() }
-        catch { throw 'atelier-scope-transport-or-timeout' }
+        catch { if ($CheckConnection) { throw 'atelier-connection-transport' }; throw 'atelier-scope-transport-or-timeout' }
+        $httpStatus = [int]$response.StatusCode
+        if ($CheckConnection -and $null -ne $SessionContext) { $SessionContext.checkHttpStatus = $httpStatus }
         $snapshot = Get-SessionSnapshot $worker.handler.CookieContainer $uri
-        if (-not $response.IsSuccessStatusCode) { throw ('atelier-scope-http-' + [int]$response.StatusCode) }
+        if (-not $response.IsSuccessStatusCode) {
+            if ($CheckConnection) { throw ('atelier-connection-http-' + $httpStatus) }
+            throw ('atelier-scope-http-' + $httpStatus)
+        }
         if (-not $snapshot -or $snapshot.count -ne 1) { throw 'atelier-session-cookie-missing' }
         $known[$snapshot.identity] = $snapshot
         if ($worker.identity -and $snapshot.identity -cne $worker.identity) { throw 'atelier-session-changed' }
         $worker.identity = $snapshot.identity
-        $payload = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
-        if ($payload.status.errors.Count -or $payload.status.summary -or $payload.result.content -isnot [array]) { throw 'atelier-scope-response-invalid' }
+        try { $payload = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json }
+        catch { if ($CheckConnection) { throw 'atelier-connection-response-invalid' }; throw }
+        if ($ServerInfo) {
+            $content = $payload.result.content
+            if ($payload.status.errors.Count -or $payload.status.summary -or -not $content.api -or $content.namespaces -isnot [array]) { throw 'atelier-connection-response-invalid' }
+            if ($Namespace -notin $content.namespaces) { throw 'atelier-connection-namespace-unavailable' }
+            return
+        }
+        if ($payload.status.errors.Count -or $payload.status.summary -or $payload.result.content -isnot [array]) {
+            if ($CheckConnection) { throw 'atelier-connection-response-invalid' }
+            throw 'atelier-scope-response-invalid'
+        }
         $payload.result.content
     } finally {
         if ($response) { $response.Dispose() }
@@ -283,12 +305,18 @@ function Get-AtelierScope($Rules) {
             $worker = New-AtelierWorker 0
             if ($null -ne $SessionContext) {
                 $SessionContext.identity = $identity; $SessionContext.workers = @($worker); $SessionContext.knownSessions = $known
-                $SessionContext.close = ${function:Close-SessionSnapshot}.GetNewClosure()
+                $SessionContext.close = New-SessionCloser $uri $TimeoutSec $certificateTrust $diagnosticCallback
                 $SessionContext.mutex = $mutex; $acquired = $false
             }
         }
         $nsPath = [uri]::EscapeDataString($Namespace)
         $catalog = @{}
+        if ($CheckConnection) {
+            Invoke-ScopeListing -ServerInfo
+            $filter = [uri]::EscapeDataString('IrisExportConnectionProbe' + [guid]::NewGuid().ToString('N') + '%')
+            [void](Invoke-ScopeListing ($nsPath + '/docnames/CLS/*?filter=' + $filter))
+            return
+        }
         if ($BrowseScope) {
             $packages = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
             if ($BrowsePath) {
@@ -369,6 +397,14 @@ function Get-AtelierScope($Rules) {
 $diagnosticCallback = ${function:Get-TransportDiagnostic}
 try {
     if ($env:OS -ne 'Windows_NT') { throw 'windows-powershell-required' }
+    if ($CheckConnection) {
+        if ($BrowseScope -or $ExpandScope -or $Resume -or $null -eq $SessionContext) { throw 'invalid-atelier-connection-check' }
+        $uri = Get-TargetUri
+        if (-not $Credential) { throw 'credential-required' }
+        $scriptHash = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
+        Get-AtelierScope
+        exit 0
+    }
     if ($BrowseScope) {
         if (-not $PlanOnly -or $Resume -or $ExpandScope) { throw 'scope-browse-requires-preview' }
         $uri = Get-TargetUri
@@ -568,7 +604,7 @@ try {
         foreach ($worker in $workers) { $worker.requests = 0 }
         if ($null -ne $SessionContext) {
             $SessionContext.identity = $identity; $SessionContext.workers = $workers; $SessionContext.knownSessions = $knownSessions
-            $SessionContext.close = ${function:Close-SessionSnapshot}.GetNewClosure()
+            $SessionContext.close = New-SessionCloser $uri $TimeoutSec $certificateTrust $diagnosticCallback
             if (-not $SessionContext.mutex) { $SessionContext.mutex = $mutex; $acquired = $false }
         }
         $queue = New-Object Collections.Queue

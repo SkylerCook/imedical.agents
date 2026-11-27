@@ -1,7 +1,14 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
-param([string]$OutputFile)
+param(
+    [string]$OutputFile,
+    [string]$TrustedCertificateFile,
+    [string]$TrustedAtelierAddress
+)
 $ErrorActionPreference='Stop'
+$configured = -not [string]::IsNullOrWhiteSpace($TrustedCertificateFile)
+if ($configured -ne (-not [string]::IsNullOrWhiteSpace($TrustedAtelierAddress))) { throw 'deployment-certificate-and-address-required-together' }
+if ($configured -and -not $OutputFile) { throw 'deployment-certificate-requires-explicit-output-file' }
 $version = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'VERSION')).Trim()
 if ($version -cnotmatch '\A(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\z') { throw 'invalid-tool-version' }
 if (-not $OutputFile) {
@@ -28,8 +35,17 @@ try{
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'gui-worker.ps1') -Destination $runtime
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'GUI.md') -Destination $runtime
     $exe=Join-Path $runtime 'IRISSourceExporter.exe'
-    & $compiler /nologo /codepage:65001 /target:winexe /platform:anycpu "/out:$exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.Xml.dll (Join-Path $PSScriptRoot 'ExporterForm.cs') (Join-Path $PSScriptRoot 'ExporterWorkflow.cs') (Join-Path $PSScriptRoot 'ExporterWorkbench.cs') (Join-Path $PSScriptRoot 'ProjectBaseline.cs')
+    & $compiler /nologo /codepage:65001 /target:winexe /platform:anycpu "/out:$exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.Xml.dll /r:System.Net.Http.dll /r:System.Net.Http.WebRequest.dll (Join-Path $PSScriptRoot 'ExporterForm.cs') (Join-Path $PSScriptRoot 'ExporterWorkflow.cs') (Join-Path $PSScriptRoot 'ExporterWorkbench.cs') (Join-Path $PSScriptRoot 'ProjectBaseline.cs') (Join-Path $PSScriptRoot 'AtelierCertificateTrust.cs') (Join-Path $PSScriptRoot '../ai-dev-offline/HospitalCertificate.cs')
     if($LASTEXITCODE -ne 0){throw 'gui-compile-failed'}
+    if ($configured) {
+        $certificate = (Resolve-Path -LiteralPath $TrustedCertificateFile).ProviderPath
+        [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($exe))
+        $name = [AtelierCertificateTrust]::DeploymentFingerprintName($TrustedAtelierAddress)
+        $fingerprint = [AtelierCertificateTrust]::PublicCertificateFingerprint($certificate)
+        $directory = Join-Path $runtime 'certificates'
+        [void][IO.Directory]::CreateDirectory($directory)
+        [IO.File]::WriteAllText((Join-Path $directory $name), $fingerprint, [Text.Encoding]::ASCII)
+    }
     $manifest=@{schema='iris-export-gui-package/v1';version=$version;builtAt=[DateTime]::UtcNow.ToString('o');files=@()}
     foreach($file in Get-ChildItem -LiteralPath $runtime -File -Recurse){$manifest.files+=@{path=$file.FullName.Substring($runtime.Length+1).Replace('\','/');sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash}}
     $manifest|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $runtime 'package-manifest.json') -Encoding UTF8

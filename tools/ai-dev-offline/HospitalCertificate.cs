@@ -18,7 +18,10 @@ namespace AiDevOffline {
             uint subjectType, IntPtr subject, uint issuerType, IntPtr issuer, uint flags, IntPtr extra);
 
         internal static X509Certificate2 ReadPublicCertificate(string path) {
-            byte[] bytes = File.ReadAllBytes(path);
+            return ReadPublicCertificateBytes(File.ReadAllBytes(path));
+        }
+
+        internal static X509Certificate2 ReadPublicCertificateBytes(byte[] bytes) {
             string pem = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF').Trim();
             Match block = Regex.Match(pem, @"\A-----BEGIN CERTIFICATE-----\s+([A-Za-z0-9+/=\s]+)-----END CERTIFICATE-----\z");
             if (block.Success) bytes = Convert.FromBase64String(block.Groups[1].Value);

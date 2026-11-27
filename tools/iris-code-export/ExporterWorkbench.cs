@@ -26,6 +26,10 @@ public sealed partial class ExporterForm {
     Button importShared;
     readonly TextBox connectionHost = new TextBox(), connectionPort = new TextBox();
     readonly ComboBox connectionScheme = new ComboBox();
+    readonly TextBox certificateUrl = new TextBox(), certificateSha256 = new TextBox();
+    Button connectionSettings;
+    bool connectionCheckPending;
+    bool connectionCheckAuthenticating;
     string connectionPath = "/api/atelier/";
     void ReadConnectionAddress() {
         Uri address;
@@ -42,6 +46,24 @@ public sealed partial class ExporterForm {
         if(!Int32.TryParse(connectionPort.Text, out port) || port < 1 || port > 65535) throw new IOException("请填写 1–65535 之间的 Web 端口。");
         if(String.IsNullOrWhiteSpace(host) || host.IndexOfAny(new[]{'/', '\\', '?', '#', '@', ' '}) >= 0) throw new IOException("请填写服务器主机名或 IP。");
         return ExporterConnection.Normalize(new UriBuilder(connectionScheme.Text, host, port, connectionPath).Uri.AbsoluteUri);
+    }
+
+    void ReadCertificateOptions(out string downloadUrl, out string fingerprint) {
+        downloadUrl = ExporterConnection.NormalizeCertificateUrl(certificateUrl.Text);
+        fingerprint = ExporterConnection.NormalizeCertificateFingerprint(certificateSha256.Text);
+        Uri address;
+        if ((downloadUrl.Length > 0 || fingerprint.Length > 0) &&
+            (!Uri.TryCreate(url.Text.Trim(), UriKind.Absolute, out address) || address.Scheme != Uri.UriSchemeHttps))
+            throw new IOException("自动获取证书仅用于 HTTPS 的 Atelier 连接。");
+    }
+
+    Dictionary<string,object> JobWithCertificate(Dictionary<string,object> source) {
+        string downloadUrl, fingerprint;
+        ReadCertificateOptions(out downloadUrl, out fingerprint);
+        var onlineJob = new Dictionary<string,object>(source);
+        onlineJob["certificateUrl"] = downloadUrl;
+        onlineJob["certificateSha256"] = fingerprint;
+        return onlineJob;
     }
 
     bool projectUI = true, legacyMode, projectImporting;
@@ -65,7 +87,8 @@ public sealed partial class ExporterForm {
         top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         top.Controls.Add(new Label {Text = "▣  项目源码基线", Font = new Font(Font, FontStyle.Bold), AutoSize = true, Margin = new Padding(4, 10, 25, 4)}, 0, 0);
         profiles.Width = 300; profiles.Anchor = AnchorStyles.Right; profiles.Margin = new Padding(3, 7, 12, 3); top.Controls.Add(profiles, 1, 0);
-        top.Controls.Add(ActionButton("连接设置", ShowConnectionSettings, false), 2, 0); windowLayout.Controls.Add(top, 0, 0);
+        connectionSettings = ActionButton("连接设置", ShowConnectionSettings, false);
+        top.Controls.Add(connectionSettings, 2, 0); windowLayout.Controls.Add(top, 0, 0);
         var lead = new TableLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Top,ColumnCount=2,Margin=new Padding(0,0,0,14)};
         lead.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));lead.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,250));
         var title = new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false};
@@ -119,7 +142,7 @@ public sealed partial class ExporterForm {
         summary.AutoSize = true; summary.Text = "尚未采集 · 已保存的结果和用时会保留"; activityLayout.Controls.Add(summary, 0, 0);
         elapsedLabel.AutoSize = true; elapsedLabel.Dock = DockStyle.None; elapsedLabel.Font = new Font(Font.FontFamily,10,FontStyle.Bold); activityLayout.Controls.Add(elapsedLabel, 1, 0);
         progress.Dock = DockStyle.Fill; progress.Height = 8; activityLayout.Controls.Add(progress, 0, 1); activityLayout.SetColumnSpan(progress, 2);
-        status.AutoSize = true; status.Text = "请选择连接和项目目录"; activityLayout.Controls.Add(status, 0, 2);
+        status.AutoSize = true; status.Text = "请选择连接和项目目录"; activityLayout.Controls.Add(status, 0, 2); activityLayout.SetColumnSpan(status, 2);
         workbenchActions.AutoSize = true; workbenchActions.Dock = DockStyle.Fill; workbenchActions.WrapContents = true;
         continueCurrent.Text = "继续上次采集"; stop.Text = "暂停"; closePool.Text = "断开连接"; diagnosticToggle.Text = "诊断详情"; retryMissing.Text = "补取未取得项";
         sessionStatus.AutoSize = true; sessionStatus.ForeColor = WorkMuted; sessionStatus.Text = "连接尚未使用"; activityLayout.Controls.Add(sessionStatus, 0, 3); activityLayout.SetColumnSpan(sessionStatus, 2);
@@ -151,7 +174,7 @@ public sealed partial class ExporterForm {
         Disposed += (s, e) => {if (diagnosticWindow != null) diagnosticWindow.Dispose(); else diagnostics.Dispose();};
         main.SizeChanged += (s, e) => {errorBanner.MaximumSize = new Size(Math.Max(200, main.Width - 5), 0);};
         projectBody.SizeChanged += (s, e) => {main.Width = Math.Max(500, projectBody.ClientSize.Width - SystemInformation.VerticalScrollBarWidth); main.RowStyles[4].Height = Math.Max(260, projectBody.ClientSize.Height - 407);};
-        connectionFields = new TableLayoutPanel {Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 9, Padding = new Padding(16)};
+        connectionFields = new TableLayoutPanel {Dock = DockStyle.Fill, AutoScroll = true, ColumnCount = 2, RowCount = 10, Padding = new Padding(16)};
         connectionFields.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); connectionFields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         var addressFields = new FlowLayoutPanel {AutoSize=true, Dock=DockStyle.Fill, WrapContents=true};
         connectionHost.Width=250; connectionPort.Width=70;
@@ -164,6 +187,20 @@ public sealed partial class ExporterForm {
         showAddress.CheckedChanged += (s,e)=>{if(showAddress.Checked)Guard(()=>{url.Text=BuildConnectionAddress();});url.Visible=showAddress.Checked;};
         url.Leave += (s,e)=>Guard(()=>{url.Text=ExporterConnection.Normalize(url.Text);ReadConnectionAddress();});
         advancedAddress.Controls.Add(showAddress);advancedAddress.Controls.Add(url);connectionFields.Controls.Add(advancedAddress,1,8);
+        var showCertificate = new CheckBox {Text = "高级设置 · 自动获取 HTTPS 证书", AutoSize = true};
+        var certificateFields = new TableLayoutPanel {AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, RowCount = 3, Visible = false};
+        certificateFields.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        certificateFields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 420));
+        Add(certificateFields, "可信证书下载地址（HTTPS）", certificateUrl, 0, 0);
+        Add(certificateFields, "证书 SHA-256 指纹", certificateSha256, 0, 1);
+        var certificateHint = Note("填写可信下载地址或已核对的指纹。两项都填时，按指纹核验下载的证书。");
+        certificateFields.Controls.Add(certificateHint, 0, 2);
+        certificateFields.SetColumnSpan(certificateHint, 2);
+        showCertificate.CheckedChanged += (s, e) => certificateFields.Visible = showCertificate.Checked;
+        var advancedCertificate = new FlowLayoutPanel {AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false};
+        advancedCertificate.Controls.Add(showCertificate);
+        advancedCertificate.Controls.Add(certificateFields);
+        connectionFields.Controls.Add(advancedCertificate, 1, 9);
          Add(connectionFields, "命名空间", ns, 0, 1); Add(connectionFields, "用户名", user, 0, 2); Add(connectionFields, "密码", password, 0, 3); Add(connectionFields, "源码保存目录", destination, 0, 4);
         password.UseSystemPasswordChar = true; remember.Text = "本机加密记住密码"; remember.AutoSize = true; connectionFields.Controls.Add(remember, 1, 5);
         Add(connectionFields, "高级 · 并发采集", speed, 0, 6); speed.DropDownStyle = ComboBoxStyle.DropDownList; speed.Items.AddRange(new object[] {"默认 · 1 会话 / 200ms", "并发 · 4 会话 / 100ms", "并发 · 10 会话 / 50ms"}); speed.SelectedIndex = 0;
@@ -171,8 +208,8 @@ public sealed partial class ExporterForm {
         web.Text = "已核对版本 Web 路径"; web.AutoSize = true; version.DropDownStyle = ComboBoxStyle.DropDownList; version.Items.AddRange(new object[] {"自定义清单", "v8.3 医生站（重建）", "v8.4 医生站", "v8.5 医生站", "v9.0 医生站", "v9.0.2 医生站", "v9.1 医生站", "v9.2 全产品"}); version.SelectedIndex = 0;
         documents.Multiline = true; documents.ScrollBars = ScrollBars.Both; documents.WordWrap = false;
         version.SelectedIndexChanged += (s, e) => UpdateInputSummary(); documents.TextChanged += (s, e) => UpdateInputSummary();
-        AllowDrop = true; DragEnter += (s, e) => {if (!busy && e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy;};
-        DragDrop += (s, e) => Guard(() => {var files = (string[])e.Data.GetData(DataFormats.FileDrop); if (files.Length != 1) throw new IOException("请一次导入一个 TXT 或源码 XML。"); LoadProjectList(files[0]); ShowAddDialog(false);});
+        AllowDrop = true; DragEnter += (s, e) => {if (!busy && !connectionCheckPending && e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy;};
+        DragDrop += (s, e) => Guard(() => {if (connectionCheckPending) return; var files = (string[])e.Data.GetData(DataFormats.FileDrop); if (files.Length != 1) throw new IOException("请一次导入一个 TXT 或源码 XML。"); LoadProjectList(files[0]); ShowAddDialog(false);});
         ApplyVisualStyle(windowLayout); start.BackColor = WorkBlue; start.ForeColor = Color.White; start.FlatAppearance.BorderSize = 0;
         UpdateWorkbench(); RenderPage(false);
     }
@@ -193,6 +230,7 @@ public sealed partial class ExporterForm {
     }
     void ShowConnectionSettings() {
         if (busy) throw new InvalidOperationException("请先暂停当前采集。");
+        if (connectionCheckPending || closingPool || projectImporting || closeRequested) return;
         ReadConnectionAddress();
         using (var dialog = new Form {Text = "项目连接设置", Size = new Size(900, 650), MinimumSize = new Size(800, 600), StartPosition = FormStartPosition.CenterParent, Font = Font}) {
             var footer = new FlowLayoutPanel {Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(10)};
@@ -203,10 +241,22 @@ public sealed partial class ExporterForm {
                 using(var picker = new FolderBrowserDialog {Description="选择已配置连接的项目文件夹"}) if(picker.ShowDialog(dialog)==DialogResult.OK) {
                     var imported=ExporterConnection.ReadProject(picker.SelectedPath);
                     url.Text=imported["url"];ns.Text=imported["namespace"];projectName.Text=imported["name"];
-                    user.Clear();password.Clear();remember.Checked=false;ReadConnectionAddress();
+                    user.Clear();password.Clear();remember.Checked=false;LoadCertificateProfile(null);ReadConnectionAddress();
                 }
             }, false));
-            footer.Controls.Add(ActionButton("保存设置", () => {url.Text=BuildConnectionAddress();ReadConnectionAddress();if(String.IsNullOrWhiteSpace(ns.Text))throw new IOException("请填写命名空间。");profiles.Text=projectName.Text.Trim();SaveProfile(); if (project != null) {project.Dispose(); project = null;} TryOpenSavedProject(); dialog.Close();}, true));
+            footer.Controls.Add(ActionButton("保存设置", () => {
+                url.Text = BuildConnectionAddress();
+                ReadConnectionAddress();
+                if (String.IsNullOrWhiteSpace(ns.Text)) throw new IOException("请填写命名空间。");
+                var checkJob = JobWithCertificate(new Dictionary<string,object> {{"url", url.Text}});
+                string checkNamespace = ns.Text.Trim(), checkUser = user.Text, checkPassword = password.Text;
+                profiles.Text = projectName.Text.Trim();
+                SaveProfile();
+                if (project != null) {project.Dispose(); project = null;}
+                TryOpenSavedProject();
+                dialog.Close();
+                StartConnectionCheck(checkJob, checkNamespace, checkUser, checkPassword);
+            }, true));
             footer.Controls.Add(ActionButton("核查会话", Reconcile, false));
             footer.Controls.Add(ActionButton("恢复旧批次…", () => {legacyMode = true; Begin(true); dialog.Close();}, false));
             footer.Controls.Add(ActionButton("使用说明",()=>Process.Start("notepad.exe","\""+Path.Combine(home,"GUI.md")+"\""),false));
@@ -306,7 +356,7 @@ public sealed partial class ExporterForm {
         if (busy || scopeBrowse != null) return;
         ValidateConnection();
         int sessions = new[] {1, 4, 10}[speed.SelectedIndex];
-        var browseJob = new {batch=data, url=url.Text.Trim(), ns=ns.Text.Trim(), sessions, interval=200, browsePath=path};
+        var browseJob = JobWithCertificate(new Dictionary<string,object> {{"batch", data}, {"url", url.Text.Trim()}, {"ns", ns.Text.Trim()}, {"sessions", sessions}, {"interval", 200}, {"browsePath", path}});
         var history = parents ?? new Stack<string>();
         scopeBrowse = result => {
             if (owner.IsDisposed || closeRequested) return;
@@ -422,6 +472,8 @@ public sealed partial class ExporterForm {
         Uri uri;
         if (String.IsNullOrWhiteSpace(user.Text) || String.IsNullOrWhiteSpace(password.Text)) throw new IOException("请在连接设置中填写用户名和密码。");
         if (!Uri.TryCreate(url.Text.Trim(), UriKind.Absolute, out uri) || (uri.Scheme != "http" && uri.Scheme != "https") || !uri.AbsolutePath.TrimEnd('/').EndsWith("/api/atelier", StringComparison.Ordinal) || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != "") throw new IOException("请填写有效的 Atelier 根 URL，以 /api/atelier/ 结尾。");
+        string downloadUrl, fingerprint;
+        ReadCertificateOptions(out downloadUrl, out fingerprint);
     }
     void BeginProject(string mode) {BeginProjectRun(mode, 0, mode == "retry" ? ProjectRetryNames() : null);}
     void BeginProjectSample(string mode, int sampleLimit) {BeginProjectRun(mode, sampleLimit, null);}
@@ -457,7 +509,7 @@ public sealed partial class ExporterForm {
             string stopFile = Path.Combine(batch, "stop.request");
             if (File.Exists(stopFile)) File.Delete(stopFile);
             status.Text = "正在查找服务器上的匹配文件…";
-            Send(new {op = "run", job, plan = true, user = user.Text, password = password.Text});
+            Send(new {op = "run", job = JobWithCertificate(job), plan = true, user = user.Text, password = password.Text});
         } else {
             status.Text = "正在解析范围 · 不连接服务器";
             Send(new {op = "run", job, plan = true});
@@ -548,11 +600,27 @@ public sealed partial class ExporterForm {
                 RenderProject(); if (closeRequested && !shuttingDown) StartClosing();
             }
         } catch (Exception ex) {
-            busy = reading = false; runClock.Stop();
-            if (projectRun != null) {projectRun.reason = ex.Message; if(projectRun.documents.Count == 0) project.EndRun(projectRun); else {projectRun.state = "paused"; project.Save();}}
-            summary.Text = "采集未完成"; status.Text = projectRun != null && projectRun.documents.Count == 0 ? "尚未读取服务器；请修正后重新增补。" : "已保存进度，可继续上次采集。";
-            ShowWorkbenchError(ex.Message); if (closeRequested && !shuttingDown) StartClosing();
+            StopProjectAfterFailure(ex.Message, ex.Message);
         } finally {UpdateButtons();}
+    }
+    void StopProjectAfterFailure(string reason, string description) {
+        busy = reading = false;
+        runClock.Stop();
+        if (projectRun != null) {
+            if (projectRun.state == "running") SaveProjectElapsed();
+            projectRun.reason = reason;
+            if (projectRun.documents.Count == 0) project.EndRun(projectRun);
+            else {
+                projectRun.state = "paused";
+                project.Save();
+            }
+            RenderProject();
+        }
+        UpdateElapsed();
+        summary.Text = "采集未完成";
+        status.Text = projectRun != null && projectRun.documents.Count == 0 ? "尚未读取服务器。请修正后重新增补。" : "已保存进度，可继续上次采集。";
+        ShowWorkbenchError(description);
+        if (closeRequested && !shuttingDown) StartClosing();
     }
     void StartProjectReading(bool resuming) {
         ValidateConnection(); reading = busy = true;
@@ -562,7 +630,7 @@ public sealed partial class ExporterForm {
         runningTrial = false;
         summary.Text = projectRun.mode == "check" ? "检查更新 · 正在读取并对比" : (projectRun.mode == "retry" ? "补取源码" : "增补源码") + " · 正在读取、保存和核对";status.Text = "正在读取 · 0 / " + projectRun.documents.Count;
         lastProjectReceipt=null;RenderProject();PaintProjectProgress();
-        Send(new {op = "run", job, user = user.Text, password = password.Text, resume = resuming, trial = false, sampleLimit = Number(job,"sampleLimit"), confirmed = IsBudgetApproved(Number(job,"sessions")), maxFiles = Number(job,"sessions")==1&&!Flag(job,"firstVerified")?1:0}); UpdateButtons();
+        Send(new {op = "run", job = JobWithCertificate(job), user = user.Text, password = password.Text, resume = resuming, trial = false, sampleLimit = Number(job,"sampleLimit"), confirmed = IsBudgetApproved(Number(job,"sessions")), maxFiles = Number(job,"sessions")==1&&!Flag(job,"firstVerified")?1:0}); UpdateButtons();
     }
     void ResumeProjectRun() {
         EnsureProject();
@@ -683,7 +751,8 @@ public sealed partial class ExporterForm {
     void ShowWorkbenchError(string reason) {errorBanner.Text = reason + "\r\n已保存的文件和进度会保留；技术信息可点“诊断详情”查看。"; errorBanner.Visible = true; Append(reason); UpdateWorkbench();}
     void UpdateWorkbench() {
         if (!projectUI) return;
-        bool idle = !busy && !closingPool && !closeRequested && !projectImporting, ready = idle && !blocked && worker != null && !worker.HasExited;
+        bool idle = OperationIdle, ready = idle && !blocked && worker != null && !worker.HasExited;
+        connectionSettings.Enabled = !connectionCheckPending && !closingPool && !projectImporting && !closeRequested;
         if (!legacyMode) {start.Text = "增补源码"; continueCurrent.Text = "继续采集"; resume.Text = "打开项目目录…";}
         bool hasActiveRun = project != null && !String.IsNullOrEmpty(project.Index.activeRun);
         start.Enabled=ready && !hasActiveRun;
@@ -780,8 +849,8 @@ public sealed partial class ExporterForm {
                 int count=2;if(!existing)while(saved.ContainsKey(unique))unique=name+" ("+(count++)+")";
                 profiles.Text=unique;destination.Text=target;
                 version.SelectedIndex=0;documents.Clear();inputSource="共享基线导入";
-                if(existing){var profile=saved[unique];url.Text=profile["url"];ns.Text=profile["ns"];user.Text=profile["user"];password.Text=profile["password"];remember.Checked=password.Text.Length>0;}
-                else {url.Clear();ns.Clear();user.Clear();password.Clear();remember.Checked=false;}
+                if(existing){var profile=saved[unique];url.Text=profile["url"];ns.Text=profile["ns"];user.Text=profile["user"];password.Text=profile["password"];remember.Checked=password.Text.Length>0;LoadCertificateProfile(profile);}
+                else {url.Clear();ns.Clear();user.Clear();password.Clear();remember.Checked=false;LoadCertificateProfile(null);}
                 speed.SelectedIndex=0;projectVersionInput.Text=project.Index.projectVersion??"";
             }finally{displayingJob=false;}
             RestoreBudget();SaveProfile();RenderProject();
@@ -924,6 +993,22 @@ public static class ExporterConnection {
         string path=address.AbsolutePath.TrimEnd('/');
         if(!path.EndsWith("/api/atelier",StringComparison.Ordinal))path+="/api/atelier";
         builder.Path=path+"/";return builder.Uri.AbsoluteUri;
+    }
+    internal static string NormalizeCertificateUrl(string text) {
+        if (String.IsNullOrWhiteSpace(text)) return "";
+        Uri address;
+        if (!Uri.TryCreate(text.Trim(), UriKind.Absolute, out address) || address.Scheme != Uri.UriSchemeHttps ||
+            !address.IsWellFormedOriginalString() || address.Host.Length == 0 || address.GetLeftPart(UriPartial.Authority).IndexOf('@') >= 0 ||
+            address.Query.Length > 0 || address.Fragment.Length > 0)
+            throw new IOException("请输入有效的 HTTPS 证书下载地址，不含账号、查询参数或片段。");
+        return address.AbsoluteUri;
+    }
+    internal static string NormalizeCertificateFingerprint(string text) {
+        if (String.IsNullOrWhiteSpace(text)) return "";
+        string fingerprint = System.Text.RegularExpressions.Regex.Replace(text, @"[:\s]", "");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(fingerprint, @"\A[0-9a-fA-F]{64}\z"))
+            throw new IOException("证书 SHA-256 指纹须为 64 位十六进制字符。");
+        return fingerprint.ToUpperInvariant();
     }
     static Dictionary<string,object> Map(object value) {return value as Dictionary<string,object> ?? new Dictionary<string,object>();}
     static object Get(Dictionary<string,object> value,string key) {object result;return value.TryGetValue(key,out result)?result:null;}
