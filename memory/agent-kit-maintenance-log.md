@@ -1,5 +1,9 @@
 # imedical.agents 维护日志
 
+## 2026-11-27 移动端离线源码基线与更新交付
+
+mobile-dev 0.1.3 补齐离线项目的[源码接收与 Git 基线流程](../plugins/mobile-dev/references/offline-development.md)，日常开发和现场纳管共用。首批先提交原件基线，后续批次按上次合入的原件比对，将确认的增量合入开发树并独立提交，再进入需求开发。已走查首次导入、基线复用、周期更新、未提交改动保护和普通 Android 开发。按实物样本核对[更新交付包](../plugins/mobile-dev/references/verification-delivery.md#离线源码更新交付包)的改前原件、改后合并内容、编码与 ZIP 回读。交付件集中到离线工程交付目录，核对了仓根 Git 忽略、嵌套新交付路径和文件枚举。两个技能格式、文档链接和生成目录已校验，工作区版本检查较 HEAD 无新增问题。
+
 ## 2026-11-25 电子健康卡 Javadoc 日期取系统当前日期
 
 imedicalxc-doctor-extend-engineer 1.0.8 明确编码规约 U 的 `@since` 取生成当天本机系统日期（`yyyy-MM-dd`），不得沿用镜像模板厂家的旧日期，生成后对新厂家包执行 `grep "@since"` 核对为当天；规则 AA 的类级 `@since` 同口径。此前该字段仅写作 `<日期>` 占位符且无来源定义，而接入 skill 要求复制模板厂家的类结构与注释，日期易被连带成固定某天。发布记录见 `releases/plugin/imedicalxc-doctor-extend-engineer/1.0.8.md`。本次仅源仓提交，未部署业务副本。

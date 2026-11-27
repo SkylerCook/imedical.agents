@@ -1,6 +1,6 @@
 ---
 name: mobile-dev
-description: Android 原生 Java/Kotlin 开发、闪退、ANR、白屏、网络和设备异常排查；运行故障先主动读日志。
+description: Android 原生 Java/Kotlin 开发、离线源码基线及闪退、ANR、白屏、网络和设备异常排查；运行故障先主动读日志。
 ---
 
 # mobile-dev
@@ -15,12 +15,13 @@ description: Android 原生 Java/Kotlin 开发、闪退、ANR、白屏、网络�
 
 | 触发场景 | 流程入口 |
 |---|---|
+| 使用现场带回源码开展离线开发 | [离线源码与 Git 基线](../../references/offline-development.md) |
 | 首次进入工程、环境或构建问题 | [工程与环境检查](../../references/project-check.md) |
 | 新增或修改页面、列表、表单、弹窗 | [页面开发](../../references/page-development.md) |
 | 新增接口、响应解析、接口与页面状态不一致 | [接口接入与联调](../../references/api-integration.md) |
 | WebView、H5 导航、PDA 扫码或广播 | [WebView 与 PDA](../../references/webview-pda.md) |
 | 标准功能移入定制仓、跨仓适配 | [功能移植](../../references/feature-porting.md) |
-| 完成改动、构建安装与交付核验 | [验证与交付](../../references/verification-delivery.md) |
+| 构建安装、整理离线交付目录或打源码更新包 | [验证与交付](../../references/verification-delivery.md) |
 
 运行故障仍先按[日志取证](../../references/android-logs.md)获取证据，再进入对应分支。跨仓移植先确认来源和目标身份；不能因排障指令而连接错误项目的设备。
 

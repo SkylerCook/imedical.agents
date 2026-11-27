@@ -16,7 +16,6 @@
         "codegraph-query",
         "demand-delivery-plugin",
         "extract-doc",
-        "graylog-toolkit",
         "mobile-dev"
       ]
     },
@@ -634,25 +633,6 @@
         ]
       },
       "manifestHash": "1adee6a8e448038d7affa127e05a753b5482f36ad88bbfcf1ccb6ea117afb6ba"
-    },
-    {
-      "directory": "graylog-toolkit",
-      "manifest": {
-        "name": "graylog-toolkit",
-        "version": "0.2.0",
-        "displayName": "Graylog Toolkit",
-        "description": "可复用的 Graylog 查询、日志解析、归属与处置判定库及薄 CLI（零依赖）。供其他智能体插件以库或 JSON 文件方式复用两路并集查询、簇键、归属规则与日志语句定位。",
-        "entry": "AGENTS.md",
-        "scripts": "bin/",
-        "initSkill": "",
-        "requiresProjectFiles": [],
-        "defaultPrompt": [
-          "Graylog 查询复用",
-          "日志归属判定",
-          "日志语句定位"
-        ]
-      },
-      "manifestHash": "d7322e9688449acbe65244362ddaff50f1264408e5fc50792ef470d53fdae221"
     },
     {
       "directory": "i18n-iris-plugin",
@@ -1516,7 +1496,7 @@
       "directory": "mobile-dev",
       "manifest": {
         "name": "mobile-dev",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "displayName": "移动端开发",
         "description": "Android 项目开发与日志优先排障，复用项目工具链和设备证据。",
         "entry": "AGENTS.md",
@@ -1540,7 +1520,7 @@
           "为现场旧版移动端建私有仓，并给现场 AI 源码纳管提交提示词"
         ]
       },
-      "manifestHash": "c5c73203db5a9eda1faf73d6e8de702260a46a4a65b02ffa682a7b35fc417344"
+      "manifestHash": "dd5e3abd2535f65426710a513aa24406f8ed626b88ef4698190c835a0739048d"
     }
   ]
 }
