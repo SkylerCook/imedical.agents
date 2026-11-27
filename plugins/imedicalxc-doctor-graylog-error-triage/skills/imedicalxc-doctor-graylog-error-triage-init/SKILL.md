@@ -59,9 +59,11 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\collect-erro
 
 期望 `status: ready`。`missing-config` / `missing-credentials` / `ambiguous` 均须先解决。
 
-## 步骤 3.5：注册腾讯文档连接（URL 前缀归属，推荐）
+## 步骤 3.5：URL 前缀归属（基线随包可用，刷新腾讯文档为推荐）
 
-`urlPrefixMap.enabled=true` 时，每天首轮采集会从腾讯文档「微服务端口」页签刷新 URL 前缀快照，用于按 trace 首个请求 URL 判定第一责任人。凭据同样只放 mcp.json 的 `tencent-docs` 条目 `env`，**只读、不复制、不回显**：
+URL 前缀归属的基础数据分两轨：**随包基线** `references/microservice-url-prefixes.json`（已入库，部署后无需任何凭据即可生效）与**运行时缓存** `config/.cache/microservice-url-prefixes.json`（每日首轮从腾讯文档刷新，不入库）。加载时取 `fetchedAt` 较新者，基线用来兜底「同事部署时没拉过文档」的场景。
+
+刷新运行时缓存需要腾讯文档凭据，只放 mcp.json 的 `tencent-docs` 条目 `env`，**只读、不复制、不回显**：
 
 ```json
 "tencent-docs": {
@@ -84,7 +86,9 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-pre
 node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --force
 ```
 
-成功会生成 `references/microservice-url-prefixes.json` 并打印前缀分布与冲突。**这一步失败不阻断采集**：URL 规则自动停用，退回原有堆栈/应用名判定；确实不需要时把 `urlPrefixMap.enabled` 设为 `false`。
+成功会更新运行时缓存并打印前缀分布与冲突。**这一步失败不阻断采集**：沿用较新的可用快照（基线或旧缓存）；只有基线与缓存都缺失时才停用 URL 规则、退回堆栈/应用名判定，并在采集/分类日志与报告总览显式 WARN。确实不需要时把 `urlPrefixMap.enabled` 设为 `false`。
+
+URL 归属还依赖 trace 里的请求 URL，`config/graylog-triage.json` 必须保持 `query.traceLookup=true` 且 `maxTraceLookups>0`；二者任一关闭，`verify-install.js` 会 FAIL，采集日志也会提示「URL 前缀归属将全部落空」。
 
 ## 步骤 4：推送配置与令牌
 

@@ -1,0 +1,1837 @@
+{
+  "version": 1,
+  "source": {
+    "docUrl": "https://docs.qq.com/sheet/DSkJMY3FET29ZV0Nq?tab=BB08J2",
+    "encodedId": "DSkJMY3FET29ZV0Nq",
+    "fileId": "300000000$JBLcqDOoYWCj",
+    "sheetId": "BB08J2",
+    "sheetTitle": "微服务端口",
+    "range": "A1:J215"
+  },
+  "fetchedAt": "2026-11-26T06:50:10.470Z",
+  "fetchedDate": "2026-11-26",
+  "rowCount": 60,
+  "ruleCount": 60,
+  "prefixCount": 114,
+  "columns": {
+    "group": 0,
+    "owner": 1,
+    "module": 2,
+    "service": 4,
+    "urlPrefix": 6,
+    "port": 8
+  },
+  "rules": [
+    {
+      "group": "公共",
+      "owner": "",
+      "module": "hisct",
+      "service": "hisct-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ct",
+        "/openapi/bdp"
+      ]
+    },
+    {
+      "group": "公共",
+      "owner": "",
+      "module": "hiscf",
+      "service": "hiscf-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/cf",
+        "/hissyscf/base/**",
+        "/cfsv/bsp/**"
+      ]
+    },
+    {
+      "group": "基础平台",
+      "owner": "姚鑫",
+      "module": "hisind",
+      "service": "hisihd-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ihd/"
+      ]
+    },
+    {
+      "group": "基础平台",
+      "owner": "崔兴阳",
+      "module": "hisbsp",
+      "service": "hisbsp-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/hisbsp/**"
+      ]
+    },
+    {
+      "group": "计费组",
+      "owner": "熊旺",
+      "module": "hispay",
+      "service": "hispay-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/hispay/**",
+        "/openapi/hispay/**"
+      ]
+    },
+    {
+      "group": "计费组",
+      "owner": "丁少华",
+      "module": "insu",
+      "service": "insu-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ar/insu/**",
+        "/openapi/ar/insu/**"
+      ]
+    },
+    {
+      "group": "计费组",
+      "owner": "熊旺",
+      "module": "opar",
+      "service": "opar-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ar/invoice/**",
+        "/ar/common/**",
+        "/ar/cfg/**",
+        "/ar/op/**",
+        "/openapi/ar/op/**"
+      ]
+    },
+    {
+      "group": "计费组",
+      "owner": "张彦武",
+      "module": "ipar",
+      "service": "ipar-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ar/ip/**",
+        "/openapi/ar/ip/**"
+      ]
+    },
+    {
+      "group": "计费组",
+      "owner": "张彦武",
+      "module": "emar",
+      "service": "emar-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ar/emobs/**",
+        "/openapi/ar/emobs/**"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "",
+      "module": "aggcare",
+      "service": "aggcare-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/aggcare/"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "周丹",
+      "module": "hispa",
+      "service": "hispa-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/hispa/*"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "周丹\n屈坚",
+      "module": "opreg",
+      "service": "opreg-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/opreg/*"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "张天文",
+      "module": "opalloc",
+      "service": "opalloc-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/opalloc/*"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "周丹\n谭吉善",
+      "module": "opcare",
+      "service": "opcare-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/opcare/*"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "",
+      "module": "ma",
+      "service": "ma-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/ma/ant/*",
+        "/tr/pilot/*"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "",
+      "module": "ipcare",
+      "service": "ipcare-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/ipcare/*"
+      ]
+    },
+    {
+      "group": "医生站",
+      "owner": "",
+      "module": "curc",
+      "service": "curc-mediway-boot",
+      "port": "",
+      "prefixes": [
+        "/curc/*"
+      ]
+    },
+    {
+      "group": "护理组",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ipnur/cf/**",
+        "/ipnur/oe/**",
+        "/ipnur/paadm/**",
+        "/ipnur/nr/bedchart/**",
+        "/ipnur/nr/cfNrQueryOrder/**",
+        "/ipnur/nr/dietsearch/**",
+        "/ipnur/nr/drugaudit/**",
+        "/ipnur/nr/nurseexecution/**",
+        "/ipnur/nr/orderBillReport/**",
+        "/ipnur/nr/patinfoprint/**",
+        "/openapi/ipnur/orderexec/**",
+        "/openapi/ipnur/transfer/**"
+      ]
+    },
+    {
+      "group": "护理组",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ipnur-station/**",
+        "/openapi/ipnur-station/**",
+        "/ipnur/bloodglucose/**",
+        "/ipnur/careplan/**",
+        "/ipnur/delivery/**",
+        "/ipnur/ordersheet/**",
+        "/ipnur/pda/**",
+        "/ipnur/quality/**",
+        "/ipnur/temperature/**",
+        "/ipnur/vitalsign/**",
+        "/ipnur/nr/bloodcollect/**",
+        "/ipnur/nr/careplan/**",
+        "/ipnur/nr/common/**",
+        "/ipnur/nr/delivery/**",
+        "/ipnur/nr/ordersheet/**",
+        "/ipnur/nr/taskoverview/**",
+        "/openapi/ipnur/archive/**",
+        "/openapi/ipnur/bloodglucose/**",
+        "/openapi/ipnur/delivery/**",
+        "/openapi/ipnur/pda/**",
+        "/openapi/ipnur/specimen/**",
+        "/openapi/ipnur/temperature/**",
+        "/openapi/ipnur/vitalsign/**"
+      ]
+    },
+    {
+      "group": "护理组",
+      "owner": "高山",
+      "module": "ipbmc",
+      "service": "ipbmc-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ipbmc/**"
+      ]
+    },
+    {
+      "group": "护理组",
+      "owner": "于传忠",
+      "module": "ipnemr",
+      "service": "ipnemr-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ipnemr/**",
+        "/openapi/ipnemr/**",
+        "/ipnur/mrnr/**"
+      ]
+    },
+    {
+      "group": "护理组",
+      "owner": "郭中甲",
+      "module": "nurm",
+      "service": "nurm-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/nurm/**"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phop",
+      "service": "phop-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/op"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phip",
+      "service": "phip-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/ip"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phpiva",
+      "service": "phpiva-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/piva"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phin",
+      "service": "phin-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/in"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phherb",
+      "service": "phherb-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/herb"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phnarc",
+      "service": "phnarc-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/narc"
+      ]
+    },
+    {
+      "group": "药房药库组",
+      "owner": "",
+      "module": "phdec",
+      "service": "phdec-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/msup/dec"
+      ]
+    },
+    {
+      "group": "电子病历",
+      "owner": "徐硕",
+      "module": "hosca",
+      "service": "hosca-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/hosca"
+      ]
+    },
+    {
+      "group": "电子病历",
+      "owner": "徐硕",
+      "module": "hisca",
+      "service": "hisca-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/hisca"
+      ]
+    },
+    {
+      "group": "电子病历",
+      "owner": "冯鑫鑫",
+      "module": "opemr",
+      "service": "opemr-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/opemr"
+      ]
+    },
+    {
+      "group": "电子病历",
+      "owner": "冯鑫鑫",
+      "module": "ipemr",
+      "service": "ipemr-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ipemr"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "emph",
+      "service": "emph-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/emph"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "emtr",
+      "service": "emtr-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/emtr"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "emcare",
+      "service": "emcare-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/emcare",
+        "/openapi/emcare"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "emsd",
+      "service": "emsd-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/emsd"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "opspcol",
+      "service": "opspcol-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/opspcol"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "emnur",
+      "service": "emnur-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/emnur"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "cons",
+      "service": "cons-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/cons"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "phkm",
+      "service": "phkm-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phkm"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "phpaud",
+      "service": "phpaud-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phpaud"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "phpreadt",
+      "service": "phpreadt-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phpreadt"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "phprev",
+      "service": "phprev-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phprev"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "phopca",
+      "service": "phopca-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phopca"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "phipca",
+      "service": "phipca-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phipca"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "边帅",
+      "module": "mchs",
+      "service": "mchs-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/mchs",
+        "/openapi/mchs"
+      ]
+    },
+    {
+      "group": "新产品组",
+      "owner": "乔庆澳",
+      "module": "comcph",
+      "service": "comcph-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/comcph"
+      ]
+    },
+    {
+      "group": "体检组",
+      "owner": "朱飞",
+      "module": "peis",
+      "service": "peis-mediway--server",
+      "port": "",
+      "prefixes": [
+        "/hm/*",
+        "/openapi/hm/*"
+      ]
+    },
+    {
+      "group": "电子病案",
+      "owner": "周字航",
+      "module": "mrctm",
+      "service": "mrctm-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/mrm/ct/**"
+      ]
+    },
+    {
+      "group": "电子病案",
+      "owner": "周字航",
+      "module": "mrcfm",
+      "service": "mrcfm-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/mrm/cf/**"
+      ]
+    },
+    {
+      "group": "电子病案",
+      "owner": "周字航",
+      "module": "mrm",
+      "service": "mrm-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/mrm/**"
+      ]
+    },
+    {
+      "group": "电子病案",
+      "owner": "刘超",
+      "module": "mrfs",
+      "service": "mrfs-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/mrfs/**"
+      ]
+    },
+    {
+      "group": "电子病历质控",
+      "owner": "杨慧颖",
+      "module": "emrq",
+      "service": "emrq-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/emrq/**"
+      ]
+    },
+    {
+      "group": "临床质控",
+      "owner": "闫凯\n陈鑫",
+      "module": "cpw",
+      "service": "cpw-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/cpw/*",
+        "/openapi/cpw/*"
+      ]
+    },
+    {
+      "group": "临床质控",
+      "owner": "马彦鹏",
+      "module": "phm",
+      "service": "phm-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/phm/**",
+        "/openapi/phm/**"
+      ]
+    },
+    {
+      "group": "临床质控",
+      "owner": "武加锋",
+      "module": "vte",
+      "service": "vte-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ma/vte/*",
+        "/api/vte/*",
+        "/api/openApi/vte/*"
+      ]
+    },
+    {
+      "group": "数据中心",
+      "owner": "罗治宝",
+      "module": "aggregation",
+      "service": "aggregation-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/openapi/iMedwayService/**"
+      ]
+    },
+    {
+      "group": "院内感染管理",
+      "owner": "彭健",
+      "module": "hai",
+      "service": "hai-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/hai/**",
+        "/openapi/iMedwayService/*"
+      ]
+    },
+    {
+      "group": "临床组",
+      "owner": "元琳",
+      "module": "ipor",
+      "service": "ipor-mediway-server",
+      "port": "",
+      "prefixes": [
+        "/ipor/*",
+        "/openapi"
+      ]
+    }
+  ],
+  "prefixes": [
+    {
+      "raw": "/openapi/ipnur/bloodglucose/**",
+      "base": "/openapi/ipnur/bloodglucose",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/temperature/**",
+      "base": "/openapi/ipnur/temperature",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/orderBillReport/**",
+      "base": "/ipnur/nr/orderBillReport",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/cfNrQueryOrder/**",
+      "base": "/ipnur/nr/cfNrQueryOrder",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/nurseexecution/**",
+      "base": "/ipnur/nr/nurseexecution",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/orderexec/**",
+      "base": "/openapi/ipnur/orderexec",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/vitalsign/**",
+      "base": "/openapi/ipnur/vitalsign",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/iMedwayService/**",
+      "base": "/openapi/iMedwayService",
+      "group": "数据中心",
+      "groupName": "临床数据中心",
+      "kind": "external",
+      "owner": "罗治宝",
+      "module": "aggregation",
+      "service": "aggregation-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/delivery/**",
+      "base": "/openapi/ipnur/delivery",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/specimen/**",
+      "base": "/openapi/ipnur/specimen",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/transfer/**",
+      "base": "/openapi/ipnur/transfer",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/bloodcollect/**",
+      "base": "/ipnur/nr/bloodcollect",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/patinfoprint/**",
+      "base": "/ipnur/nr/patinfoprint",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/taskoverview/**",
+      "base": "/ipnur/nr/taskoverview",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur-station/**",
+      "base": "/openapi/ipnur-station",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/archive/**",
+      "base": "/openapi/ipnur/archive",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/dietsearch/**",
+      "base": "/ipnur/nr/dietsearch",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/ordersheet/**",
+      "base": "/ipnur/nr/ordersheet",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/bloodglucose/**",
+      "base": "/ipnur/bloodglucose",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/drugaudit/**",
+      "base": "/ipnur/nr/drugaudit",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/bedchart/**",
+      "base": "/ipnur/nr/bedchart",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/careplan/**",
+      "base": "/ipnur/nr/careplan",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/delivery/**",
+      "base": "/ipnur/nr/delivery",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/temperature/**",
+      "base": "/ipnur/temperature",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnur/pda/**",
+      "base": "/openapi/ipnur/pda",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/ordersheet/**",
+      "base": "/ipnur/ordersheet",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ar/emobs/**",
+      "base": "/openapi/ar/emobs",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "张彦武",
+      "module": "emar",
+      "service": "emar-mediway-server"
+    },
+    {
+      "raw": "/api/openApi/vte/*",
+      "base": "/api/openApi/vte",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "武加锋",
+      "module": "vte",
+      "service": "vte-mediway-server"
+    },
+    {
+      "raw": "/ipnur/nr/common/**",
+      "base": "/ipnur/nr/common",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/vitalsign/**",
+      "base": "/ipnur/vitalsign",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ar/insu/**",
+      "base": "/openapi/ar/insu",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "丁少华",
+      "module": "insu",
+      "service": "insu-mediway-server"
+    },
+    {
+      "raw": "/ipnur/careplan/**",
+      "base": "/ipnur/careplan",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/delivery/**",
+      "base": "/ipnur/delivery",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/emcare",
+      "base": "/openapi/emcare",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "emcare",
+      "service": "emcare-mediway-server"
+    },
+    {
+      "raw": "/openapi/hispay/**",
+      "base": "/openapi/hispay",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "hispay",
+      "service": "hispay-mediway-server"
+    },
+    {
+      "raw": "/openapi/ipnemr/**",
+      "base": "/openapi/ipnemr",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "于传忠",
+      "module": "ipnemr",
+      "service": "ipnemr-mediway-server"
+    },
+    {
+      "raw": "/hissyscf/base/**",
+      "base": "/hissyscf/base",
+      "group": "公共",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "",
+      "module": "hiscf",
+      "service": "hiscf-mediway-server"
+    },
+    {
+      "raw": "/ipnur-station/**",
+      "base": "/ipnur-station",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/ipnur/quality/**",
+      "base": "/ipnur/quality",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/openapi/ar/ip/**",
+      "base": "/openapi/ar/ip",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "张彦武",
+      "module": "ipar",
+      "service": "ipar-mediway-server"
+    },
+    {
+      "raw": "/openapi/ar/op/**",
+      "base": "/openapi/ar/op",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "opar",
+      "service": "opar-mediway-server"
+    },
+    {
+      "raw": "/openapi/mchs",
+      "base": "/openapi/mchs",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "mchs",
+      "service": "mchs-mediway-server"
+    },
+    {
+      "raw": "/ipnur/paadm/**",
+      "base": "/ipnur/paadm",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/openapi/bdp",
+      "base": "/openapi/bdp",
+      "group": "公共",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "",
+      "module": "hisct",
+      "service": "hisct-mediway-server"
+    },
+    {
+      "raw": "/openapi/cpw/*",
+      "base": "/openapi/cpw",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "闫凯\n陈鑫",
+      "module": "cpw",
+      "service": "cpw-mediway-server"
+    },
+    {
+      "raw": "/openapi/phm/**",
+      "base": "/openapi/phm",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "马彦鹏",
+      "module": "phm",
+      "service": "phm-mediway-server"
+    },
+    {
+      "raw": "/ar/invoice/**",
+      "base": "/ar/invoice",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "opar",
+      "service": "opar-mediway-server"
+    },
+    {
+      "raw": "/ipnur/mrnr/**",
+      "base": "/ipnur/mrnr",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "于传忠",
+      "module": "ipnemr",
+      "service": "ipnemr-mediway-server"
+    },
+    {
+      "raw": "/openapi/hm/*",
+      "base": "/openapi/hm",
+      "group": "体检组",
+      "groupName": "体检",
+      "kind": "external",
+      "owner": "朱飞",
+      "module": "peis",
+      "service": "peis-mediway--server"
+    },
+    {
+      "raw": "/ar/common/**",
+      "base": "/ar/common",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "opar",
+      "service": "opar-mediway-server"
+    },
+    {
+      "raw": "/ipnur/pda/**",
+      "base": "/ipnur/pda",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur-station",
+      "service": "ipnur-station-mediway-server"
+    },
+    {
+      "raw": "/msup/herb",
+      "base": "/msup/herb",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phherb",
+      "service": "phherb-mediway-server"
+    },
+    {
+      "raw": "/msup/narc",
+      "base": "/msup/narc",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phnarc",
+      "service": "phnarc-mediway-server"
+    },
+    {
+      "raw": "/msup/piva",
+      "base": "/msup/piva",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phpiva",
+      "service": "phpiva-mediway-server"
+    },
+    {
+      "raw": "/ar/emobs/**",
+      "base": "/ar/emobs",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "张彦武",
+      "module": "emar",
+      "service": "emar-mediway-server"
+    },
+    {
+      "raw": "/cfsv/bsp/**",
+      "base": "/cfsv/bsp",
+      "group": "公共",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "",
+      "module": "hiscf",
+      "service": "hiscf-mediway-server"
+    },
+    {
+      "raw": "/ipnur/cf/**",
+      "base": "/ipnur/cf",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/ipnur/oe/**",
+      "base": "/ipnur/oe",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipnur",
+      "service": "ipnur-mediway-server"
+    },
+    {
+      "raw": "/msup/dec",
+      "base": "/msup/dec",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phdec",
+      "service": "phdec-mediway-server"
+    },
+    {
+      "raw": "/phpreadt",
+      "base": "/phpreadt",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "phpreadt",
+      "service": "phpreadt-mediway-server"
+    },
+    {
+      "raw": "/tr/pilot/*",
+      "base": "/tr/pilot",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "",
+      "module": "ma",
+      "service": "ma-mediway-boot"
+    },
+    {
+      "raw": "/aggcare/",
+      "base": "/aggcare",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "",
+      "module": "aggcare",
+      "service": "aggcare-mediway-boot"
+    },
+    {
+      "raw": "/api/vte/*",
+      "base": "/api/vte",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "武加锋",
+      "module": "vte",
+      "service": "vte-mediway-server"
+    },
+    {
+      "raw": "/ar/insu/**",
+      "base": "/ar/insu",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "丁少华",
+      "module": "insu",
+      "service": "insu-mediway-server"
+    },
+    {
+      "raw": "/msup/in",
+      "base": "/msup/in",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phin",
+      "service": "phin-mediway-server"
+    },
+    {
+      "raw": "/msup/ip",
+      "base": "/msup/ip",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phip",
+      "service": "phip-mediway-server"
+    },
+    {
+      "raw": "/msup/op",
+      "base": "/msup/op",
+      "group": "药房药库组",
+      "groupName": "药房药库组",
+      "kind": "external",
+      "owner": "",
+      "module": "phop",
+      "service": "phop-mediway-server"
+    },
+    {
+      "raw": "/opalloc/*",
+      "base": "/opalloc",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "张天文",
+      "module": "opalloc",
+      "service": "opalloc-mediway-boot"
+    },
+    {
+      "raw": "/opspcol",
+      "base": "/opspcol",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "opspcol",
+      "service": "opspcol-mediway-server"
+    },
+    {
+      "raw": "/ar/cfg/**",
+      "base": "/ar/cfg",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "opar",
+      "service": "opar-mediway-server"
+    },
+    {
+      "raw": "/comcph",
+      "base": "/comcph",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "comcph",
+      "service": "comcph-mediway-server"
+    },
+    {
+      "raw": "/emcare",
+      "base": "/emcare",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "emcare",
+      "service": "emcare-mediway-server"
+    },
+    {
+      "raw": "/hisbsp/**",
+      "base": "/hisbsp",
+      "group": "基础平台",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "崔兴阳",
+      "module": "hisbsp",
+      "service": "hisbsp-mediway-server"
+    },
+    {
+      "raw": "/hispay/**",
+      "base": "/hispay",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "hispay",
+      "service": "hispay-mediway-server"
+    },
+    {
+      "raw": "/ipcare/*",
+      "base": "/ipcare",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "",
+      "module": "ipcare",
+      "service": "ipcare-mediway-boot"
+    },
+    {
+      "raw": "/ipnemr/**",
+      "base": "/ipnemr",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "于传忠",
+      "module": "ipnemr",
+      "service": "ipnemr-mediway-server"
+    },
+    {
+      "raw": "/ma/ant/*",
+      "base": "/ma/ant",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "",
+      "module": "ma",
+      "service": "ma-mediway-boot"
+    },
+    {
+      "raw": "/ma/vte/*",
+      "base": "/ma/vte",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "武加锋",
+      "module": "vte",
+      "service": "vte-mediway-server"
+    },
+    {
+      "raw": "/mrm/cf/**",
+      "base": "/mrm/cf",
+      "group": "电子病案",
+      "groupName": "病案",
+      "kind": "external",
+      "owner": "周字航",
+      "module": "mrcfm",
+      "service": "mrcfm-mediway-server"
+    },
+    {
+      "raw": "/mrm/ct/**",
+      "base": "/mrm/ct",
+      "group": "电子病案",
+      "groupName": "病案",
+      "kind": "external",
+      "owner": "周字航",
+      "module": "mrctm",
+      "service": "mrctm-mediway-server"
+    },
+    {
+      "raw": "/opcare/*",
+      "base": "/opcare",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "周丹\n谭吉善",
+      "module": "opcare",
+      "service": "opcare-mediway-boot"
+    },
+    {
+      "raw": "/phipca",
+      "base": "/phipca",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "phipca",
+      "service": "phipca-mediway-server"
+    },
+    {
+      "raw": "/phopca",
+      "base": "/phopca",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "phopca",
+      "service": "phopca-mediway-server"
+    },
+    {
+      "raw": "/phpaud",
+      "base": "/phpaud",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "phpaud",
+      "service": "phpaud-mediway-server"
+    },
+    {
+      "raw": "/phprev",
+      "base": "/phprev",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "phprev",
+      "service": "phprev-mediway-server"
+    },
+    {
+      "raw": "/ar/ip/**",
+      "base": "/ar/ip",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "张彦武",
+      "module": "ipar",
+      "service": "ipar-mediway-server"
+    },
+    {
+      "raw": "/ar/op/**",
+      "base": "/ar/op",
+      "group": "计费组",
+      "groupName": "计费医保",
+      "kind": "external",
+      "owner": "熊旺",
+      "module": "opar",
+      "service": "opar-mediway-server"
+    },
+    {
+      "raw": "/emnur",
+      "base": "/emnur",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "emnur",
+      "service": "emnur-mediway-server"
+    },
+    {
+      "raw": "/hisca",
+      "base": "/hisca",
+      "group": "电子病历",
+      "groupName": "电子病历",
+      "kind": "external",
+      "owner": "徐硕",
+      "module": "hisca",
+      "service": "hisca-mediway-server"
+    },
+    {
+      "raw": "/hispa/*",
+      "base": "/hispa",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "周丹",
+      "module": "hispa",
+      "service": "hispa-mediway-boot"
+    },
+    {
+      "raw": "/hosca",
+      "base": "/hosca",
+      "group": "电子病历",
+      "groupName": "电子病历",
+      "kind": "external",
+      "owner": "徐硕",
+      "module": "hosca",
+      "service": "hosca-mediway-server"
+    },
+    {
+      "raw": "/ipbmc/**",
+      "base": "/ipbmc",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "高山",
+      "module": "ipbmc",
+      "service": "ipbmc-mediway-server"
+    },
+    {
+      "raw": "/ipemr",
+      "base": "/ipemr",
+      "group": "电子病历",
+      "groupName": "电子病历",
+      "kind": "external",
+      "owner": "冯鑫鑫",
+      "module": "ipemr",
+      "service": "ipemr-mediway-server"
+    },
+    {
+      "raw": "/opemr",
+      "base": "/opemr",
+      "group": "电子病历",
+      "groupName": "电子病历",
+      "kind": "external",
+      "owner": "冯鑫鑫",
+      "module": "opemr",
+      "service": "opemr-mediway-server"
+    },
+    {
+      "raw": "/opreg/*",
+      "base": "/opreg",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "周丹\n屈坚",
+      "module": "opreg",
+      "service": "opreg-mediway-boot"
+    },
+    {
+      "raw": "/cons",
+      "base": "/cons",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "cons",
+      "service": "cons-mediway-server"
+    },
+    {
+      "raw": "/curc/*",
+      "base": "/curc",
+      "group": "医生站",
+      "groupName": "",
+      "kind": "self",
+      "owner": "",
+      "module": "curc",
+      "service": "curc-mediway-boot"
+    },
+    {
+      "raw": "/emph",
+      "base": "/emph",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "emph",
+      "service": "emph-mediway-server"
+    },
+    {
+      "raw": "/emrq/**",
+      "base": "/emrq",
+      "group": "电子病历质控",
+      "groupName": "病历质控",
+      "kind": "external",
+      "owner": "杨慧颖",
+      "module": "emrq",
+      "service": "emrq-mediway-server"
+    },
+    {
+      "raw": "/emsd",
+      "base": "/emsd",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "emsd",
+      "service": "emsd-mediway-server"
+    },
+    {
+      "raw": "/emtr",
+      "base": "/emtr",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "emtr",
+      "service": "emtr-mediway-server"
+    },
+    {
+      "raw": "/ipor/*",
+      "base": "/ipor",
+      "group": "临床组",
+      "groupName": "临床组",
+      "kind": "external",
+      "owner": "元琳",
+      "module": "ipor",
+      "service": "ipor-mediway-server"
+    },
+    {
+      "raw": "/mchs",
+      "base": "/mchs",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "边帅",
+      "module": "mchs",
+      "service": "mchs-mediway-server"
+    },
+    {
+      "raw": "/mrfs/**",
+      "base": "/mrfs",
+      "group": "电子病案",
+      "groupName": "病案",
+      "kind": "external",
+      "owner": "刘超",
+      "module": "mrfs",
+      "service": "mrfs-mediway-server"
+    },
+    {
+      "raw": "/nurm/**",
+      "base": "/nurm",
+      "group": "护理组",
+      "groupName": "护士站",
+      "kind": "external",
+      "owner": "郭中甲",
+      "module": "nurm",
+      "service": "nurm-mediway-server"
+    },
+    {
+      "raw": "/phkm",
+      "base": "/phkm",
+      "group": "新产品组",
+      "groupName": "新产品组",
+      "kind": "external",
+      "owner": "乔庆澳",
+      "module": "phkm",
+      "service": "phkm-mediway-server"
+    },
+    {
+      "raw": "/cpw/*",
+      "base": "/cpw",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "闫凯\n陈鑫",
+      "module": "cpw",
+      "service": "cpw-mediway-server"
+    },
+    {
+      "raw": "/hai/**",
+      "base": "/hai",
+      "group": "院内感染管理",
+      "groupName": "HAI",
+      "kind": "external",
+      "owner": "彭健",
+      "module": "hai",
+      "service": "hai-mediway-server"
+    },
+    {
+      "raw": "/ihd/",
+      "base": "/ihd",
+      "group": "基础平台",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "姚鑫",
+      "module": "hisind",
+      "service": "hisihd-mediway-server"
+    },
+    {
+      "raw": "/mrm/**",
+      "base": "/mrm",
+      "group": "电子病案",
+      "groupName": "病案",
+      "kind": "external",
+      "owner": "周字航",
+      "module": "mrm",
+      "service": "mrm-mediway-server"
+    },
+    {
+      "raw": "/phm/**",
+      "base": "/phm",
+      "group": "临床质控",
+      "groupName": "临床质控",
+      "kind": "external",
+      "owner": "马彦鹏",
+      "module": "phm",
+      "service": "phm-mediway-server"
+    },
+    {
+      "raw": "/cf",
+      "base": "/cf",
+      "group": "公共",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "",
+      "module": "hiscf",
+      "service": "hiscf-mediway-server"
+    },
+    {
+      "raw": "/ct",
+      "base": "/ct",
+      "group": "公共",
+      "groupName": "",
+      "kind": "infra",
+      "owner": "",
+      "module": "hisct",
+      "service": "hisct-mediway-server"
+    },
+    {
+      "raw": "/hm/*",
+      "base": "/hm",
+      "group": "体检组",
+      "groupName": "体检",
+      "kind": "external",
+      "owner": "朱飞",
+      "module": "peis",
+      "service": "peis-mediway--server"
+    }
+  ],
+  "skipped": [
+    {
+      "raw": "/openapi",
+      "reason": "配置 skipPrefixes 排除（过宽前缀）"
+    }
+  ],
+  "conflicts": [
+    {
+      "prefix": "/openapi/iMedwayService/*",
+      "keptGroup": "数据中心",
+      "droppedGroup": "院内感染管理"
+    }
+  ]
+}

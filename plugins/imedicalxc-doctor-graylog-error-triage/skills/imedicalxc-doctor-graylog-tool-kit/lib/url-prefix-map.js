@@ -225,10 +225,46 @@ function snapshotFile(cfg, repoRoot) {
   return path.resolve(repoRoot || process.cwd(), mapCfg.referenceFile);
 }
 
+// 每日刷新写运行时缓存，不入库；referenceFile 是随插件分发的基线快照，保证新部署无需腾讯文档凭据也能归属。
+function runtimeSnapshotFile(cfg, repoRoot) {
+  const mapCfg = (cfg || {}).urlPrefixMap || {};
+  if (!mapCfg.runtimeFile) return '';
+  return path.resolve(repoRoot || process.cwd(), mapCfg.runtimeFile);
+}
+
+function snapshotPaths(cfg, repoRoot) {
+  return {
+    baseline: snapshotFile(cfg, repoRoot),
+    runtime: runtimeSnapshotFile(cfg, repoRoot),
+  };
+}
+
+function hasPrefixes(snap) {
+  return Boolean(snap && Array.isArray(snap.prefixes) && snap.prefixes.length > 0);
+}
+
+// 运行时缓存与基线取较新的一份；都不可用时给出原因，供调用方显式报警而不是静默回退。
+function pickSnapshot(cfg, repoRoot) {
+  const paths = snapshotPaths(cfg, repoRoot);
+  const runtimeSnap = paths.runtime ? readSnapshot(paths.runtime) : null;
+  const baselineSnap = paths.baseline ? readSnapshot(paths.baseline) : null;
+  if (hasPrefixes(runtimeSnap) && hasPrefixes(baselineSnap)) {
+    const rt = Date.parse(runtimeSnap.fetchedAt || '') || 0;
+    const bt = Date.parse(baselineSnap.fetchedAt || '') || 0;
+    return rt >= bt
+      ? { snap: runtimeSnap, file: paths.runtime, source: 'runtime', paths }
+      : { snap: baselineSnap, file: paths.baseline, source: 'baseline', paths };
+  }
+  if (hasPrefixes(runtimeSnap)) return { snap: runtimeSnap, file: paths.runtime, source: 'runtime', paths };
+  if (hasPrefixes(baselineSnap)) return { snap: baselineSnap, file: paths.baseline, source: 'baseline', paths };
+  const reason = (runtimeSnap || baselineSnap) ? 'empty' : 'missing';
+  return { snap: null, file: '', source: '', paths, reason };
+}
+
 function loadUrlPrefixIndex(cfg, repoRoot) {
   const mapCfg = (cfg || {}).urlPrefixMap || {};
-  const file = snapshotFile(cfg, repoRoot);
-  const snap = file ? readSnapshot(file) : null;
+  const picked = pickSnapshot(cfg, repoRoot);
+  const snap = picked.snap;
   const rawPrefixes = (snap && Array.isArray(snap.prefixes)) ? snap.prefixes : [];
   const prefixes = rawPrefixes.map((p) => {
     const info = resolveKind(p.group, mapCfg);
@@ -248,7 +284,11 @@ function loadUrlPrefixIndex(cfg, repoRoot) {
   });
   return {
     enabled: mapCfg.enabled !== false && prefixes.length > 0,
-    file,
+    file: picked.file,
+    source: picked.source,
+    baselineFile: picked.paths.baseline,
+    runtimeFile: picked.paths.runtime,
+    reason: prefixes.length > 0 ? '' : (picked.reason || 'empty'),
     fetchedAt: (snap && snap.fetchedAt) || '',
     fetchedDate: (snap && snap.fetchedDate) || '',
     stale: Boolean(snap && snap.fetchedDate && snap.fetchedDate !== localDate()),
@@ -277,7 +317,8 @@ async function refreshSnapshot(cfg, opts = {}) {
   const mapCfg = (cfg || {}).urlPrefixMap || {};
   if (mapCfg.enabled === false) return { status: 'skip', reason: 'urlPrefixMap.enabled=false' };
   const repoRoot = path.resolve(opts.repoRoot || process.cwd());
-  const file = snapshotFile(cfg, repoRoot);
+  const paths = snapshotPaths(cfg, repoRoot);
+  const file = paths.runtime || paths.baseline;
   if (!file) throw new Error('urlPrefixMap.referenceFile 未配置');
   if (!mapCfg.encodedId) throw new Error('urlPrefixMap.encodedId 未配置');
 
@@ -331,15 +372,16 @@ async function refreshSnapshot(cfg, opts = {}) {
   };
 }
 
-// 每天首次巡检刷新一次；失败时保留旧快照并返回 stale，不阻断采集与分类。
+// 每天首次巡检刷新一次；失败时保留可用快照（运行时缓存或随包基线）并返回 stale，不阻断采集与分类。
 async function ensureDailySnapshot(cfg, opts = {}) {
   const mapCfg = (cfg || {}).urlPrefixMap || {};
   if (mapCfg.enabled === false || mapCfg.refresh === 'off') return { status: 'skip', reason: '未启用' };
   const repoRoot = path.resolve(opts.repoRoot || process.cwd());
-  const file = snapshotFile(cfg, repoRoot);
-  const existing = readSnapshot(file);
+  const picked = pickSnapshot(cfg, repoRoot);
+  const file = picked.paths.runtime || picked.paths.baseline;
+  const existing = picked.snap;
   if (!opts.force && existing && existing.fetchedDate === localDate()) {
-    return { status: 'skip', file, fetchedDate: existing.fetchedDate, prefixCount: existing.prefixCount || 0 };
+    return { status: 'skip', file: picked.file, source: picked.source, fetchedDate: existing.fetchedDate, prefixCount: existing.prefixCount || 0 };
   }
   try {
     return await refreshSnapshot(cfg, { ...opts, repoRoot });
@@ -347,19 +389,24 @@ async function ensureDailySnapshot(cfg, opts = {}) {
     if (existing) {
       return {
         status: 'stale',
-        file,
+        file: picked.file,
+        source: picked.source,
         fetchedDate: existing.fetchedDate || '',
         prefixCount: existing.prefixCount || 0,
         error: err.message,
       };
     }
-    return { status: 'failed', file, error: err.message };
+    return {
+      status: 'failed',
+      file,
+      error: `${err.message}（基线 ${picked.paths.baseline || '-'} 与运行时缓存 ${picked.paths.runtime || '-'} 均不可用）`,
+    };
   }
 }
 
 module.exports = {
   SNAPSHOT_VERSION,
   localDate, normalizePath, compilePrefix, parseGrid, resolveKind, moduleFromName,
-  readSnapshot, writeSnapshot, snapshotFile, loadUrlPrefixIndex, matchUrl,
-  refreshSnapshot, ensureDailySnapshot,
+  readSnapshot, writeSnapshot, snapshotFile, runtimeSnapshotFile, snapshotPaths,
+  loadUrlPrefixIndex, matchUrl, refreshSnapshot, ensureDailySnapshot,
 };

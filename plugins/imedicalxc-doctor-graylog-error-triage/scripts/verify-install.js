@@ -49,6 +49,8 @@ const REQUIRED_FILES = [
   [4, 'skills/imedicalxc-doctor-graylog-tool-kit/lib/index.js'],
   [4, 'skills/imedicalxc-doctor-graylog-tool-kit/lib/pii.js'],
   [4, 'skills/imedicalxc-doctor-graylog-tool-kit/bin/imedicalxc-doctor-graylog-tool-kit.js'],
+  // 随包基线快照：保证无腾讯文档凭据的部署也能做 URL 前缀归属
+  [4, 'references/microservice-url-prefixes.json'],
 ];
 
 const results = [];
@@ -153,6 +155,41 @@ function checkConfig() {
   else pass('基础设施推送', 'infra.notify=false，仅汇总提示');
   if (!(cfg.ownerGroups || {}).external || !((cfg.ownerGroups.external || {}).appGroups)) {
     fail('他组映射', 'ownerGroups.external.appGroups 缺失');
+  }
+}
+
+// URL 前缀归属的两个前提：随包基线可用 + trace 查询未被关闭。缺任一项都会静默退化成传统规则。
+function checkUrlPrefixMap(cfg) {
+  const mapCfg = (cfg || {}).urlPrefixMap || {};
+  if (mapCfg.enabled === false) {
+    pass('URL 前缀归属', 'urlPrefixMap.enabled=false，按配置关闭');
+    return;
+  }
+  const baseline = mapCfg.referenceFile
+    ? path.resolve(REPO_ROOT, mapCfg.referenceFile)
+    : '';
+  let snap = null;
+  if (!baseline || !fs.existsSync(baseline)) {
+    fail('URL 前缀归属', `随包基线快照缺失: ${mapCfg.referenceFile || '(未配置 referenceFile)'}`);
+  } else {
+    try {
+      snap = JSON.parse(fs.readFileSync(baseline, 'utf8').replace(/^\uFEFF/, ''));
+    } catch (err) {
+      fail('URL 前缀归属', `基线快照解析失败: ${err.message}`);
+    }
+  }
+  if (snap) {
+    const n = Array.isArray(snap.prefixes) ? snap.prefixes.length : 0;
+    if (n === 0) fail('URL 前缀归属', '基线快照没有有效前缀');
+    else pass('URL 前缀归属', `基线快照 ${snap.fetchedDate || '-'}，${n} 条前缀`);
+  }
+  const q = cfg.query || {};
+  if (q.traceLookup === false) {
+    fail('URL 前缀归属·trace', 'query.traceLookup=false：取不到 trace 请求 URL，URL 规则必然落空');
+  } else if (!(Number(q.maxTraceLookups) > 0)) {
+    fail('URL 前缀归属·trace', `query.maxTraceLookups=${q.maxTraceLookups}：不会查询 trace，URL 规则必然落空`);
+  } else {
+    pass('URL 前缀归属·trace', `traceLookup=true，maxTraceLookups=${q.maxTraceLookups}`);
   }
 }
 
@@ -386,6 +423,7 @@ function main() {
   checkManifest();
   checkAvailability(capabilityRoot);
   checkConfig();
+  try { checkUrlPrefixMap(loadConfig()); } catch (err) { warn('URL 前缀归属', '跳过: ' + err.message); }
   checkSecrets();
   checkPii();
   checkGitIgnore();

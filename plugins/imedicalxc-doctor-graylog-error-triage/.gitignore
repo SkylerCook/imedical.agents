@@ -1,5 +1,4 @@
 logs/
 config/logs/
+# config/.cache 存每日刷新的 URL 前缀运行时快照；随包基线在 references/ 下，正常入库
 config/.cache/
-# 每日从腾讯文档刷新的运行时快照，不随插件分发
-references/microservice-url-prefixes.json

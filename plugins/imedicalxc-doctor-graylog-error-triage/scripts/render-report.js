@@ -706,6 +706,17 @@ function renderSummary(payload, fileNames, ctx) {
     L.push('| 待定 / 无法认定 | ' + s.unknown + ' | 不推送；URL 前缀无法认定时写入 `无法认定组-*.md` |');
   }
   L.push('');
+  const umap = payload.urlPrefixMap || {};
+  if (umap.enabled === false) {
+    const why = umap.reason === 'missing'
+      ? '基线与运行时快照均缺失'
+      : (umap.reason === 'empty' ? '快照中没有有效前缀' : '`urlPrefixMap.enabled=false`');
+    L.push('> ⚠ URL 前缀归属未启用（' + why + '）：本轮归属按堆栈/应用名/logger 传统规则，跨组归属可能偏差。修复：`node scripts/sync-url-prefix.js --force`。');
+    L.push('');
+  } else if (umap.stale) {
+    L.push('> URL 前缀快照非当日（' + (umap.fetchedDate || '-') + '，来源' + (umap.source === 'runtime' ? '运行时缓存' : '随包基线') + '），当日刷新未成功；归属仍可用，建议检查 tencent-docs 凭据。');
+    L.push('');
+  }
   const originN = (o) => all.filter((c) => c.origin === o).length;
   const originMissing = all.filter((c) => !c.origin).length;
   L.push('## 来源分布（异常源自哪一侧，与归属正交）');
@@ -995,10 +1006,13 @@ function renderUndetermined(payload, ctx) {
   L.push('');
   L.push('> 本文件收集两类簇：按「第一责任人原则」无法从请求 URL 判定责任组的簇（`url-prefix-*`），以及 URL 规则未启用时传统规则判不出的待定簇；均不推送他组。');
   L.push('> `url-prefix-missing`（trace 内取不到请求 URL）与 `url-prefix-unresolved`（前缀未登记/快照缺失）的簇**一律只在本文件列出**，不在 `本组问题-*` 的待定附录重复展开。');
-  if (!u.enabled) L.push('> 当前 URL 前缀规则未启用或无可用快照，本文件包含的是传统归属判定无法定性的簇。');
+  if (!u.enabled) {
+    const why = u.reason === 'missing' ? '基线与运行时快照均缺失' : (u.reason === 'empty' ? '快照无有效前缀' : '`urlPrefixMap.enabled=false`');
+    L.push('> 当前 URL 前缀规则未启用（' + why + '），本文件包含的是传统归属判定无法定性的簇。');
+  }
   L.push('');
   L.push('- 生成时间：' + fmtLocal(payload.generatedAt));
-  if (u.file) L.push('- URL 前缀表：`' + u.file + '`（快照 ' + (u.fetchedDate || '-') + (u.stale ? '，非当日' : '') + '，' + (u.prefixCount || 0) + ' 条前缀）');
+  if (u.file) L.push('- URL 前缀表：`' + u.file + '`（' + (u.source === 'runtime' ? '运行时缓存' : '随包基线') + '，快照 ' + (u.fetchedDate || '-') + (u.stale ? '，非当日' : '') + '，' + (u.prefixCount || 0) + ' 条前缀）');
   if (u.docUrl) L.push('- 来源文档：' + u.docUrl);
   L.push('- 簇数：' + clusters.length + '（报错 ' + errors.length + ' / 慢请求 ' + slows.length + '）');
   L.push('');

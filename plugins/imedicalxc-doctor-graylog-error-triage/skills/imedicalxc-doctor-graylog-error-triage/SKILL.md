@@ -106,7 +106,7 @@ Get-Item ".agents\plugins\imedicalxc-doctor-graylog-error-triage\config\graylog-
 | 本组调用他组报错簇 ≥ 1（来源 `self-calls-external`，报告「附录：本组调用他组失败」） | 进步骤 2 的「跨组失败判断」：写明被调方与原始错误，本组只给容错方案 |
 | 只有 P1 簇（业务控制） | 确认业务语义与提示文案即可，不强制改代码 |
 | 待定簇 ≥ 1 | 进步骤 4 |
-| 有 `无法认定组-<HHmm>.md`（`url-prefix-missing` / `url-prefix-unresolved`） | 这两类簇**一律只在 `无法认定组-*.md` 出现**，不进本组报告也不按待定附录重复列出；`url-prefix-missing` 表示 trace 内取不到 URL **且应用名/logger/堆栈帧也判不出**（传统链已先跑过），属客观事实、不得强判；`url-prefix-unresolved` 表示 URL 取到了但前缀未登记，先核对 URL 前缀快照是否当日已刷新，再按 traceId 与堆栈人工确认；不得因为「看着像本组」就塞进 self |
+| 有 `无法认定组-<HHmm>.md`（`url-prefix-missing` / `url-prefix-unresolved`） | 这两类簇**一律只在 `无法认定组-*.md` 出现**，不进本组报告也不按待定附录重复列出；`url-prefix-missing` 表示 trace 内取不到 URL **且应用名/logger/堆栈帧也判不出**（传统链已先跑过），属客观事实、不得强判；`url-prefix-unresolved` 表示 URL 取到了但前缀未登记，先核对快照来源与日期（`sync-url-prefix.js --check`）并补文档，再按 traceId 与堆栈人工确认；不得因为「看着像本组」就塞进 self |
 | 有 `他组通知-*` | 进步骤 5 |
 
 > 归属分档数字直接从 `巡检总览-<HHmm>.md` 的「归属分布」各行读（本组分为「有本组堆栈帧」「仅应用名推断」「慢请求」三行），不要自己相加判断。严重度看「严重度分布」表，跨归属的慢请求排名看「慢请求 Top」。
@@ -215,14 +215,14 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\render-repor
 
 > **先分清两种未知**：规则为 `url-prefix-unresolved`（URL 已取到但前缀未命中）或 `url-prefix-missing`（trace 内取不到 URL，**且应用名/logger/堆栈帧均未定出归属**——取不到 URL 本身不会短路，传统链会先跑）的簇，**一律只出现在 `无法认定组-<HHmm>.md`**，不进本组报告、不按待定附录重复列出，**也不进待分析队列**——传统链已经判不出，排队只会每轮空转占分析预算。`url-prefix-unresolved` 补前缀，`url-prefix-missing` 查 trace 是否真无入口日志，属实即为客观事实、不得强判。传统「待定」才是本组报告附录里的 `unknown`（URL 规则未启用，或堆栈/应用名/logger 均无法定性且并非 URL 缺失所致）。两者都**不得**凭观感塞进 self。
 >
-> 前缀快照每日首轮自动刷新，也可手动执行：
+> 前缀快照**随包附带基线**（`references/microservice-url-prefixes.json`，入库），每日首轮刷新写运行时缓存（`config/.cache/`，不入库），加载时取较新者；刷新失败保留可用快照。基线与缓存都缺失、或 `query.traceLookup=false` / `maxTraceLookups<=0` 时，采集/分类日志 WARN、报告总览与 `无法认定组-*.md` 显式标注「URL 前缀归属未启用」——看到这条说明本轮归属是退化的，先按下面命令修复再解读归属结果。
 >
 > ```powershell
 > node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --check
 > node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --force
 > ```
 >
-> **前缀归属以腾讯文档「微服务端口」页签为唯一事实源**。本地 `references/microservice-url-prefixes.json` 只是当日快照；发现漏判应推动文档维护人补行，而不是只在本地 JSON 里改（下次刷新会被覆盖）。
+> **前缀归属以腾讯文档「微服务端口」页签为唯一事实源**。本地基线只是发布时的副本；发现漏判应推动文档维护人补行，而不是只在本地 JSON 里改（下次刷新会被覆盖）。
 
 1. 拿观测证据：
 

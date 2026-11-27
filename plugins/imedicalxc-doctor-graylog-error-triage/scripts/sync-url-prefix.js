@@ -7,7 +7,7 @@ const {
   loadConfig, resolveMcpConfigPath, REPO_ROOT,
 } = require('./config-env');
 const {
-  ensureDailySnapshot, refreshSnapshot, loadUrlPrefixIndex, localDate, snapshotFile,
+  ensureDailySnapshot, refreshSnapshot, loadUrlPrefixIndex, localDate, snapshotPaths,
 } = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/url-prefix-map');
 
 const BOOLEAN_FLAGS = new Set(['force', 'check', 'help']);
@@ -37,7 +37,10 @@ function parseArgs(argv) {
 function printIndex(cfg) {
   const index = loadUrlPrefixIndex(cfg, REPO_ROOT);
   if (!index.enabled) {
-    console.log('[INFO] URL 前缀归属表未启用或快照为空');
+    const why = index.reason === 'missing'
+      ? '快照缺失（基线与运行时缓存都不存在）'
+      : (index.reason === 'empty' ? '快照存在但没有有效前缀' : 'urlPrefixMap.enabled=false');
+    console.log(`[WARN] URL 前缀归属表未启用：${why}`);
     return index;
   }
   const byKind = { self: 0, infra: 0, external: 0 };
@@ -47,7 +50,7 @@ function printIndex(cfg) {
     const key = p.kind === 'self' ? '(本组)' : (p.kind === 'infra' ? '(基础设施)' : p.groupName);
     byGroup.set(key, (byGroup.get(key) || 0) + 1);
   }
-  console.log(`[INFO] 快照日期 ${index.fetchedDate || '-'}${index.stale ? '（非当日，等待刷新）' : ''}，前缀 ${index.prefixes.length} 条`);
+  console.log(`[INFO] 快照日期 ${index.fetchedDate || '-'}${index.stale ? '（非当日，等待刷新）' : ''}，前缀 ${index.prefixes.length} 条（来源 ${index.source === 'runtime' ? '运行时缓存' : '随包基线'}）`);
   console.log(`[INFO] 前缀分布：本组 ${byKind.self} / 基础设施 ${byKind.infra} / 他组 ${byKind.external}（${byGroup.size - 2 > 0 ? byGroup.size - 2 : 0} 组）`);
   for (const [group, n] of [...byGroup.entries()].sort((a, b) => b[1] - a[1])) {
     if (group === '(本组)' || group === '(基础设施)') continue;
@@ -71,8 +74,9 @@ async function main() {
     process.exit(0);
   }
   const mcpFile = resolveMcpConfigPath(cfg, args['mcp-config']);
-  const file = snapshotFile(cfg, REPO_ROOT);
-  console.log(`[INFO] 快照文件: ${file}`);
+  const paths = snapshotPaths(cfg, REPO_ROOT);
+  console.log(`[INFO] 基线快照（随包分发）: ${paths.baseline || '-'}`);
+  console.log(`[INFO] 运行时缓存（每日刷新，不入库）: ${paths.runtime || '未配置 urlPrefixMap.runtimeFile，刷新将写基线'}`);
 
   if (args.check) {
     printIndex(cfg);

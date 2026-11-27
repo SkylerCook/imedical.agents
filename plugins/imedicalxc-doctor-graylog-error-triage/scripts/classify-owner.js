@@ -208,9 +208,17 @@ function main() {
   const summary = oi.summarize(index);
   console.log(`[INFO] 归属索引：前缀 ${summary.prefixes} 个（self ${summary.byKind.self} / infra ${summary.byKind.infra} / external ${summary.byKind.external}），扫描 ${summary.scannedRepos} 仓 ${summary.scanDurationMs}ms`);
   const um = index.urlPrefixMap || {};
-  console.log(`[INFO] URL 前缀归属表：${um.enabled
-    ? `${um.prefixes.length} 条前缀（快照 ${um.fetchedDate || '-'}${um.stale ? '，非当日，建议先跑 sync-url-prefix.js --force' : ''}）`
-    : '未启用或快照缺失，本轮退回原有归属规则'}`);
+  if (um.enabled) {
+    console.log(`[INFO] URL 前缀归属表：${um.prefixes.length} 条前缀（${um.source === 'runtime' ? '运行时缓存' : '随包基线'}快照 ${um.fetchedDate || '-'}${um.stale ? '，非当日' : ''}）`);
+  } else {
+    const why = um.reason === 'missing'
+      ? '基线与运行时快照均不存在'
+      : (um.reason === 'empty' ? '快照中没有有效前缀' : 'urlPrefixMap.enabled=false');
+    console.warn(`[WARN] URL 前缀归属未启用：${why}；本轮退回堆栈/应用名/logger 传统规则`);
+    if (um.reason === 'missing' || um.reason === 'empty') {
+      console.warn('       修复：执行 node scripts/sync-url-prefix.js --force 拉取腾讯文档，或确认随包基线 references/microservice-url-prefixes.json 已分发');
+    }
+  }
 
   let sourceFile = '';
   if (typeof args.file === 'string') sourceFile = path.resolve(args.file);
@@ -271,6 +279,8 @@ function main() {
     urlPrefixMap: {
       enabled: Boolean(um.enabled),
       file: um.file ? path.relative(REPO_ROOT, um.file).replace(/\\/g, '/') : '',
+      source: um.source || '',
+      reason: um.reason || '',
       fetchedDate: um.fetchedDate || '',
       stale: Boolean(um.stale),
       prefixCount: (um.prefixes || []).length,

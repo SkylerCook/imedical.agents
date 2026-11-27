@@ -126,6 +126,7 @@
   "urlPrefixMap": {
     "enabled": true,
     "referenceFile": ".agents/plugins/imedicalxc-doctor-graylog-error-triage/references/microservice-url-prefixes.json",
+    "runtimeFile": ".agents/plugins/imedicalxc-doctor-graylog-error-triage/config/.cache/microservice-url-prefixes.json",
     "docUrl": "https://docs.qq.com/sheet/DSkJMY3FET29ZV0Nq?tab=BB08J2",
     "encodedId": "DSkJMY3FET29ZV0Nq",
     "sheetId": "BB08J2",
