@@ -1579,13 +1579,13 @@
                 <p class="sr-only" id="growth-live" aria-live="polite"></p>
 
                 <div class="growth-metrics" aria-label="按月统计的共享资产">
-                    <article class="growth-metric" data-values="3,5,10,13,15,17,23">
+                    <article class="growth-metric" data-values="3,5,10,13,15,20,23">
                         <span class="growth-metric-label">插件</span>
                         <strong class="growth-metric-value">23</strong>
                         <span class="growth-metric-range">5 月 3 → 11 月 23</span>
                         <svg class="growth-chart" viewBox="0 0 240 80" role="img" aria-label="插件从 5 月的 3 个增长到 11 月的 23 个"></svg>
                     </article>
-                    <article class="growth-metric" data-values="13,30,38,49,60,65,88">
+                    <article class="growth-metric" data-values="13,30,38,49,60,78,88">
                         <span class="growth-metric-label">Skill</span>
                         <strong class="growth-metric-value">88</strong>
                         <span class="growth-metric-range">5 月 13 → 11 月 88</span>
@@ -1597,7 +1597,7 @@
                         <span class="growth-metric-range">9 月纳入共享参考快照</span>
                         <svg class="growth-chart" viewBox="0 0 240 80" role="img" aria-label="知识参考资料在 9 月纳入 218 份"></svg>
                     </article>
-                    <article class="growth-metric" data-values="0,4,5,5,7,7,14">
+                    <article class="growth-metric" data-values="0,4,5,5,7,9,14">
                         <span class="growth-metric-label">Vendor 资产组</span>
                         <strong class="growth-metric-value">14</strong>
                         <span class="growth-metric-range">5 月 0 → 11 月 14</span>
@@ -1644,15 +1644,15 @@
                         <a href="https://gitee.com/skyler-cook/imedical.agents/commit/50b1c2c">查看快照 50b1c2c ↗</a>
                     </article>
                 <article class="growth-story" data-period="5" hidden>
-                    <div><time datetime="2026-10-17">2026.10 · 截至 10-17</time><h3>从能力积累，走到需求产出</h3><p>BOS 需求入口、无人值守执行与人工验收交付接成一条工作链；领域工具和更新机制持续补强。无人值守已产出 35 项需求，成为本阶段最重要的实践成果。</p><div class="chapter-assets"><span><b>需求处理</b><small>bos-plugin</small></span><span><b>验收与交付</b><small>demand-delivery-plugin</small></span><span><b>多仓夜跑</b><small>Agents / Workflows</small></span></div></div>
-                    <a href="https://gitee.com/skyler-cook/imedical.agents/commit/195eea0">查看快照 195eea0 ↗</a>
+                    <div><time datetime="2026-10-31">2026.10 · 截至 10-31</time><h3>需求闭环成形，离线与专业能力扩展</h3><p>需求入口、夜跑执行、人工验收与交付接续完善；下半月新增 UI / HISUI 评审、Android 开发，补齐 IRIS XML 基线、离线源码交付与统一会话管理。需求成果沿已确认口径：截至 10 月 17 日产出 35 项；未取得 10 月底交付总数，不作推算。</p><div class="chapter-assets"><span><b>需求处理</b><small>bos-plugin</small></span><span><b>验收与交付</b><small>demand-delivery-plugin</small></span><span><b>多仓夜跑</b><small>Agents / Workflows</small></span></div></div>
+                    <a href="https://gitee.com/skyler-cook/imedical.agents/commit/671eddacca92298c9259819499049750425110c6">查看快照 671eddac ↗</a>
                 </article>
 <article class="growth-story" data-period="6"><div><time datetime="2026-11-28">2026.11 · 截至 11-28</time><h3>夜跑交付 100+，团队接入更进一步</h3><p>夜跑累计已交付超过 100 条需求。工程工作台、插件按需部署与离线开发接续完善，Android、UI 评审、日志巡检和代码图谱扩展专业覆盖。</p><div class="chapter-assets"><span><b>工程工作台</b><small>配置 / 更新 / 离线手册</small></span><span><b>按需接入</b><small>插件 / 知识资源</small></span><span><b>专业扩展</b><small>Android / UI / 日志</small></span></div></div><a href="https://gitee.com/skyler-cook/imedical.agents/blob/master/README.md">查看能力说明 ↗</a></article>
                 </div>
 
                 <details class="growth-method">
                     <summary>数据口径与边界</summary>
-                    <p>按所示截止日期从 Git 可达提交取样；10 月为截至 10-17 的阶段快照，资产统计基于提交 195eea0；11 月资产按 2026.11.28 本地仓库统计：23 个插件、88 个 Skill、218 份知识源文件、14 组 Vendor。夜跑 100+ 条已交付需求来自同日用户确认，与 10 月 35 项已产出口径分别保留。插件按 <code>plugins/*/.agents-plugin/plugin.json</code> 计数；Skill 只计插件及根级独立 <code>SKILL.md</code>，不计 vendor 或生成的 thin-index；知识参考资料计 <code>vendor/imedical-knowledge/sources/</code> 中的受管源文件；Vendor 资产组计 <code>vendor/</code> 顶层目录。知识参考仍需与当前工程事实交叉核对。</p>
+                    <p>按所示截止日期从 Git 可达提交取样；10 月为截至 10-31 的月底快照，资产统计基于提交 671eddac（20 个插件、78 个 Skill、218 份知识源文件、9 组 Vendor）；11 月资产按 2026.11.28 本地仓库统计：23 个插件、88 个 Skill、218 份知识源文件、14 组 Vendor。夜跑 100+ 条已交付需求来自同日用户确认，与截至 10 月 17 日的 35 项已产出口径分别保留。插件按 <code>plugins/*/.agents-plugin/plugin.json</code> 计数；Skill 只计插件及根级独立 <code>SKILL.md</code>，不计 vendor 或生成的 thin-index；知识参考资料计 <code>vendor/imedical-knowledge/sources/</code> 中的受管源文件；Vendor 资产组计 <code>vendor/</code> 顶层目录。知识参考仍需与当前工程事实交叉核对。</p>
                 </details>
             </div>
         </section>
@@ -1667,7 +1667,7 @@
                 <article class="card"><h3>从界面到代码，验证更深入</h3><p>治疗表单新增体验评审，关注视觉层级、填写动线与回显；IRIS 开发补强 Storage 映射校验与编码规范，代码图谱扩展前端及服务总线关联。</p><a class="text-link" href="https://gitee.com/skyler-cook/imedical.agents/blob/master/plugins/iris-cure-form-dev/README.md">查看表单体验评审 ↗</a></article>
                 <article class="card"><h3>验收与交付，接续更清楚</h3><p>标版交付强化提交消息检查，验收结果形成结构化回执；BOS 支持历史代码日志补录，沿原提交与回执接续，减少重复整理。</p><a class="text-link" href="https://gitee.com/skyler-cook/imedical.agents/blob/master/plugins/demand-delivery-plugin/README.md">查看验收交付流程 ↗</a></article>
             </div>
-            <p class="adapter-evidence">本阶段内容依据截至 2026.11.28 的仓库实现、各能力说明及维护记录整理；工作台发放版本以发行记录为准，移动端真实设备与跨平台能力按各自验证范围使用。增长图保留各月历史快照并新增 11 月节点；夜跑 100+ 条已交付需求依据 2026.11.28 用户确认，10 月 35 项仅表示当时已产出。</p>
+            <p class="adapter-evidence">本阶段内容依据截至 2026.11.28 的仓库实现、各能力说明及维护记录整理；工作台发放版本以发行记录为准，移动端真实设备与跨平台能力按各自验证范围使用。增长图保留各月历史快照并新增 11 月节点；夜跑 100+ 条已交付需求依据 2026.11.28 用户确认，35 项仅表示截至 10 月 17 日已产出。</p>
         </section>
         <section aria-labelledby="capability-title" class="capability-section">
             <div class="section-head"><div><div class="eyebrow">01 / Capability landscape</div><h2 id="capability-title">积累下来的，都是可复用的能力。</h2></div><p>这些能力共同组成 AI Coding 的工程外骨骼：从理解项目，到执行任务，再到验证与沉淀。</p></div>
@@ -1825,7 +1825,7 @@
         const growthPeriodButtons = [...growthSection.querySelectorAll('.growth-period')];
         const growthStories = [...growthSection.querySelectorAll('.growth-story')];
         const growthMonthNames = ['2026 年 5 月', '2026 年 6 月', '2026 年 7 月', '2026 年 8 月', '2026 年 9 月', '2026 年 10 月', '2026 年 11 月'];
-        const growthDates = ['2026.05.29', '2026.06.30', '2026.07.24', '2026.08.28', '2026.09.25', '2026.10.17', '2026.11.28'];
+        const growthDates = ['2026.05.29', '2026.06.30', '2026.07.24', '2026.08.28', '2026.09.25', '2026.10.31', '2026.11.28'];
         const growthChapters = ['共享起步', '能力成形', '领域扩展', '跨工程共享', '持续汇聚', '需求闭环', '团队落地'];
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const playButton = document.querySelector('#growth-play');
