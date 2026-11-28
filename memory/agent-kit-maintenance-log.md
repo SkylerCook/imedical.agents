@@ -1,5 +1,11 @@
 # imedical.agents 维护日志
 
+## 2026-11-28 HISUI 动态消息正文翻译
+
+- 工作台 0.7.4 随包同步 i18n 0.3.19 清单，保留上一正式版 0.7.3 的已核验框架运行树供已有工程接续。
+- i18n-iris-plugin 0.3.19 补齐[动态正文展示规则](../plugins/i18n-iris-plugin/rules/i18n_coding_frontend.md#已处理动态消息的展示)和[HISUI 消息入口](../plugins/i18n-iris-plugin/rules/i18n_hisui_widget_index.md#消息正文)。模板填入变量后直接展示，固定标题、前缀和模板仍按各自的翻译入口处理。同步提取及验证规则，已有工程随常规能力包更新取得。
+- Node 用两组变量对照正文的 `$g` 调用。Chrome 加载完整 HISUI 原版和压缩版，验证 `alert` 和 `alertSrcMsg` 的正文、静态标题及翻译调用，两版结果一致。13 项 i18n 专项、文档链接与插件目录校验通过，工作台暂存目录读回 0.3.19。与 HEAD 基线对照，版本审计无新增发现。真实 IRIS 翻译表尚未回读。
+
 ## 2026-11-27 移动端离线源码基线与更新交付
 
 mobile-dev 0.1.3 补齐离线项目的[源码接收与 Git 基线流程](../plugins/mobile-dev/references/offline-development.md)，日常开发和现场纳管共用。首批先提交原件基线，后续批次按上次合入的原件比对，将确认的增量合入开发树并独立提交，再进入需求开发。已走查首次导入、基线复用、周期更新、未提交改动保护和普通 Android 开发。按实物样本核对[更新交付包](../plugins/mobile-dev/references/verification-delivery.md#离线源码更新交付包)的改前原件、改后合并内容、编码与 ZIP 回读。交付件集中到离线工程交付目录，核对了仓根 Git 忽略、嵌套新交付路径和文件枚举。两个技能格式、文档链接和生成目录已校验，工作区版本检查较 HEAD 无新增问题。

@@ -115,6 +115,16 @@ datagrid / treegrid 列头规则：
 - CSS `content`。
 - 含 HTML 标签且会被框架翻译函数跳过的 tooltip 文本。
 
+### 已处理动态消息的展示
+
+正文由后端页面级翻译 helper（如 `%Trans` / `%TransPage`）或前端占位符 helper 处理后，使用目标 HISUI 版本支持的 `*SrcMsg` 入口直接展示。缺少译文而返回源语言时也适用，避免普通消息入口把填入变量后的整段正文再次交给 `$g`。
+
+```javascript
+$.messager.alertSrcMsg("提示", $trans("还有 {0} 条记录待处理", count));
+```
+
+后端返回的正文可直接传给 `alertSrcMsg`，前端新增的固定前缀单独用静态 helper 翻译。静态标题按控件自身的翻译行为处理。其他消息入口及 HTML 文案见 [HISUI 消息正文](i18n_hisui_widget_index.md#消息正文)。
+
 ## CSS
 
 - 独立 `.css` 文件原则上不承载业务文案。

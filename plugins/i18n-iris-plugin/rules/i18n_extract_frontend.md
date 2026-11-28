@@ -21,7 +21,7 @@ related:
 - CSP HTML 属性：`placeholder`、`alt`、非 HISUI 自动翻译的 `title`、`label`、`data-options` 文案。
 - JavaScript `$g("中文")`、`$trans("中文{0}", ...)`。
 - datagrid / treegrid 列头 `title: "中文"`。这是提取目标，不是编码改造目标；HISUI 自动翻译列头保持原代码，不包 `$g()`。
-- `$.messager.alert`、`confirm`、`popover`、`progress` 中的中文标题、消息、`msg`、`text`。
+- `$.messager` 中的固定标题和静态文案，包括 `msg`、`text`。`*SrcMsg` 接收动态正文时，提取其来源中的固定前缀和占位模板，排除变量已替换的整段正文。
 - tooltip、popover、上传提示、保存/删除/审核提示、打印/导出标题。
 - CSS `content` 中的业务中文。
 

@@ -644,7 +644,7 @@
             "script": "scripts/migrate-runtime-settings.ps1"
           }
         ],
-        "version": "0.3.18",
+        "version": "0.3.19",
         "displayName": "IRIS I18N Plugin",
         "description": "Reusable i18n agent workflows for IRIS/ObjectScript/CSP/HISUI projects.",
         "entry": "AGENTS.md",
@@ -752,7 +752,7 @@
           "vendor/hisui"
         ]
       },
-      "manifestHash": "99e37f598f1496c45989b20593de1c8e2cb767168009800de62743def4b54815"
+      "manifestHash": "77562c980e27662bea5ace1a37e6068d3eae14899aa94c63a0a8642e849784ff"
     },
     {
       "directory": "imedical-ui",

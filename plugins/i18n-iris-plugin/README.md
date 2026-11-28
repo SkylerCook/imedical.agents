@@ -11,6 +11,7 @@
 - 前后端 i18n 编码改造。
 - 前端复用 coding owner 的[编码契约](../coding-iris-plugin/references/frontend-encoding.md)，按需项目首次确认后持续按源码与服务器目标配置检查、转换及部署。
 - 前端翻译 helper 稳定 key 门禁：静态 helper 只接收字面量，运行时值通过占位符 helper 参数传入，并由只读 Node.js 检查器阻断动态 key。
+- [HISUI 动态消息展示](rules/i18n_coding_frontend.md#已处理动态消息的展示)涵盖已处理正文、静态标题和翻译条目提取。
 - 用户可见文本提取和翻译表生成。
 - 页面级非字典翻译种子生成。
 - 页面翻译种子默认收敛到 canonical `DHCDoc.I18n.PageTranslationSeed`，并保留目标工程 profile 覆盖。

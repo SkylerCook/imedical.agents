@@ -1,6 +1,6 @@
 ---
 name: i18n_hisui_widget_index
-description: HISUI i18n 自动翻译边界与源码索引，用于判断哪些 HISUI 文案不应重复包裹翻译 helper
+description: HISUI i18n 自动翻译边界与源码索引，涵盖静态文案和已处理动态消息的展示
 task-affinity: [i18n, frontend, hisui, reference, auto-translation]
 tags: [i18n, HISUI, frontend, auto-translation, source-code]
 category: i18n
@@ -8,7 +8,7 @@ related:
   - i18n_coding_frontend.md
   - i18n_extract_frontend.md
 createdAt: 2026-04-24
-updatedAt: 2026-05-26
+updatedAt: 2026-11-28
 ---
 
 # HISUI i18n 自动翻译边界索引
@@ -33,9 +33,23 @@ updatedAt: 2026-05-26
 
 - `datagrid` / `treegrid` 列头 `title: "中文"` 默认属于 HISUI 自动翻译文本。
 - `panel` / `window` / `dialog` 等容器标题通常由 HISUI 处理，改造前应查源码确认是否调用翻译函数。
-- `$.messager.alert()`、`confirm()`、`prompt()`、`progress()` 等消息文本可能存在 HISUI 自动翻译处理。
-- `$.messager.popover()` 和元素 `popover` 需要区分入口；带 HTML 或动态内容时不要只依赖框架自动翻译。
-- `tooltip` / `popover` 中含 HTML 标签且被框架翻译函数跳过的文案，应按前端 i18n 规则做额外处理。
+- `tooltip` 和元素 `popover` 的具体翻译行为按各自的控件入口确认。
+
+## 消息正文
+
+当前随包 HISUI 的这些 `$.messager` 入口会先将正文交给 `$.hisui.getTrans`，再调用对应的直接展示入口。处理已填入变量的正文时，按[前端编码规则](i18n_coding_frontend.md#已处理动态消息的展示)选用右列，并在目标环境可能使用其他 HISUI 版本时核对实际加载的 API。
+
+| 自动处理正文 | 直接展示正文 |
+|---|---|
+| `alert` | `alertSrcMsg` |
+| `confirm` | `confirmSrcMsg` |
+| `confirm3` | `confirm3SrcMsg` |
+| `prompt` | `promptSrcMsg` |
+| `popover` | `popoverSrcMsg` |
+
+`show` 和 `progress` 也会调用 `getTrans` 处理正文，当前随包版本未提供对应的 `*SrcMsg`。标题仍由窗口或面板自身处理，`alertSrcMsg` 的默认静态标题可继续自动翻译。
+
+`getTrans` 在 `$g` 可用且字符串未命中标签或 `&nbsp;` 判断时会提交整段文本。含这些标记的正文会原样返回。需要 HTML 排版时，先处理可见文案，再按渲染上下文转义并组装 HTML。纯文本动态消息使用已确认的直接展示入口。
 
 ## 提取与编码要求
 
@@ -53,7 +67,7 @@ updatedAt: 2026-05-26
 | HISUI 翻译函数 | `getTrans`、`$.hisui.getTrans` |
 | datagrid 列头 | `.fn.datagrid`、`title`、`getTrans` |
 | treegrid 列头 | `.fn.treegrid`、`title`、`getTrans` |
-| messager | `$.messager`、`alert`、`confirm`、`prompt`、`progress` |
+| messager | `$.messager`、`alertSrcMsg`、`confirm3SrcMsg`、`show`、`progress` |
 | popover | `popoverSrcMsg`、`$.messager.popover`、`.fn.popover` |
 | tooltip | `.fn.tooltip`、`content`、`getTrans` |
 
