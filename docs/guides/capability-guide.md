@@ -54,6 +54,7 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 | 明确的 IRIS 前端或后端修改 | [iris-frontend-coding / iris-backend-coding](#coding-iris-plugin) | 页面或类方法、预期行为 |
 | 前后端混合或不清楚改哪里 | [iris-coding](#coding-iris-plugin) | 功能入口、需求和范围 |
 | 查业务资料、API 或调用关系 | [知识与元数据入口](#coding-iris-plugin)、[IRIS 图谱](#iris-codegraph)、[CodeGraph 查询](#codegraph-query) | 问题、符号、来源或源码范围 |
+| 按模板生成配置菜单介绍、纳标材料等业务文档 | [generate-document](#document-generation-plugin) | 模板、代码、截图、文字或已有文档，按已确认的事实生成成稿 |
 | 解析 Word、PDF 或 Excel | [extract-doc-ingest](#extract-doc) | 文档路径、是否需要版面结构 |
 | 按接口规范开发接口 | [iris-interface-dev](#iris-interface-dev) | 规范、字段语义、已确认计划 |
 | 接入第三方预约挂号平台 | [iris-external-reg](#iris-external-reg) | 平台协议、业务映射和工程入口 |
@@ -200,6 +201,10 @@ connected 项目按需导出示例：“处理这份 project 需求，准备修�
 | [iris-imedical-knowledge](../../plugins/coding-iris-plugin/skills/iris-imedical-knowledge/SKILL.md) | 查询这个业务概念的相关参考，再结合当前源码核实。 | 给出业务词或疑点；产出来源和适用性说明，现有信息足够时无需查询。 |
 | [iris-mcp-lookup](../../plugins/coding-iris-plugin/skills/iris-mcp-lookup/SKILL.md) | 核实这个 IRIS 类方法的签名和当前可用能力，注明来源。 | 给出类方法或文档线索；依当前 MCP、本地源码或官方文档返回证据，不猜签名。无原生入口时使用 [helper 按需 schema 与 JSON 输出](../../plugins/coding-iris-plugin/rules/iris_agentic_dev.md#诊断)，正常调用已内置配置检查；使用 v1.5.0 时按同一规则中的响应契约处理列表截断、方法错误和持久会话。 |
 | [iris-menu-sync](../../plugins/coding-iris-plugin/skills/iris-menu-sync/SKILL.md) | 刷新全部或指定安全组快照；已审阅并登记的全量来源可由宿主每月调用固定采集入口。 | 明确来源及读取范围；产出本地快照和差异，异常保留旧快照。定期运行动态读取启用组，不自动部署或修改 HIS 权限。 |
+
+## document-generation-plugin
+
+[generate-document](../../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 组合代码、截图、文字和已有文档，按指定模板生成业务材料。用 `$generate-document --cfm` 显式选择配置菜单功能介绍，并在请求里给出菜单和素材。纳标材料以当期模板及已确认事实为准。
 
 ## extract-doc
 

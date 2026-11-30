@@ -1,5 +1,10 @@
 # imedical.agents 维护日志
 
+## 2026-11-30 业务文档生成插件
+
+- `document-generation-plugin` 0.1.0 加入通用体系。[generate-document](../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 按模板和可核实素材产出业务文档，附配置菜单介绍指引，纳标材料沿当期模板组织。
+- 隔离夹具通过薄索引预演、实写和重复写入。匿名 Word 成稿在 Word 逐页核对，模板页眉页脚和可编辑表格保留。纳标缺项的草稿路径已试用。版本审计与 HEAD 对比无新增问题，文档分发测试 7 项通过，1 项仍因 HEAD 已缺少 `prj_v8.4.xml` 失败。
+
 ## 2026-11-30 SQLStorage 新增索引部署
 
 - coding 0.34.15 对比原映射、分支及行 ID，复用上传及编译回读。隔离类增量部署和对象保存引起的条件索引增删已验证；仅有 SQLMap 的样本按映射名调用 %BuildIndices 返回 #5066。

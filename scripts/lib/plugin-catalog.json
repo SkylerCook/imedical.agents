@@ -15,6 +15,7 @@
         "bos-plugin",
         "codegraph-query",
         "demand-delivery-plugin",
+        "document-generation-plugin",
         "extract-doc",
         "mobile-dev"
       ]
@@ -591,6 +592,24 @@
         ]
       },
       "manifestHash": "4f0cfc3035fa8660e08ac8e0f667d3b59c15fd5b4df28a6b6c0366712bc53307"
+    },
+    {
+      "directory": "document-generation-plugin",
+      "manifest": {
+        "name": "document-generation-plugin",
+        "version": "0.1.0",
+        "displayName": "业务文档生成",
+        "description": "根据代码、截图、文字和已有文档套用模板，生成配置菜单介绍、纳标材料及其他业务文档。",
+        "entry": "AGENTS.md",
+        "skills": "skills/",
+        "references": "references/",
+        "dependencies": [],
+        "defaultPrompt": [
+          "按附件模板，用这次的代码和截图写配置菜单功能介绍",
+          "根据原需求、已确认的范围和验收记录，按给定模板生成纳标材料"
+        ]
+      },
+      "manifestHash": "fa49b4c0091a8626d34a5dff4976e06bf48dd163a92434701c0ff6945d480a75"
     },
     {
       "directory": "extract-doc",

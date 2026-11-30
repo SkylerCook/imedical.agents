@@ -14,7 +14,7 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 
 面向使用者的插件、skill 与 rule 清单。先读[使用指南](capability-guide.md)，或按下面的插件定位具体入口。
 
-范围：当前非 `imedicalxc-*` 插件，共 **16 个插件、61 个 skill、38 个 rule**；skill 数包含初始化和兼容入口，不包含 vendor skills、Agent 生成入口或源仓维护 skill。xc 本轮未编入，后续单独补齐。清单按当前文件快照核对；版本和依赖范围以各插件 manifest 为准。
+范围：当前非 `imedicalxc-*` 插件，共 **17 个插件、64 个 skill、38 个 rule**；skill 数包含初始化和兼容入口，不包含 vendor skills、Agent 生成入口或源仓维护 skill。xc 本轮未编入，后续单独补齐。清单按当前文件快照核对；版本和依赖范围以各插件 manifest 为准。
 
 共享测试能力见 [测试运行时](../testing-runtime.md)：项目适配的会话检查/心跳、实际加载版本和资源收尾，不新增插件或日常 skill。
 
@@ -29,6 +29,7 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 | [agent-context-kit](#agent-context-kit) | 项目上下文、宿主技能接入、需求交接 | [project-context-maintenance](../../plugins/agent-context-kit/skills/project-context-maintenance/SKILL.md) | 无插件依赖 |
 | [agent-framework-evolution](#agent-framework-evolution) | 已验收业务需求反馈与通用能力打包 | [agent-framework-evolution-init](../../plugins/agent-framework-evolution/skills/agent-framework-evolution-init/SKILL.md) | 无插件依赖 |
 | [coding-iris-plugin](#coding-iris-plugin) | IRIS 前后端开发、知识查询、DEV→PRD 需求移植与部署 | [coding-iris-init](../../plugins/coding-iris-plugin/skills/coding-iris-init/SKILL.md) | 无插件依赖 |
+| [document-generation-plugin](#document-generation-plugin) | 按模板和素材生成业务文档 | [generate-document](../../plugins/document-generation-plugin/skills/generate-document/SKILL.md)；无专用初始化 | 无插件依赖 |
 | [extract-doc](#extract-doc) | 文档解析和结构化落盘 | [extract-doc-ingest](../../plugins/extract-doc/skills/extract-doc-ingest/SKILL.md) | 无插件依赖 |
 | [i18n-iris-plugin](#i18n-iris-plugin) | IRIS 页面、字典与打印国际化 | [i18n-project-init](../../plugins/i18n-iris-plugin/skills/i18n-project-init/SKILL.md) | coding-iris-plugin |
 | [iris-codegraph](#iris-codegraph) | IRIS/ObjectScript 图谱构建与查询 | [iris-codegraph](../../plugins/iris-codegraph/skills/iris-codegraph/SKILL.md) | coding-iris-plugin |
@@ -146,6 +147,10 @@ IRIS 前后端开发、知识查询、XML 包、代码基线与部署，支持�
 | [sftp_server](../../plugins/coding-iris-plugin/rules/sftp_server.md) | 实际使用 SFTP 远端读取、上传、同步或命令执行时使用 |
 
 辅助资料：[references](../../plugins/coding-iris-plugin/references) · [templates](../../plugins/coding-iris-plugin/templates) · [scripts](../../plugins/coding-iris-plugin/scripts)。按 skill 的引用选择所需资料，不需要逐个加载或执行。
+
+## document-generation-plugin
+
+将代码、截图、文字及现有文档整理为配置菜单介绍、纳标材料或其他业务文件。详见[插件说明](../../plugins/document-generation-plugin/README.md)和[使用示例](capability-guide.md#document-generation-plugin)。
 
 ## extract-doc
 
