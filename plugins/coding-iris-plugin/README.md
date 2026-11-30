@@ -109,7 +109,7 @@ CSP、HTML、JS、CSS 编码与 Review 共用[前端规范](references/frontend-
   已审阅并登记的全量来源由 `refresh-menu.js` 固定完成启用组动态采集、完整性检查、断点恢复和异常差异停止，可由宿主月度调用；无变化不通知。0.20.6 补齐既有采集流程的可重复入口，正常更新能力包后按协议登记，不迁移或清理旧快照，不自动部署服务端。
 
 - ObjectScript 后端编码规则：BLH/DATA/SQL 分层、SQL 返回约定、ObjectScript 语法风格、Broker 接口习惯。
-- CSP/JavaScript/HISUI 前端编码规则：框架页/内容页拆分、HISUI 控件及原生视觉状态优先（含悬浮/焦点/禁用/等待）、JS 组织方式、前端数据回显。
+- CSP/JavaScript/HISUI 前端编码规则：框架页/内容页拆分、HISUI 控件及原生视觉状态优先（含悬浮/焦点/禁用/等待）、JS 组织方式、前端数据回显及[业务失败提示](rules/iris_coding_frontend.md#业务失败提示)。
 - 工作流规则：本地优先；导出、编译、Broker 调试和配置同步优先使用 IRIS 开发主力脚本；MCP 作为辅助能力补上下文、只读验证或覆盖脚本未覆盖场景。
 - 部署编排：`skills/iris-deploy/SKILL.md` 负责远端部署入口、清单生成、确认门禁和验证编排，上传、编译、部署和远端验证按 `rules/iris_deploy_checklist.md` 逐项执行。
 - 项目开发：[source-sync 协议](references/project-demand-development.md)管理测试默认、正式显式授权、按需导出及双环境独立本地 Git；已有需求历史追加 export/需求层，不重写提交。
