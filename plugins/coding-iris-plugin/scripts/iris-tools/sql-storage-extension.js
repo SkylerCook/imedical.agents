@@ -138,6 +138,56 @@ function layout(block, xml) {
   return {name: block.name, layout: JSON.stringify(shape(xml, null, true))};
 }
 
+function numbered(map, tag) {
+  const nodes = map.children.filter(node => node.tag === tag);
+  return nodes.every((node, i) => node.attributes.name === String(i + 1) &&
+    Object.keys(node.attributes).length === 1) ? nodes : [];
+}
+
+// The literal second subscript separates sibling branches even when the
+// first subscript in the row map is dynamic.
+function addedIndex(oldMaps, map) {
+  const allowed = ['Global', 'Type', 'Condition', 'ConditionFields', 'PopulationType', 'RowIdSpec', 'Subscript'];
+  if (Object.keys(map.attributes).length !== 1 || !identifier.test(map.attributes.name) ||
+      map.children.some(node => !allowed.includes(node.tag)) ||
+      map.content.some(value => typeof value === 'string' && value.trim()) ||
+      childText(map, 'Type') !== 'index') return false;
+  const global = childText(map, 'Global');
+  if (!/^\^%?[A-Za-z][A-Za-z0-9.]*$/.test(global || '')) return false;
+  const subs = numbered(map, 'Subscript');
+  const expr = subs.map(node => childText(node, 'Expression'));
+  const literal = /^"[A-Za-z][A-Za-z0-9_]*"$/;
+  if (subs.some(node => node.children.length !== 1) || expr[0] !== '0' ||
+      !literal.test(expr[1] || '') ||
+      expr.slice(2).some(value => !/^\+?\{[A-Za-z%_][\w%.]*\}$/.test(value || ''))) return false;
+  let rows;
+  for (const other of oldMaps.values()) {
+    if (!rowGlobal(other)) return false;
+    if (rowGlobal(other) !== rowGlobal(map)) continue;
+    if (childText(other, 'Global') !== global) return false;
+    const second = numbered(other, 'Subscript')[1];
+    const branch = second && childText(second, 'Expression');
+    if (!literal.test(branch || '') || second.children.length !== 1 || branch === expr[1]) return false;
+    if (childText(other, 'Type') === 'data') {
+      if (rows) return false;
+      rows = other;
+    }
+  }
+  if (!rows) return false;
+  const ids = numbered(map, 'RowIdSpec'), oldIds = numbered(rows, 'RowIdSpec');
+  if (!ids.length || ids.length !== oldIds.length || !ids.every((node, i) => {
+    const field = childText(node, 'Field'), position = expr.length - ids.length + i;
+    return position >= 2 && node.children.length === 2 && field === childText(oldIds[i], 'Field') &&
+      expr[position] === '{' + field + '}' && childText(node, 'Expression') === '{L' + (position + 1) + '}';
+  })) return false;
+  const population = childText(map, 'PopulationType'), condition = childText(map, 'Condition');
+  const columns = childText(map, 'ConditionFields');
+  if (population === undefined || population === 'nonnull') return condition === undefined && columns === undefined;
+  if (population !== 'conditional' || typeof condition !== 'string') return false;
+  const terms = condition.split('&').map(term => /^\(\{([A-Za-z_][\w]*)\}'?="[A-Za-z0-9_]*"\)$/.exec(term));
+  return terms.every(Boolean) && terms.map(term => term[1]).join(',') === columns;
+}
+
 function compare(baseline, candidate, remote) {
   const before = activeBlock(baseline), after = activeBlock(candidate);
   if (!before || !after || before.header !== after.header ||
@@ -148,7 +198,13 @@ function compare(baseline, candidate, remote) {
   const oldXml = storageXml(before), newXml = storageXml(after);
   if (!oldXml || !newXml || !sqlStorageTypes.has(childText(oldXml, 'Type'))) return null;
   const oldMaps = namedChildren(oldXml, 'SQLMap'), newMaps = namedChildren(newXml, 'SQLMap');
-  if (!oldMaps || !newMaps || oldMaps.size !== newMaps.size) return null;
+  if (!oldMaps || !newMaps) return null;
+  if (oldMaps.size !== newMaps.size) {
+    const added = [...newMaps].filter(([name]) => !oldMaps.has(name));
+    if (added.length !== 1 || !addedIndex(oldMaps, added[0][1])) return null;
+    const preserved = shape(newXml, new Set([added[0][1]]));
+    return JSON.stringify(preserved) === JSON.stringify(shape(oldXml)) ? layout(after, newXml) : null;
+  }
   const intended = layout(after, newXml);
   if ([...oldMaps.values()].some(isCaretMap) && intended.layout === layout(before, oldXml).layout) return intended;
 
@@ -182,7 +238,12 @@ function existingLayout(parsed) {
   const xml = block && storageXml(block);
   if (!xml || !sqlStorageTypes.has(childText(xml, 'Type'))) return null;
   const maps = namedChildren(xml, 'SQLMap');
-  return maps && [...maps.values()].some(isCaretMap) ? layout(block, xml) : null;
+  if (!maps) return null;
+  if ([...maps.values()].some(isCaretMap)) return layout(block, xml);
+  for (const [name, map] of maps) {
+    if (childText(map, 'Type') === 'index' && addedIndex(new Map([...maps].filter(([key]) => key !== name)), map)) return layout(block, xml);
+  }
+  return null;
 }
 
 function reviewStorageKind(parsed) {

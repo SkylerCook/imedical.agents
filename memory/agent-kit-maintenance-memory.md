@@ -12,7 +12,7 @@
 
 - 工程配置统一迁移已接入更新器和工作台 0.5.0 源码。作用域、旧来源退场及恢复见[工程配置迁移](../docs/update-agents.md#工程配置迁移)。正式发放以包外记录为准。
 
-- coding 0.34.13 的 Storage 拦截提示区分远端基线变化与候选改动，同时保留已验证的显式 SQL Storage 段位校验和编译回读。 [部署契约](../plugins/coding-iris-plugin/references/deployment-protection.md#显式-sql-storage-新增字段)
+- coding 0.34.15 支持独立新索引分支；Storage 拦截提示区分远端基线变化与候选改动，同时保留已验证的显式 SQL Storage 段位校验和编译回读。 [部署契约](../plugins/coding-iris-plugin/references/deployment-protection.md#显式-sql-storage-新增字段)
 
 - coding 0.34.1 用 `iris-code-baseline --` 查看 [Skill 命令](../plugins/coding-iris-plugin/skills/iris-code-baseline/SKILL.md#命令)。按路径与类包导出继续通过受管查询生成精确 TXT，复用采集和续采。
 

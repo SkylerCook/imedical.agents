@@ -1,5 +1,7 @@
 # coding-iris-plugin
 
+显式 SQL Storage 支持部署独立分支上的单个新增索引，适用条件和历史数据验证见[部署契约](references/deployment-protection.md#显式-sql-storage-新增字段)。
+
 Windows x64 的 CLS Review 检查新增声明的有效 ProcedureBlock，受管源码 Pack 以冻结原件再次检查 OS002。两处同时检查新增 ObjectScript 方法的点号块缩进（OS003）以及变更行直接读取登录科室或用户的调用（OS004）。
 
 标版业务数据与业务配置的新增存储按 [OS005](rules/iris_coding_backend.md#标版业务数据与业务配置存储os005) 使用有结构的表；后端 Review 根据实际用途判定。

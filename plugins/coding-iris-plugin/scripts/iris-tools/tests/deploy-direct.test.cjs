@@ -136,6 +136,21 @@ test('SQLStorage preflight only permits a new persistent column in a free tail P
   {reason:'storage-review-required'});
 });
 
+test('deploys an isolated conditional SQL index and rejects collisions or edits to existing mappings', async t => {
+ const {baseline, candidate, index} = require('./fixtures/sql-index.cjs').sqlIndexFixture();
+ const f = fixture(t, [candidate]), file = f.files[0];
+ f.remote.set(file.remotePath, Buffer.from(baseline));
+ assert.equal((await run({...f, kind:'backend'})).status, 'verified');
+ for (const change of [
+  index.replace('"Active"', '"Rows"'), index.replace('"Active"', '{State}'),
+  index.replace('{L4}', '{L3}'), index.replace('^DemoEvents', '^Other'),
+  index.replace('<Type>', '<AccessData>set x=1</AccessData><Type>'),
+  index.replace('<ConditionFields>State', '<ConditionFields>Other'),
+  index + index.replace('IndexActive', 'IndexOther')
+ ]) assert.throws(() => prepare('Demo.cls', candidate.replace(index, change), baseline), {reason:'storage-review-required'});
+ assert.throws(() => prepare('Demo.cls', candidate.replace('<Piece>1', '<Piece>2'), baseline), {reason:'storage-review-required'});
+});
+
 test('compiled SQLStorage layout drift stops before writing back to the worktree',async t=>{
  const {baseline,candidate}=sqlStorageFixture();
  for(const remote of [baseline,candidate]){
