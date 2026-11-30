@@ -204,7 +204,7 @@ connected 项目按需导出示例：“处理这份 project 需求，准备修�
 
 ## document-generation-plugin
 
-[generate-document](../../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 组合代码、截图、文字和已有文档，按指定模板生成业务材料。用 `$generate-document --cfm` 显式选择配置菜单功能介绍，并在请求里给出菜单和素材。纳标材料以当期模板及已确认事实为准。
+[generate-document](../../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 组合代码、截图、文字和已有文档，按指定模板生成业务材料。用 `$generate-document --cfm` 显式选择配置菜单功能介绍，并在请求里给出菜单和素材。纳标材料以当期模板及已确认事实为准。通用版式可使用[公司公共 Word 模板](../../vendor/word-templates/README.md)。
 
 ## extract-doc
 
