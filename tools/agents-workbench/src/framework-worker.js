@@ -18,6 +18,7 @@ const { exportProjectState } = require('./state-export');
 const runtimeTrees = ['scripts','plugins','vendor','hooks'];
 // Each pilot commit is approved with the digest of its deployed runtime entries.
 const trustedRuntime = new Map([
+  ['1b3f4bfa56f162dbb51469b0f00f08e7ceeb8410', 'f6a8ad530d1344e6b56164c5890b42dc2f7ffb2ac99decaecabfb9c39ec6d9f6'],
   ['29501fe0427bb43bbabec1fc629dd8b4b90041e2', '7f6c08c326d37d01b72514305358aa8f6d9e3baa8c1436c19f8e5f995c6e0dd5'],
   ['873c536087f380c69d4e76ad741f2a9ba2c92272', '0e7c1ecec9a76dbb6cb325fb09908171acc309b497397f8226deffc6d2506d3a'],
   ['eab5539774046e1931efae3baf2e3ccbc824586d', 'fe9fc4900494c1c05dc153d2c36602a3f58b8cbf56c5983d1254598807e05106'],
