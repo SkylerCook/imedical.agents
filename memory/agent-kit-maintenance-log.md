@@ -1,5 +1,10 @@
 # imedical.agents 维护日志
 
+## 2026-11-30 HISUI 表格原生工具栏
+
+- coding-iris-plugin 0.34.16 在[前端规则](../plugins/coding-iris-plugin/rules/iris_coding_frontend.md#通用复用顺序)明确单表操作优先用 datagrid 原生工具栏，列出配置数组和容器选择器的用法，以及工具栏归属和按钮状态的验收要点。
+- 表格维护场景已在 PURE、IHOS 下验证选择器工具栏和浏览编辑切换。源仓 12 项 IRIS UI 专项通过，组件版本核查无新增问题。fast-path 校验仍命中 HEAD 上既有的 `plugin_profile.md` 断言。
+
 ## 2026-11-30 业务文档生成插件
 
 - `document-generation-plugin` 0.1.0 加入通用体系。[generate-document](../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 按模板和可核实素材产出业务文档，附配置菜单介绍指引，纳标材料沿当期模板组织。
