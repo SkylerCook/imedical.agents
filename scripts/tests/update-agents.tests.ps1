@@ -870,9 +870,20 @@ $syntheticCredential = [guid]::NewGuid().ToString("N")
 $mcpPreferenceProjectRoot = New-TestProject
 try {
   $vendorExePath = Join-Path $mcpPreferenceProjectRoot ".agents/vendor/iris-agentic-dev/windows-x64/iris-agentic-dev.exe"
+  New-Item -ItemType Directory -Force -Path (Join-Path $mcpPreferenceProjectRoot ".agents/config") | Out-Null
+  $genericConfig = Join-Path $mcpPreferenceProjectRoot ".agents/config/project.jsonc"
+  Set-Content -Encoding UTF8 -LiteralPath $genericConfig -Value '{}'
+  $genericHash = (Get-FileHash $genericConfig).Hash
+  $check = & $scriptUnderTest -ProjectRoot $mcpPreferenceProjectRoot -Mode Check -NoPull | Out-String
+  Assert-Contains $check "mcp-vendor-command-not-configured" "Check must classify a generic project without an IRIS runtime"
+  Assert-True (-not $check.Contains("mcp-vendor-executable-missing")) "Check must not request the optional runtime"
+  foreach ($absent in @(".mcp.json", ".agents/config/project-env.json", ".agents/vendor/iris-agentic-dev")) {
+    Assert-True (-not (Test-Path (Join-Path $mcpPreferenceProjectRoot $absent))) "Check must not create $absent"
+  }
+  Assert-True ((Get-FileHash $genericConfig).Hash -eq $genericHash) "Check must preserve generic configuration"
+
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $vendorExePath) | Out-Null
   [System.IO.File]::WriteAllBytes($vendorExePath, [byte[]](1, 2, 3))
-  New-Item -ItemType Directory -Force -Path (Join-Path $mcpPreferenceProjectRoot ".agents/config") | Out-Null
 
   $mcpConfigPath = Join-Path $mcpPreferenceProjectRoot ".mcp.json"
   $projectEnvPath = Join-Path $mcpPreferenceProjectRoot ".agents/config/project-env.json"
@@ -940,6 +951,20 @@ try {
   $missingVendorResult = & $preferVendorIrisMcpScriptUnderTest -ProjectRoot $mcpPreferenceProjectRoot -Mode Write
   Assert-True ($missingVendorResult.status -eq "mcp-vendor-executable-missing") "Missing vendor executable should preserve the configured fallback"
   Assert-True ([System.IO.File]::ReadAllText($mcpConfigPath, [System.Text.Encoding]::UTF8) -eq $mcpBeforeMissingVendor) "Missing vendor executable must not rewrite .mcp.json"
+  Remove-Item -LiteralPath $projectEnvPath
+  foreach ($case in @(
+    @('{"mcpServers":{"manual":{"command":"iris-agentic-dev.exe"}}}', 'mcp-vendor-executable-missing'),
+    @('{"mcpServers":{"iris-agentic-dev":{"command":"custom-launcher"}}}', 'mcp-vendor-custom-command-preserved'),
+    @('{"mcpServers":{"a":{"command":"iris-agentic-dev"},"b":{"command":"iris-agentic-dev.exe"}}}', 'mcp-vendor-command-ambiguous'),
+    @('{', 'mcp-vendor-config-invalid')
+  )) {
+    Set-Content -Encoding UTF8 -LiteralPath $mcpConfigPath -Value $case[0]
+    $before = (Get-FileHash $mcpConfigPath).Hash
+    $result = & $preferVendorIrisMcpScriptUnderTest -ProjectRoot $mcpPreferenceProjectRoot -Mode Write
+    Assert-True ($result.status -eq $case[1]) "Expected $($case[1]), got $($result.status)"
+    Assert-True ((Get-FileHash $mcpConfigPath).Hash -eq $before) "Must preserve manual configuration"
+  }
+
 }
 finally {
   if (Test-Path -LiteralPath $mcpPreferenceProjectRoot) {

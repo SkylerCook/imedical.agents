@@ -736,9 +736,10 @@ Windows x64 安装或更新完成后，`scripts/prefer-vendor-iris-mcp.ps1` 优�
 
 - `.mcp.json` 已存在且能唯一识别 IRIS MCP server 时，只把该 server 的 `command` 改为上述项目相对路径；其它 server、`args` 和 `env` 原样保留。
 - `.agents/config/project-env.json` 已存在 `mcp` 配置时，同时收敛 `mcp.serverPath`，避免以后重新生成 `.mcp.json` 时回退到外部 exe。
-- 没有 `.mcp.json` 和 `project-env.json` 时报告 `mcp-vendor-command-not-configured`，不猜测或创建连接配置。
+- 项目配置优先读取旧版 `project-env.json`，缺少时读取 `project.jsonc`。两者均未提供适用的 `mcp` 设置且根目录也没有可识别的 IRIS MCP 服务时，报告 `mcp-vendor-command-not-configured`。仅有通用工程配置的按需安装无需补装 vendor。
 - DryRun/Check 报告 `mcp-vendor-command-planned` 但不写文件；Write 成功报告 `mcp-vendor-command-applied`；已经一致报告 `mcp-vendor-command-unchanged`。
 - Write 在返回 `mcp-vendor-command-applied` 前会重新读取并校验两份实际落盘文件；任一目标未写成预期路径时返回 `mcp-vendor-command-write-failed`，并尽力按原始字节回滚本轮涉及的配置文件。
+- 受管会话入口和自定义启动器保留原配置。仅对使用 vendor 或待迁移的 IRIS 可执行文件检查缺件。
 - vendor exe 缺失、JSON 无法解析或存在多个候选时保留原配置，并分别报告 `mcp-vendor-executable-missing`、`mcp-vendor-config-invalid` 或 `mcp-vendor-command-ambiguous` 作为停止条件。
 - 非 Windows 平台保留项目现有命令并报告 `mcp-vendor-command-skipped-platform`，因为当前内置二进制仅支持 Windows x64。
 

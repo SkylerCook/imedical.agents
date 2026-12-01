@@ -125,6 +125,11 @@ function Restore-JsonFiles {
   }
 }
 
+function Test-IrisExecutableName {
+  param([string]$Command)
+  return $Command -match '(^|[\\/])iris-agentic-dev(\.exe)?$'
+}
+
 function Get-McpServerEntry {
   param(
     [object]$McpConfig,
@@ -154,11 +159,7 @@ function Get-McpServerEntry {
   if ($matches.Count -eq 0) {
     foreach ($property in $McpConfig.mcpServers.PSObject.Properties) {
       $command = [string]$property.Value.command
-      if ([string]::IsNullOrWhiteSpace($command)) {
-        continue
-      }
-      $leaf = [System.IO.Path]::GetFileName(($command -replace "/", [System.IO.Path]::DirectorySeparatorChar))
-      if ($leaf -in @("iris-agentic-dev", "iris-agentic-dev.exe")) {
+      if (Test-IrisExecutableName $command) {
         $matches.Add([PSCustomObject]@{ name = $property.Name; server = $property.Value })
       }
     }
@@ -194,12 +195,6 @@ if ((-not $mcpExists) -and (-not $projectEnvExists) -and (-not (Test-Path -Liter
 
 if ([System.Environment]::OSVersion.Platform -ne [System.PlatformID]::Win32NT) {
   New-PreferenceResult -Status "mcp-vendor-command-skipped-platform" -Target ".mcp.json" -Reason "Bundled iris-agentic-dev is Windows x64 only; existing project command was preserved"
-  return
-}
-
-$vendorExecutable = Join-Path $projectRootFull ($preferredCommand -replace "/", [System.IO.Path]::DirectorySeparatorChar)
-if (-not (Test-Path -LiteralPath $vendorExecutable -PathType Leaf)) {
-  New-PreferenceResult -Status "mcp-vendor-executable-missing" -Target $preferredCommand -Reason "Existing MCP configuration was preserved because the bundled executable is missing"
   return
 }
 
@@ -285,6 +280,29 @@ if (($null -ne $mcpServerEntry) -and (@($mcpServerEntry.server.args | Where-Obje
   return
 }
 
+if (($null -eq $mcpServerEntry) -and ($null -eq $projectEnvMcp) -and ($null -eq $projectJsoncFile)) {
+  New-PreferenceResult -Status "mcp-vendor-command-not-configured" -Target ".mcp.json" -Reason "No iris-agentic-dev MCP server entry was found; no configuration was changed"
+  return
+}
+
+$runtimeSources = [ordered]@{
+  ".mcp.json" = $mcpServerEntry.server.command
+  ".agents/config/project-env.json" = $projectEnvMcp.serverPath
+  $projectJsoncTarget = $jsoncMcp.path
+}
+foreach ($source in $runtimeSources.GetEnumerator()) {
+  if ($source.Value -and (-not (Test-IrisExecutableName $source.Value))) {
+    New-PreferenceResult -Status "mcp-vendor-custom-command-preserved" -Target $source.Key -Reason "Existing custom runtime retained"
+    return
+  }
+}
+
+$vendorExecutable = Join-Path $projectRootFull ($preferredCommand -replace "/", [System.IO.Path]::DirectorySeparatorChar)
+if (-not (Test-Path -LiteralPath $vendorExecutable -PathType Leaf)) {
+  New-PreferenceResult -Status "mcp-vendor-executable-missing" -Target $preferredCommand -Reason "Existing MCP configuration was preserved because the bundled executable is missing"
+  return
+}
+
 if ($null -ne $mcpServerEntry) {
   $observedTargets.Add(".mcp.json")
   if ([string]$mcpServerEntry.server.command -ne $preferredCommand) {
@@ -308,11 +326,6 @@ elseif ($null -ne $projectJsoncFile) {
     $filesToWrite.Add($projectJsoncFile)
     $targets.Add($projectJsoncTarget)
   }
-}
-
-if (($null -eq $mcpServerEntry) -and ($null -eq $projectEnvMcp) -and ($null -eq $projectJsoncFile)) {
-  New-PreferenceResult -Status "mcp-vendor-command-not-configured" -Target ".mcp.json" -Reason "No iris-agentic-dev MCP server entry was found; no configuration was changed"
-  return
 }
 
 if ($filesToWrite.Count -eq 0) {
