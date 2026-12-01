@@ -26,4 +26,6 @@ serialFallback: true
 - 创建或接续 worktree，以及阶段完成或交接时，读取并执行[阶段提交与恢复点](../../docs/guides/worktree-review.md#阶段提交与恢复点)；已有阶段本地提交授权时保存本任务恢复点，提交归属与未提交范围随 handoff 交付。
 - `night-execution-plan/v1` 工作项开始前，读取实际 cwd 的 `AGENTS.md`、`.agents/rules/night_run_plan.md`、本角色 requiredRules 与当前派发快照；核对 owner、独占工作区、源仓身份、固定基点和当前 planHash。只实现本需求及必要依赖，按声明的最低测试与预算交付；完整 PLAN 按需读，不将整批需求重复注入每条 action。
 
+业务开发读取任务中的同一份 demandBaseline。实现选择自行验证，可选建议留在实施范围外；必填、默认范围、允许或拒绝条件、平台职责和部署状态变动先对照逐项确认记录，缺少依据仅暂停受影响的工作项。
+
 代码修改前读取并执行[开发复用](../_shared/execution-guidance.md#开发复用)，确认候选仍有效，通过既有入口实现；新增实现的具体缺口及验证结果随现有 handoff 交付。

@@ -14,6 +14,7 @@
         "agent-framework-evolution",
         "bos-plugin",
         "codegraph-query",
+        "demand-clarification-plugin",
         "demand-delivery-plugin",
         "document-generation-plugin",
         "extract-doc",
@@ -553,10 +554,23 @@
       "manifestHash": "922e819f698703c78b57ef3e1e4b9d83d1ed8902e03d083c0b890db96afaaaa2"
     },
     {
+      "directory": "demand-clarification-plugin",
+      "manifest": {
+        "name": "demand-clarification-plugin",
+        "version": "0.1.0",
+        "displayName": "需求澄清",
+        "description": "复用需求基线澄清业务变更并支持受管派发。",
+        "entry": "AGENTS.md",
+        "skills": "skills/",
+        "dependencies": []
+      },
+      "manifestHash": "264cc3a18fce0dcefa2737ced01d0c830caa068f9718514ea263e54ad9d784ad"
+    },
+    {
       "directory": "demand-delivery-plugin",
       "manifest": {
         "name": "demand-delivery-plugin",
-        "version": "0.11.2",
+        "version": "0.12.0",
         "displayName": "Demand Delivery Plugin",
         "description": "跨技术栈的需求提交，支持 project 显式无编号提交，以及连续人工验收、逐号交付恢复。",
         "entry": "AGENTS.md",
@@ -591,7 +605,7 @@
           }
         ]
       },
-      "manifestHash": "f719a31541d1a0f40201422d0f79d192d725faa2b65010a4d7fd1d3972f2ae25"
+      "manifestHash": "8c996136c376547253afb6d4c9e684d2f05ed3109993dfa32a9c0ddc2ca31205"
     },
     {
       "directory": "document-generation-plugin",

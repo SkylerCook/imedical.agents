@@ -16,4 +16,6 @@
 
 标版提交、已有提交验收及纯前端交付都须执行[标版 i18n 复核](skills/demand-commit/SKILL.md#标版-i18n-复核)。
 
+需求 apply 在第一个 commit 前用临时 Git 索引检查所有计划仓，HIS-MENU-AUTH 命中时输出文件、行号、影响和修正方向；暂存后再次核对。原生 Git 不经过此入口。
+
 标版新推送按实际 Git SHA 核验完整提交信息。需要约束仓库日常 Git 提交时，按[仓库级标版提交检查](skills/demand-commit/SKILL.md#仓库级标版提交检查)显式启用命名 hook。已推送历史沿原回执恢复。

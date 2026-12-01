@@ -46,7 +46,7 @@ function runGit(root, args, options = {}) {
     windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 20 * 1024 * 1024,
     timeout: Math.min(options.timeout || 60000, remainingBudget),
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true' },
+    env: { ...process.env, ...options.env, GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true' },
   });
   if ((process.env.DEMAND_COMMIT_DEBUG === '1' || process.env.IRIS_DEMAND_COMMIT_DEBUG === '1')) process.stderr.write(`[git:end] status=${result.status} ${args[0]}\n`);
   if (result.error) throw new Error(`git -C ${root} ${args.join(' ')} 执行异常: ${result.error.message}${result.error.code === 'EBUSY' ? '；请检查宿主同步子进程环境（EBUSY 不唯一指向 stdin）' : ''}`);
@@ -461,6 +461,34 @@ function assertCaseRenameIndex(repo, complete = false) {
   if (complete && staged.length !== repo.files.length) throw new Error('大小写改名暂存区与计划不一致: ' + repo.root);
 }
 
+// Materialize only the named files through Git's clean filters, exactly as
+// commit --only will do. The disposable index never stages user changes.
+function inspectMenuPolicy(repo, useCurrentIndex = false) {
+  const files = repo.files.filter(file => /\.(?:cls|csp)$/i.test(file) || /(?:^|\/)[^/]+-(?:ws|mc)\/scripts\/.*\.[cm]?js$/i.test(file));
+  if (!files.length) return;
+  const temp = useCurrentIndex ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'demand-index-'));
+  const options = temp ? {env:{GIT_INDEX_FILE:path.join(temp,'index')}} : {};
+  try {
+    if (temp) {
+      runGit(repo.root,['read-tree',repo.head],options);
+      const oldNames = (repo.caseOnlyRenames || []).map(pair => pair.from).filter(file => files.includes(file));
+      const literal = file => ':(literal)' + file;
+      if (oldNames.length) runGit(repo.root,['-c','core.ignorecase=false','rm','--cached','--',...oldNames.map(literal)],options);
+      const rest = files.filter(file => !oldNames.includes(file));
+      if (rest.length) runGit(repo.root,['-c','core.ignorecase=false','add','-A','--',...rest.map(literal)],options);
+    }
+    const changed = runGit(repo.root,['diff','--cached','--name-only','--no-renames','--diff-filter=AMT','-z',repo.head,'--',...files.map(file=>':(literal)'+file)],options).stdout;
+    for (const file of changed.split('\0').filter(Boolean)) {
+      const old = runGit(repo.root,['ls-tree','-z',repo.head,'--',':(literal)'+file]).stdout;
+      const before = old ? runGit(repo.root,['show',repo.head+':'+file]).stdout : '';
+      const after = runGit(repo.root,['show',':'+file],options).stdout;
+      require('./his-menu-auth').inspect(before,after,file);
+    }
+  } finally {
+    if (temp) fs.rmSync(temp,{recursive:true,force:true});
+  }
+}
+
 function applyCommand(args) {
   if (!args.confirmCommit) throw new Error('缺少 --confirm-commit；没有用户明确授权时禁止提交');
   const plan = readPlan(args.plan);
@@ -502,6 +530,7 @@ function applyCommand(args) {
     assertRepoUnchanged(repo);
   }
   assertPlanScope(plan);
+  for (const repo of plan.repositories) inspectMenuPolicy(repo);
   plan.status = 'committing';
   writeJson(plan.planPath, plan);
   for (const repo of plan.repositories) {
@@ -521,6 +550,7 @@ function applyCommand(args) {
     fs.writeFileSync(messageFile, repo.message, 'utf8');
     // --only would reread the old spelling from the case-insensitive worktree.
     assertCaseRenameIndex(repo, true);
+    inspectMenuPolicy(repo, true);
     const commitArgs = caseRename ? [...config, 'commit', '-F', messageFile] : ['commit', '--only', '-F', messageFile, '--', ...repo.files];
     // Reuse the global hook's opt-in gate; all other hook checks still run.
     if (repo.execution.pull === 'up-to-date') commitArgs.unshift('-c', 'hooks.requireUpToDate=false');

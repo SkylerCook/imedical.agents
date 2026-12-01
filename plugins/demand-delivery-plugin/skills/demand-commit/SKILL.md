@@ -11,6 +11,8 @@ description: Use after standard or project changes are implemented and verified.
 
 适用于采用本技能 standard/project 提交格式的项目，默认使用数字需求号；project 暂无编号时可显式使用 `--no-id`。项目提交规范与本格式冲突时先按项目规范处理，不强套此格式；不需要 IRIS、BOS 连接或领域初始化。新入口按项目 plugin profile 接入 demand-delivery-plugin；旧入口已移除，已部署项目由更新器迁移。
 
+HIS 业务改动沿用原任务基线和独立 Review 结论。`apply` 在创建第一个 commit 前逐仓预检实际计划文件，再检查真实暂存内容。`HIS-MENU-AUTH` 命中时按文件和行号修正菜单导致的额外拒绝条件，保留原有平台授权及业务校验，重新 plan/apply。此门禁不替代通用兼容用例。
+
 连续人工验收、多条交付排队或批次恢复时，由 [demand-acceptance](../demand-acceptance/SKILL.md) 接收结论与协调；本技能仍独立执行单个需求的计划与提交。
 
 ## 使用时机

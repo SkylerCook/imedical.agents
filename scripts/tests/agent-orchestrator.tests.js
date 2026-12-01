@@ -101,6 +101,7 @@ try {
   const multiPlan = path.join(temporary, "multi-plan.json");
   writeJson(multiPlan, {
     topic: "isolated worktree fixture",
+    demandBaseline: {delivery:"Implement both fixture changes",preserve:"Existing worktree isolation",changes:[],acceptance:"Both isolated endpoints are verified"},
     taskKind: "business-demand",
     workflow: "standard-change",
     executionPath: "full",

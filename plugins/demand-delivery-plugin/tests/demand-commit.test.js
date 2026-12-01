@@ -372,6 +372,86 @@ test('standard apply pulls, commits three-line message, verifies, and does not p
   assert.notEqual(git(fixture.root, ['rev-parse', 'HEAD']).stdout.trim(), remoteBefore);
 });
 
+
+function pcFixturePlan(root, paths, descriptions) {
+  return JSON.parse(runCli(['plan','--project-root',root,'--kind','project','--demand','7683983',
+    '--type','feat','--title','PC 在治列表','--subject','治疗工作站-在治列表',
+    ...paths.flatMap(file=>['--file',file]), ...descriptions.flatMap(text=>['--modification',text])],root).stdout);
+}
+const listChange = '复用既有治疗索引返回本科室在治记录并沿用原有状态校验';
+const menuGuard = [
+  'Class DHCDoc.Cure.PendingEnd Extends %RegisteredObject','{','ClassMethod List(group,menu)','{',
+  '    s root=##class(epr.GroupSettings).GetMainMenu(group)',
+  '    s allowed=(menu.LinkUrl="doccure.pendingend.show.hui.csp")',
+  '    q:\'allowed "拒绝查询"', '    q "ok"','}','}',''
+].join('\n');
+test('7683983: actual predicate caller is blocked, unrelated record validation and existing code pass', () => {
+  const {inspect}=require('../scripts/his-menu-auth');
+  const page='const allowed = framework.getMainMenu(group).some(m => m.url === "doc.csp");\nif (!allowed) return;';
+  assert.throws(()=>inspect('',page,'cure-ws/scripts/list.js'),/HIS-MENU-AUTH/);
+  assert.doesNotThrow(()=>inspect('',page.replace('if (!allowed)','if (!inScope)'),'cure-ws/scripts/list.js'));
+  const helper=menuGuard.replace('ClassMethod List(group,menu)','ClassMethod Allowed(group,menu)')
+    .replace('q:\'allowed "拒绝查询"', 'q allowed');
+  const before=helper.replace('    q "ok"','');
+  const after=before.trimEnd().slice(0,-1)+'ClassMethod List()\n{\n    q:\'..Allowed() "无权查询"\n}\n}';
+  assert.throws(()=>inspect(before,after,'PendingEnd.cls'),/HIS-MENU-AUTH/);
+  assert.doesNotThrow(()=>inspect(after,after+'\n','PendingEnd.cls'));
+  assert.doesNotThrow(()=>inspect('',menuGuard.replace("q:'allowed","q:'inDepartment"),'PendingEnd.cls'));
+});
+function submitFixture(plan) {
+  return runCli(['apply','--plan',plan.planPath,'--confirm-commit','--verify'],plan.projectRoot,true);
+}
+test('7683983: actual --only content blocks single and later planned repository before any commit', () => {
+  for (const multi of [false,true]) {
+    const f=createRepo('a');
+    const bad=multi?path.join(f.root,'b'):f.root;
+    if(multi){
+      fs.mkdirSync(bad);git(bad,['init','-b','main']);
+      for (const key of ['user.name','user.email','core.hooksPath']) git(bad,['config',key,git(f.root,['config',key]).stdout.trim()]);
+      git(bad,['-c','commit.gpgSign=false','commit','--allow-empty','-m','initial']);
+      fs.appendFileSync(path.join(f.root,'target.txt'),'index optimization\n');
+    }
+    fs.writeFileSync(path.join(bad,'PendingEnd.cls'),menuGuard);
+    git(bad,['add','--','PendingEnd.cls']);
+    const plan=pcFixturePlan(f.root,multi?['target.txt','b/PendingEnd.cls']:['PendingEnd.cls'],
+      multi?[f.root+'::'+listChange,bad+'::'+listChange]:[listChange]);
+    const heads=plan.repositories.map(repo=>git(repo.root,['rev-parse','HEAD']).stdout);
+    assert.equal(plan.repositories.at(-1).root,bad);
+    const result=submitFixture(plan);
+    assert.equal(result.status,1,result.stderr);
+    assert.match(result.stderr,/HIS-MENU-AUTH PendingEnd\.cls:7/);
+    assert.deepEqual(plan.repositories.map(repo=>git(repo.root,['rev-parse','HEAD']).stdout),heads);
+  }
+});
+
+test('7683983: managed next returns only approved work; compatible optimization commits', () => {
+  const f=createRepo(), orch=path.resolve(__dirname,'../../../scripts/agent-orchestrator.js');
+  const source=path.join(f.root,'list.cjs');
+  const initial='module.exports=(records,loc)=>records.filter(r=>r.status==="ES" && r.loc===loc);\n';
+  fs.writeFileSync(source,initial);git(f.root,['add','list.cjs']);git(f.root,['commit','-m','original eligibility']);
+  const baseline={delivery:'本科在治列表，单条结束',preserve:'由平台登记菜单，沿用科室和状态校验；可建议批量结束',changes:[],
+    acceptance:'同用户移动合法菜单入口，两条在治记录结果一致'};
+  const tasks=['独立菜单','复用已有索引和结束表单','菜单和角色授权'].map((title,i)=>({
+    id:'t'+i,title,writeScopes:['list.cjs'],completionCriteria:i===2?['无菜单授权的用户直接访问页面或接口也受限']:[]
+  }));
+  const planFile=path.join(f.parent,'plan.json'), directory=path.join(f.parent,'run');
+  fs.writeFileSync(planFile,JSON.stringify({taskKind:'business-demand',topic:'7683983',demandBaseline:baseline,workItems:tasks}));
+  run(process.execPath,[orch,'init','--run-directory',directory,'--plan',planFile,'--json'],f.root);
+  const next=run(process.execPath,[orch,'next','--run-directory',directory,'--json'],f.root);
+  assert.deepEqual(JSON.parse(next.stdout).map(a=>a.workItemId),['t0','t1']);
+  assert.match(next.stderr,/demand-clarify.*t2.*菜单归平台管理/);
+  const previous=require(source);
+  fs.writeFileSync(source,'module.exports=(records,loc,menu,index)=>index.get(loc).filter(r=>r.status==="ES");\n');
+  delete require.cache[require.resolve(source)];
+  const current=require(source), records=[{loc:1,status:'ES'},{loc:2,status:'ES'},{loc:1,status:'Y'}];
+  for(const menu of ['主菜单','二级菜单']){
+    assert.deepEqual(current(records,1,menu,new Map([[1,[records[0],records[2]]]])),previous(records,1));
+  }
+  const plan=pcFixturePlan(f.root,['list.cjs'],[listChange]);
+  const result=submitFixture(plan);assert.equal(result.status,0,result.stderr);
+  assert.notEqual(git(f.root,['rev-parse','HEAD']).stdout.trim(),plan.repositories[0].head);
+});
+
 function withUpstream(fixture = createRepo('source')) {
   const bare = path.join(fixture.parent, 'refresh-remote.git');
   run('git', ['init', '--bare', bare], fixture.parent);

@@ -310,6 +310,8 @@ function normalizeParticipant(value, index) {
 
 function normalizeWorkItem(value, index, coordinatorId) {
   return {
+    ...(value.businessChanges ? { businessChanges: clone(value.businessChanges) } : {}),
+    ...(value.businessEntries ? { businessEntries: clone(value.businessEntries) } : {}),
     ...(value.night ? { night: structuredClone(value.night) } : {}),
     ...(value.repositoryRoot ? { repositoryRoot: path.resolve(value.repositoryRoot) } : {}),
     id: value.id || `work-${index + 1}`,
@@ -356,6 +358,8 @@ function resetTaskLifecycle(manifest) {
 
 function planMaterial(manifest) {
   return {
+    ...(manifest.demandBaseline ? { demandBaseline: manifest.demandBaseline } : {}),
+    ...(manifest.demandBaselines ? { demandBaselines: manifest.demandBaselines } : {}),
     ...(manifest.executionPlan ? { executionPlan: manifest.executionPlan } : {}),
     ...(manifest.night ? { night: { ...(nightContract.strict(manifest) ? { interactionMode: manifest.night.interactionMode, authorizationReferences: manifest.night.authorizationReferences, requiredCapabilities: manifest.night.requiredCapabilities } : {}), ...(manifest.night.quotaBaselineHash ? { quotaBaselineHash: manifest.night.quotaBaselineHash } : {}), batchId: manifest.night.batchId, policy: manifest.night.policy, limits: manifest.night.limits, ...(manifest.night.quotaPolicy ? { quotaPolicy: manifest.night.quotaPolicy } : {}), ...(manifest.night.workspaces ? { workspaces: manifest.night.workspaces } : {}) }, nightWork: manifest.workItems.map(item => ({ id: item.id, night: item.night })) } : {}),
     ...(manifest.repositoryRoot ? { repositoryRoot: manifest.repositoryRoot } : {}),
@@ -366,7 +370,7 @@ function planMaterial(manifest) {
     feedbackReviewApplicable: manifest.feedbackDecision.applicable,
     feedbackApplicabilityReason: manifest.feedbackDecision.applicabilityReason,
     participants: manifest.participants.map(({ id, role, endpoint, worktree, readScopes, writeScopes }) => ({ id, role, endpoint, worktree, readScopes, writeScopes })),
-    workItems: manifest.workItems.map(({ id, repositoryRoot, dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }) => ({ id, ...(repositoryRoot ? { repositoryRoot } : {}), dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }))
+    workItems: manifest.workItems.map(({ title, businessChanges, businessEntries, id, repositoryRoot, dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }) => ({ ...(manifest.demandBaseline || manifest.demandBaselines ? { title } : {}), ...(businessChanges ? { businessChanges } : {}), ...(businessEntries ? { businessEntries } : {}), id, ...(repositoryRoot ? { repositoryRoot } : {}), dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }))
   };
 }
 
@@ -391,6 +395,8 @@ function createManifest(options) {
   }
   const manifest = {
     schemaVersion: plan.schemaVersion || SCHEMA_VERSION,
+    ...(plan.demandBaseline ? { demandBaseline: clone(plan.demandBaseline) } : {}),
+    ...(plan.demandBaselines ? { demandBaselines: clone(plan.demandBaselines) } : {}),
     ...(plan.executionPlan ? { executionPlan: clone(plan.executionPlan) } : {}),
     ...(plan.repositoryRoot ? { repositoryRoot: path.resolve(plan.repositoryRoot) } : {}),
     runId: options.runId || plan.runId || path.basename(path.resolve(options.runDirectory || options.runDir)),
@@ -462,6 +468,7 @@ function createAction(manifest, workItem, adapter, typeOverride, authorizationCa
   const existing = manifest.actions.find((item) => item.idempotencyKey === idempotencyKey && !["failed", "cancelled"].includes(item.status));
   if (existing) return existing;
   const action = {
+    ...(manifest.taskKind === 'business-demand' && workItem && (manifest.demandBaseline || manifest.demandBaselines) ? { baselineRef: workItem.night ? '#demandBaselines/' + workItem.night.demandId : '#demandBaseline' } : {}),
     ...(workItem && manifest.executionPlan ? { context: nightPlan.buildActionContext(manifest, workItem) } : {}),
     ...(workItem?.night?.modelTier ? { modelRequest: { tier: workItem.night.modelTier, mappingReference: workItem.night.modelMappingReference || null } } : {}),
     id: `act-${idempotencyKey.slice(0, 16)}`,
@@ -562,6 +569,17 @@ function commandNext(options) {
         if (!decision.allowed) {
           if (nightContract.strict(manifest) && manifest.night.startedAt && decision.reasons.some(r => /^night-(?:authorization|capability|configuration|preflight|plan)/.test(r))) nightContract.holdWork(manifest, item, decision.reasons);
           continue;
+        }
+        const owner = manifest.participants.find(person => person.id === item.ownerId);
+        if (manifest.taskKind === 'business-demand' && (item.writeScopes.length || owner?.writeScopes.length)) {
+          try {
+            const baseline = item.night ? manifest.demandBaselines?.[item.night.demandId] : manifest.demandBaseline;
+            require('./lib/demand-baseline').checkBaseline(baseline, item, item.repositoryRoot || manifest.repositoryRoot || process.cwd());
+          } catch (error) {
+            item.clarificationIssue = error.message;
+            process.stderr.write('[demand-clarify] ' + item.id + ': ' + error.message + '\n');
+            continue;
+          }
         }
         item.status = "ready";
         const requiredAuthorization = item.authorizationCategory;
