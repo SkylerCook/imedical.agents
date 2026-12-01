@@ -190,6 +190,19 @@ function buildIndex(cfg, opts = {}) {
     }
   }
 
+  // URL 首段模块兜底：微服务端口表没有登记前缀时，用 ownerGroups 的模块归属兜底。
+  // 只认显式声明的模块码，绝不按任意路径猜组。
+  const urlModuleOwners = new Map();
+  const addUrlModule = (code, kind, group) => {
+    const key = lower(code);
+    if (!key || urlModuleOwners.has(key)) return;
+    urlModuleOwners.set(key, { owner: key, kind, group: group || '' });
+  };
+  for (const m of new Set([...selfModules, ...observedSelf])) addUrlModule(m, 'self', '');
+  for (const m of new Set([...infraModules, ...observedInfra])) addUrlModule(m, 'infra', '');
+  for (const [code, group] of moduleToGroup.entries()) addUrlModule(code, 'external', group);
+  const urlModuleKeys = [...urlModuleOwners.keys()].sort((a, b) => b.length - a.length);
+
   // logger 全限定名归属：his-mediway-server 是聚合进程，会用他组模块的类打日志。
   // 只让「他组包」与 hos 框架包参与；his.server/his.base 等共享包几乎所有应用都在用，
   // 按 logger 判会把本组日志算成基础设施。通用拦截器另行排除（见 genericLoggers）。
@@ -239,6 +252,8 @@ function buildIndex(cfg, opts = {}) {
     businessPackageRoot,
     infraUrlPrefixes,
     urlPrefixMap,
+    urlModuleOwners,
+    urlModuleKeys,
     selfModules: [...new Set([...selfModules, ...observedSelf])].sort(),
     infraModules: [...new Set([...infraModules, ...observedInfra])].sort(),
     moduleToGroup,
@@ -349,6 +364,20 @@ function isSelfApp(appName, index) {
   return index.appKeywords.some((k) => name === k || name.startsWith(`${k}-`) || name.includes(k));
 }
 
+// URL 首段（模块码）→ 已声明的归属；支持 /ipnur-station 这类带后缀的模块码。
+function ownerFromUrlModule(url, index) {
+  const mod = moduleFromUrl(url);
+  if (!mod) return null;
+  const direct = index.urlModuleOwners.get(mod);
+  if (direct) return { ...direct, module: mod };
+  for (const key of index.urlModuleKeys) {
+    if (mod.startsWith(`${key}-`) || mod.startsWith(`${key}_`)) {
+      return { ...index.urlModuleOwners.get(key), module: mod };
+    }
+  }
+  return null;
+}
+
 function firstExternalGroup(urls, index) {
   for (const url of toArray(urls)) {
     const mod = moduleFromUrl(url);
@@ -367,7 +396,7 @@ function firstExternalGroup(urls, index) {
 // 判据只看规则与 selfAffected（trace 中本组应用是否参与），不看 ownerKind 单一字段——
 // self-app-external-frame / feign-* 的责任在他组，但异常是本组调用链上产生的。
 const SELF_CALL_RULES = new Set(['self-app-external-frame', 'feign-exception', 'feign-unresolved']);
-const SELF_AFFECTED_EXTERNAL_RULES = new Set(['slow-interface-fqcn', 'trace-peer', 'external-frame', 'url-prefix-first']);
+const SELF_AFFECTED_EXTERNAL_RULES = new Set(['slow-interface-fqcn', 'trace-peer', 'external-frame', 'url-prefix-first', 'url-module-fallback']);
 
 function originOf(ownerKind, rule, evidence) {
   if (ownerKind === 'self') return 'self';
@@ -507,7 +536,54 @@ function classify(item, index) {
         },
       });
     }
-    // 有 URL 但前缀未登记才在这里判「无法认定」：URL 是第一责任人证据，表里没有就该补表，
+    // 表里没有登记时，先看 URL 首段是否就是 ownerGroups 里声明的模块码（如 /ipnur/、/hisbsp/）。
+    // 这是配置里的显式归属，不是按任意路径猜组，优先级低于表、高于应用名/logger/堆栈。
+    const moduleOwner = urlMap.moduleFallback !== false && requestUrl
+      ? ownerFromUrlModule(requestUrl, index)
+      : null;
+    if (moduleOwner) {
+      const appOwner = ownerFromAppName(item.appName || item.source, index);
+      const baseEvidence = {
+        url: requestUrl,
+        urlPath: normalizePath(requestUrl),
+        urlModule: moduleOwner.module,
+        appName: item.appName || '',
+        exceptionClass,
+        reason: `请求入口 URL 首段为已登记模块「${moduleOwner.module}」，按模块归属兜底（微服务端口表未登记该前缀）`,
+      };
+      if (moduleOwner.kind === 'self') {
+        return makeResult('self', 'url-module-fallback', {
+          ownerModule: moduleOwner.owner,
+          confidence: 'medium',
+          evidenceLevel: 'url-module',
+          evidence: baseEvidence,
+        });
+      }
+      if (moduleOwner.kind === 'infra') {
+        return makeResult('infra', 'url-module-fallback', {
+          ownerModule: moduleOwner.owner,
+          confidence: 'medium',
+          evidence: baseEvidence,
+        });
+      }
+      const externalOwn = appOwner && appOwner.kind === 'external'
+        && (appOwner.group === moduleOwner.group || lower(appOwner.owner) === lower(moduleOwner.owner))
+        && !hasSelfCodeFrame;
+      return makeResult(externalOwn ? 'unrelated' : 'external', 'url-module-fallback', {
+        ownerGroup: moduleOwner.group,
+        ownerModule: moduleOwner.owner,
+        confidence: 'medium',
+        evidenceLevel: 'url-module',
+        evidence: {
+          ...baseEvidence,
+          selfAffected: !externalOwn,
+          reason: externalOwn
+            ? `请求入口 URL 首段为「${moduleOwner.group}」模块 ${moduleOwner.module}，且日志由该组应用自身打印`
+            : `请求入口 URL 首段为已登记模块「${moduleOwner.module}」，按模块归属兜底（微服务端口表未登记该前缀）`,
+        },
+      });
+    }
+    // 没有任何显式模块归属时才判「无法认定」：URL 是第一责任人证据，表里没有就该补表，
     // 不能用堆栈/logger 去猜。取不到任何 URL 时**不短路**——缺入口 URL 只是缺第一责任人
     // 证据，不代表判不了，继续走「trace 对端应用名 → Feign → 应用名 → logger → 堆栈帧」，
     // 全链落空才在末尾按 url-prefix-missing 归「无法认定组」。

@@ -294,6 +294,7 @@ function loadUrlPrefixIndex(cfg, repoRoot) {
     stale: Boolean(snap && snap.fetchedDate && snap.fetchedDate !== localDate()),
     prefixes,
     unmatchedPolicy: mapCfg.unmatchedPolicy || 'undetermined',
+    moduleFallback: mapCfg.moduleFallback !== false,
     undeterminedLabel: mapCfg.undeterminedLabel || '无法认定组',
     docUrl: mapCfg.docUrl || '',
   };
