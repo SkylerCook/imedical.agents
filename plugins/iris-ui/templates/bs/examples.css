@@ -1,6 +1,12 @@
 html, body { height:100%; margin:0; }
 body { box-sizing:border-box; font:14px/1.5 "Microsoft YaHei", sans-serif; background:var(--body-bgcolor, #e1f0ff); color:var(--default-font-color,#191919); }
 main.frame { height:100%; padding:15px; box-sizing:border-box; display:flex; flex-direction:column; gap:10px; overflow:auto; }
+/* A standalone IHOS query fills its content region. PURE retains the page gutter. */
+html[data-skin="vben"] .query-frame { padding:0; gap:0; }
+.query-frame .datagrid-pager { display:flex; align-items:center; flex-wrap:wrap; }
+.query-frame .datagrid-pager .pagination-info { order:-1; }
+.query-frame .datagrid-pager > table { margin-left:auto; }
+
 .panel-slot { flex:none; min-width:0; }
 .grid-slot { flex:1; min-width:0; min-height:180px; }
 .fields { display:flex; align-items:center; flex-wrap:wrap; padding:10px 15px; gap:10px 20px; }

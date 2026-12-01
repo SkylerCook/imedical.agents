@@ -13,7 +13,7 @@
 </head>
 <body>
 <script>document.body.dataset.theme = window.HISUITheme;</script>
-<main class="frame">
+<main class="frame query-frame">
     <div class="panel-slot"><section id="queryPanel">
         <form id="filters" class="fields">
             <label class="field">名称 <input class="textbox" name="name" id="name"></label>
@@ -66,6 +66,8 @@ $(function () {
             }
             sync();
         }}));
+    // This standalone grid is inside a flex region, outside a HISUI layout resize cycle.
+    window.addEventListener("resize", function () { grid.datagrid("resize"); });
     function filterRows() {
         var name = $("#name").val().trim(), category = $("#category").combobox("getValue");
         grid.datagrid("clearChecked");

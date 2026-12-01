@@ -12,7 +12,7 @@
 
 移动端示例可以说“按活力蓝原型核对这个底部筛选弹窗，重点看布局和键盘遮挡”。截图可检查可见布局，键盘行为用对应设备与宿主取证。手机、PDA、PAD 上的 BS 页面按实际采用的 BS 基准核对。[活力蓝手机端参考](references/vital-blue-mobile.md)
 
-工作站首版与复评共用[工作站整页对照](skills/imedical-ui-review/workstation-review.md)，从页族追到原始整板、返工原因和可观察的通过条件。
+工作站首版与复评共用[工作站整页对照](skills/imedical-ui-review/workstation-review.md)，从页族追到原始整板、返工原因和可观察的通过条件。完整查询页从面板标题一直核到分页；改后截图同时复查修改处和相邻边缘。
 
 弹窗评审按操作栏、表单及内容滚动范围逐项核对。HISUI 项目可从评审入口查阅已验收弹窗的对照案例。
 
@@ -46,6 +46,8 @@
 按 [框架更新流程](../../docs/update-agents.md)接入；Overlay 先更新共享 capability 一次，再通过项目模块管理入口 `-NoPull` 刷新并验证。`iris-ui` 0.2.0 起要求本插件已 enabled；已有工程必须同时核对注册表和 profile 的依赖启用集合，显式 disabled 或身份冲突不绕过。
 
 源仓测试使用 `node --test scripts/tests/imedical-ui.tests.js scripts/tests/iris-ui.tests.js`，覆盖来源字节、引用图层、文档路径、依赖拓扑及隔离 Context 的发现行为。活力蓝提炼参考随常规更新取得，完整原型留在源仓本地。实际移动端交互按对应设备和平台容器验收。
+
+维护查询页评审时，设置 `BS_QUERY_REVIEW_DIR` 为任务临时目录，再运行 `node --test --test-name-pattern="query screenshot review" scripts/tests/bs-page-examples.browser.cjs`。按仓内浏览器测试入口配置 Playwright。将输出批次的 `screens/` 和各图主题交给独立评审，从本版 `imedical-ui-review` 审整张图。报告完成后由维护者对照批次的 `answers.json`，逐项核对漏报、合规对照误报和额外发现；额外发现回查原画板。截图来自匿名示例。
 
 原始证据见 [vendor 说明](../../vendor/imedical-ui-standards/README.md)。本期没有新增查询 CLI、自动 CSS 生成、完整查看器、业务页面补丁或自动部署。
 

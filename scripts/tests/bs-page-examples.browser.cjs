@@ -2,6 +2,8 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { loadPlaywright } = require("../lib/playwright-runner");
@@ -166,11 +168,140 @@ test("HISUI offline BS examples and standard-query review controls", async t => 
     assert.deepEqual(errors, []);
 });
 
+
+async function inspectQueryCorners(page, png) {
+    // Read the composited screenshot. Computed radius alone cannot detect an opaque child covering it.
+    return page.evaluate(async base64 => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + base64;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        ctx.drawImage(image, 0, 0);
+        const pixel = (x, y) => ctx.getImageData(x, y, 1, 1).data;
+        const similar = (a, b) => [0, 1, 2].every(channel => Math.abs(a[channel] - b[channel]) <= 3);
+        const upper = document.querySelector(".panel-slot").getBoundingClientRect();
+        const lower = document.querySelector("#resultsPanel").getBoundingClientRect();
+        const edges = [
+            ["查询面板", "下", upper, Math.round(upper.bottom) - 1],
+            ["表格面板", "上", lower, Math.round(lower.top)]
+        ];
+        const problems = [];
+        for (const [label, vertical, bounds, y] of edges) {
+            const left = Math.round(bounds.left), right = Math.round(bounds.right) - 1;
+            const backdrop = pixel(left - 3, y), surface = pixel(left + 12, y);
+            if (similar(surface, backdrop)) throw new Error("无法区分面板与页面背景：" + label);
+            for (const [side, x] of [["左", left], ["右", right]]) {
+                if (!similar(pixel(x, y), backdrop)) problems.push(label + side + vertical + "角");
+            }
+        }
+        if (lower.top > upper.bottom) {
+            const x = Math.round(upper.left);
+            const reference = pixel(x - 3, Math.round(upper.bottom));
+            for (let y = Math.round(upper.bottom); y < lower.top; ++y) {
+                for (const sampleX of [x, Math.round((lower.left + lower.right) / 2), Math.round(lower.right) - 1]) {
+                    if (!similar(pixel(sampleX, y), reference)) return problems.concat("查询与表格间的底色");
+                }
+            }
+        }
+        return problems;
+    }, png.toString("base64"));
+}
+
+async function inspectQueryPager(page) {
+    return page.locator("#resultsPanel .datagrid-pager").evaluate(el => {
+        const controls = el.querySelector("table").getBoundingClientRect();
+        const info = el.querySelector(".pagination-info");
+        const stats = info.getBoundingClientRect(), bar = el.getBoundingClientRect();
+        const accessible = [info, el.querySelector(".pagination-num"), el.querySelector(".pagination-page-list")].every(item => {
+            const r = item.getBoundingClientRect();
+            return item.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        });
+        return {accessible, left:stats.left, right:controls.right, innerLeft:bar.left + el.clientLeft,
+            innerRight:bar.left + el.clientLeft + el.clientWidth,
+            separated:stats.right <= controls.left + 1 || stats.bottom <= controls.top + 1,
+            inViewport:bar.right <= window.innerWidth + 1 && bar.bottom <= window.innerHeight + 1};
+    });
+}
+
+test("query screenshot review covers combined findings and the rendered seam after a repair", async t => {
+    const {runtime} = loadPlaywright({projectRoot:root, runtimeModule:process.env.PLAYWRIGHT_RUNTIME_MODULE});
+    const browser = await runtime.chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport:{width:1100, height:680}, deviceScaleFactor:1});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("requestfailed", request => errors.push(request.url()));
+    const output = process.env.BS_QUERY_REVIEW_DIR;
+    const cases = [
+        {name:"control", theme:"pure", expected:[]},
+        {name:"initial", theme:"pure", expected:["查询面板与表格之间的间距", "查询面板标题图标"]},
+        {name:"revised", theme:"pure", expected:["查询面板左下角", "查询面板右下角"]},
+        {name:"ihos", theme:"vben", expected:[]}
+    ];
+    const captures = [];
+    for (const sample of cases) {
+        const url = pathToFileURL(path.join(samples, "query.html"));
+        url.searchParams.set("theme", sample.theme);
+        await page.goto(url.href);
+        await page.locator("#resultsPanel .datagrid-body .row-detail").first().waitFor();
+        await page.evaluate(async () => { await document.fonts.ready; });
+        if (sample.name === "initial") {
+            await page.addStyleTag({content:"main.frame { gap:0 } .panel-slot .panel-icon { visibility:hidden }"});
+        } else if (sample.name === "revised") {
+            // Preserve HISUI's real border-radius. A painted child of the wrapper fills the two cutouts.
+            await page.addStyleTag({content:
+                ".panel-slot > .panel { position:relative } .panel-slot > .panel::after {" +
+                "content:''; position:absolute; inset:auto 0 0; height:8px; background:white; pointer-events:none }"});
+        }
+        if (sample.name === "control" || sample.name === "ihos") {
+            for (const width of [360, 480, 1100]) {
+                await page.setViewportSize({width, height:680});
+                await page.waitForFunction(() => {
+                    const slot = document.querySelector("#resultsPanel").getBoundingClientRect();
+                    const pager = document.querySelector("#resultsPanel .datagrid-pager").getBoundingClientRect();
+                    return Math.abs(slot.right - pager.right) <= 1 && Math.abs(slot.bottom - pager.bottom) <= 1;
+                }, null, {timeout:5000});
+                const pager = await inspectQueryPager(page);
+                assert.ok(pager.separated && pager.accessible && pager.inViewport, JSON.stringify({width, pager}));
+                assert.ok(pager.left < pager.innerLeft + 24 && pager.right > pager.innerRight - 24,
+                    "statistics and controls align to opposite edges: " + JSON.stringify({width, pager}));
+                const gutter = await page.locator(".panel-slot").evaluate(el => el.getBoundingClientRect().left);
+                assert.equal(gutter, sample.theme === "vben" ? 0 : width <= 600 ? 10 : 15);
+            }
+        }
+        const gap = await page.evaluate(() => document.querySelector("#resultsPanel").getBoundingClientRect().top -
+            document.querySelector(".panel-slot").getBoundingClientRect().bottom);
+        assert.equal(gap, sample.name === "ihos" || sample.name === "initial" ? 0 : 10);
+        const png = await page.screenshot({animations:"disabled"});
+        const findings = await page.evaluate(inspectQuery);
+        if (sample.theme === "pure") findings.push(...await inspectQueryCorners(page, png));
+        assert.deepEqual(findings, sample.expected, sample.name);
+        if (output) captures.push({sample, png});
+    }
+    assert.deepEqual(errors, []);
+    if (output) {
+        await fs.mkdir(output, {recursive:true});
+        const batch = await fs.mkdtemp(path.join(output, "query-"));
+        await fs.mkdir(path.join(batch, "screens"));
+        const answers = [];
+        for (const {sample, png} of captures) {
+            const file = sample.theme + "-" + randomUUID() + ".png";
+            await fs.writeFile(path.join(batch, "screens", file), png);
+            answers.push({file, case:sample.name, theme:sample.theme, expected:sample.expected});
+        }
+        await fs.writeFile(path.join(batch, "answers.json"), JSON.stringify(answers, null, 2) + "\n");
+        t.diagnostic("匿名截图目录：" + path.join(batch, "screens"));
+    }
+});
+
 test("query row numbers, selection and actions stay frozen while business columns scroll", async t => {
     const { runtime } = loadPlaywright({projectRoot: root, runtimeModule: process.env.PLAYWRIGHT_RUNTIME_MODULE});
     const browser = await runtime.chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
     t.after(() => browser.close());
-    const page = await browser.newPage({viewport: {width: 480, height: 720}});
+    const page = await browser.newPage({viewport: {width: 400, height: 720}});
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("requestfailed", req => errors.push(req.url()));

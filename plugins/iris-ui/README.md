@@ -4,7 +4,7 @@
 
 负责 [imedical-ui](../imedical-ui/README.md) 在 **IRIS CSP＋HISUI** 中的落地适配：公共 head/body 接入、资源加载、控件 API、布局及初始化生命周期。公司共性规范和截图/浏览器评审归通用层；本层先复用 HISUI 和工程公共能力，保留业务契约。
 
-新建页面从[BS 页型与画板](../imedical-ui/references/source-catalog.md)选择原型与离线示例。示例可从安装后的插件就地打开，主题参数为 `?theme=pure` 或 `?theme=vben`。可直接打开[标准查询示例](templates/bs/query.html)。首版整页和局部变更的验证范围见[首版页面与整页改造](rules/iris_ui.md#首版页面与整页改造)。
+新建页面从[BS 页型与画板](../imedical-ui/references/source-catalog.md)选择原型与离线示例。示例可从安装后的插件就地打开，主题参数为 `?theme=pure` 或 `?theme=vben`。可直接打开[标准查询示例](templates/bs/query.html)，核对面板接缝以及左侧统计、右侧翻页的布局。首版整页和局部变更的验证范围见[首版页面与整页改造](rules/iris_ui.md#首版页面与整页改造)。
 
 固定操作栏可打开[评分弹窗示例](templates/bs/dialog.html?theme=pure&variant=rating)，并按[已验收弹窗对照](references/verified-cases.md#已验收弹窗的开发与评审对照)验证回显、历史、关闭及保存。
 
