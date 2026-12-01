@@ -794,7 +794,7 @@
       "directory": "imedical-ui",
       "manifest": {
         "name": "imedical-ui",
-        "version": "0.4.0",
+        "version": "0.4.1",
         "displayName": "iMedical UI 规范与评审",
         "description": "公司 BS 端 IHOS 海蓝、PURE 天蓝及手机端活力蓝的规范、原型标注与截图/浏览器评审，适用于不同技术栈。",
         "entry": "AGENTS.md",
@@ -824,7 +824,7 @@
           "vendor/imedical-ui-standards"
         ]
       },
-      "manifestHash": "51dc08148a3a38600d643710fb69d00dd6a6fbb8393ad6a46ec0e166a3df967e"
+      "manifestHash": "33ce844a46dc523f895f7067721c397202cb855cdfc7948571d1426f993769d5"
     },
     {
       "directory": "imedicalxc-doctor-card-reader",
@@ -1477,7 +1477,7 @@
       "directory": "iris-ui",
       "manifest": {
         "name": "iris-ui",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "displayName": "IRIS CSP＋HISUI 适配",
         "description": "将 imedical-ui 公司规范落实到 IRIS CSP＋HISUI，核对公共接入、布局与初始化、多主题及技术证据；复用既有编码和部署能力。",
         "entry": "AGENTS.md",
@@ -1526,7 +1526,7 @@
           "核对多主题适配并记录技术验证与人工验收缺口"
         ]
       },
-      "manifestHash": "553b9cfc4454087aa7ebc08ef4affe82aa163b9ceb5d4f0e40b973fb25b5a09b"
+      "manifestHash": "753bc33a0a437655fd7755de91fbf5e3a357c627e7b53bcf94bc2b56e1d93413"
     },
     {
       "directory": "mobile-dev",

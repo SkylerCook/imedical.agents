@@ -80,6 +80,65 @@ test("HISUI offline BS examples and standard-query review controls", async t => 
         const before = await page.locator("#enabled").isChecked();
         await page.locator('label[for="enabled"]').click();
         assert.notEqual(await page.locator("#enabled").isChecked(), before);
+
+        await open("dialog", theme, "&variant=rating");
+        const rating = page.locator("#ratingEditor");
+        const firstRound = page.locator('[data-rating-round="一"]:not(.l-btn-waiting)');
+        const secondRound = page.locator('[data-rating-round="二"]:not(.l-btn-waiting)');
+        const history = page.locator("#ratingHistory");
+        const historyButton = page.locator("#showHistory");
+        const historyDisabled = () => historyButton.evaluate(el => $(el).linkbutton("options").disabled);
+        const firstLineDelta = await page.locator("#ratingFields").evaluate(form => {
+            const center = el => {
+                const style = getComputedStyle(el);
+                return el.getBoundingClientRect().top + parseFloat(style.borderTopWidth) +
+                    parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+            };
+            return Math.abs(center(form.querySelector("label")) - center(form.querySelector("textarea")));
+        });
+        assert.ok(firstLineDelta <= 1, theme + " rating remark first line " + firstLineDelta);
+        const remark = await page.locator("#ratingRemark").boundingBox();
+        const actions = await page.locator("#ratingActions").boundingBox();
+        assert.ok(remark.y + remark.height <= actions.y, theme + " rating remark is fully visible above actions");
+        assert.ok(await historyDisabled());
+        await page.locator("#efficiency5").click();
+        await page.locator("#ratingRemark").fill("未保存");
+        await page.locator("#discardRating").click();
+        await rating.waitFor({state: "hidden"});
+        await firstRound.click();
+        assert.ok(await historyDisabled(), "closing creates no history");
+        assert.equal(await page.locator("#ratingRemark").inputValue(), "");
+        assert.equal(await page.locator("#efficiency4").getAttribute("aria-pressed"), "true");
+        await page.locator("#quality2").click();
+        await page.locator("#ratingRemark").fill("首条 <记录>");
+        await page.locator("#saveRating").click();
+        await rating.waitFor({state: "hidden"});
+        await firstRound.click();
+        assert.ok(await historyDisabled(), "the current round is editable, not a history entry");
+        assert.equal(await page.locator("#quality2").getAttribute("aria-pressed"), "true");
+        assert.equal(await page.locator("#ratingRemark").inputValue(), "首条 <记录>");
+        await page.locator("#ratingRemark").fill("不保存第一轮的改动");
+        await page.locator("#discardRating:not(.l-btn-waiting)").click();
+        await secondRound.click();
+        assert.equal(await historyDisabled(), false);
+        assert.equal(await page.locator("#quality4").getAttribute("aria-pressed"), "true");
+        assert.equal(await page.locator("#ratingRemark").inputValue(), "");
+        await page.locator("#ratingRemark").fill("尚未保存的修改");
+        await historyButton.click();
+        await history.waitFor({state: "visible"});
+        const historyRows = history.locator(".datagrid-view2 .datagrid-body tr.datagrid-row");
+        assert.equal(await historyRows.count(), 1);
+        assert.equal(await historyRows.locator('td[field="round"]').innerText(), "第一轮");
+        assert.equal(await historyRows.locator('td[field="quality"]').innerText(), "2");
+        assert.equal(await historyRows.locator('td[field="remark"]').innerText(), "首条 <记录>");
+        await history.locator("xpath=ancestor::div[contains(@class,'window')][1]").locator(".panel-tool-close").click();
+        await history.waitFor({state: "hidden"});
+        assert.equal(await page.locator("#ratingRemark").inputValue(), "尚未保存的修改");
+        await page.locator("#saveRating:not(.l-btn-waiting)").click();
+        await secondRound.click();
+        await page.locator("#showHistory:not(.l-btn-waiting)").click();
+        assert.equal(await historyRows.count(), 1, "saving the second round must exclude it from its own history");
+        assert.equal(await historyRows.locator('td[field="round"]').innerText(), "第一轮");
         await open("query", theme);
         assert.deepEqual(await page.evaluate(inspectQuery), []);
         const batchDisabled = () => page.locator("#batchAction").evaluate(el => $(el).linkbutton("options").disabled);
@@ -105,4 +164,114 @@ test("HISUI offline BS examples and standard-query review controls", async t => 
         assert.deepEqual(await page.evaluate(inspectQuery), [expected]);
     }
     assert.deepEqual(errors, []);
+});
+
+test("query row numbers, selection and actions stay frozen while business columns scroll", async t => {
+    const { runtime } = loadPlaywright({projectRoot: root, runtimeModule: process.env.PLAYWRIGHT_RUNTIME_MODULE});
+    const browser = await runtime.chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
+    t.after(() => browser.close());
+    const page = await browser.newPage({viewport: {width: 480, height: 720}});
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    page.on("requestfailed", req => errors.push(req.url()));
+    const hostButtons = process.env.MARYBTNBAR_RUNTIME_DIR;
+    for (const theme of ["pure", "vben"]) {
+        for (const buttonDir of hostButtons ? [null, hostButtons] : [null]) {
+            const url = pathToFileURL(path.join(samples, "query.html"));
+            url.searchParams.set("theme", theme);
+            await page.goto(url.href);
+            const fixed = page.locator("#resultsPanel .datagrid-view1");
+            const scrolling = page.locator("#resultsPanel .datagrid-view2");
+            await fixed.locator('td[field="action"] a').first().waitFor();
+            if (buttonDir) {
+                await page.addStyleTag({path: path.join(buttonDir, "marybtnbar.css")});
+                await page.addScriptTag({path: path.join(buttonDir, "marybtnbar.js")});
+                await page.getByRole("button", {name:"查询"}).click();
+                await fixed.locator('td[field="action"] .marybtnbar a').first().waitFor();
+            }
+            const headings = view => view.locator(".datagrid-header-row td").evaluateAll(cells =>
+                cells.map(cell => cell.getAttribute("field") || cell.innerText.trim()));
+            assert.deepEqual(await headings(fixed), ["序号", "check", "action"]);
+            assert.deepEqual(await headings(scrolling), ["id", "name", "category", "status"]);
+
+            const all = fixed.locator(".datagrid-header input[type=checkbox]");
+            const checkedCount = () => fixed.locator(".datagrid-body input:checked").count();
+            await all.check();
+            assert.equal(await checkedCount(), 3);
+            await all.uncheck();
+            assert.equal(await checkedCount(), 0);
+
+            const action = fixed.locator('.datagrid-body td[field="action"] a').nth(1);
+            const id = scrolling.locator('.datagrid-body td[field="id"]').nth(1);
+            const initialAction = await action.boundingBox(), initialId = await id.boundingBox();
+            const distance = await scrolling.locator(".datagrid-body").evaluate(body => {
+                body.scrollLeft = body.scrollWidth;
+                return body.scrollLeft;
+            });
+            assert.ok(distance > 20, theme + " has an actual horizontal overflow");
+            assert.equal((await action.boundingBox()).x, initialAction.x);
+            assert.ok(Math.abs(initialId.x - (await id.boundingBox()).x - distance) <= 1);
+            await action.click();
+            assert.match(await page.locator(".messager-window").innerText(), /A002\s+申请单二\s+待处理/);
+            await page.locator(".messager-window").getByText("确定", {exact:true}).click();
+            assert.equal(await checkedCount(), 0);
+        }
+    }
+    assert.deepEqual(errors, []);
+});
+
+// Measure the visible HISUI window rather than the content area's padding.
+function inspectDialogEdges() {
+    const frame = document.querySelector(".window .dialog-button").closest(".window").getBoundingClientRect();
+    return {
+        left: frame.left,
+        top: frame.top,
+        right: document.documentElement.clientWidth - frame.right,
+        bottom: document.documentElement.clientHeight - frame.bottom
+    };
+}
+
+test("fixed and grid dialogs leave a reachable footer inside the viewport on open and resize", async t => {
+    const {runtime} = loadPlaywright({projectRoot: root, runtimeModule: process.env.PLAYWRIGHT_RUNTIME_MODULE});
+    const browser = await runtime.chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
+    t.after(() => browser.close());
+    const narrow = {width: 540, height: 385}, wide = {width: 1200, height: 800};
+    const page = await browser.newPage({viewport: narrow});
+    const check = async (stage) => {
+        const edges = await page.evaluate(inspectDialogEdges);
+        for (const [side, pixels] of Object.entries(edges)) {
+            assert.ok(pixels >= 20, stage + " " + side + ": " + pixels);
+        }
+        await page.locator("#cancel").click({trial: true});
+    };
+    async function resizeTo(viewport) {
+        await page.setViewportSize(viewport);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    }
+    for (const theme of ["pure", "vben"]) {
+        for (const [name, opener] of [["dialog", "#reopen"], ["grid-dialog", "#selectItem"]]) {
+            const url = pathToFileURL(path.join(samples, name + ".html"));
+            url.searchParams.set("theme", theme);
+            await page.goto(url.href);
+            await page.locator(".window .dialog-button").waitFor();
+            const sample = theme + "/" + name;
+            await check(sample + " initial narrow");
+            await resizeTo(wide);
+            await check(sample + " expanded");
+            await resizeTo(narrow);
+            await check(sample + " narrowed while open");
+            await page.locator("#cancel").click();
+            await page.locator(".window").waitFor({state: "hidden"});
+            await resizeTo(wide);
+            await page.locator(opener).click();
+            await check(sample + " reopened after resize");
+            await resizeTo(narrow);
+        }
+    }
+    // Deliberately reserve 20px in total, the old behavior. All four edges should fail.
+    await page.evaluate(() => $("#chooser").dialog("resize", {
+        width: document.documentElement.clientWidth - 20, height: document.documentElement.clientHeight - 20
+    }).dialog("center"));
+    const bad = await page.evaluate(inspectDialogEdges);
+    assert.deepEqual(Object.keys(bad).filter(side => bad[side] < 20), ["left", "top", "right", "bottom"]);
 });

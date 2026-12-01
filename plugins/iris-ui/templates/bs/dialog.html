@@ -27,9 +27,41 @@
         <button type="submit" form="details" class="hisui-linkbutton">确定</button>
     </div>
 </main>
+<template id="ratingExample">
+    <div class="actions">
+        <a href="#" class="hisui-linkbutton" data-rating-round="一">第一轮评价</a>
+        <a href="#" class="hisui-linkbutton" data-rating-round="二">第二轮评价</a>
+    </div>
+    <div id="ratingEditor">
+        <div id="ratingFields" class="editor-fields card">
+            <span id="efficiencyLabel">处理效率</span>
+            <div id="efficiency" class="score-options" role="group" aria-labelledby="efficiencyLabel"></div>
+            <span id="qualityLabel">完成质量</span>
+            <div id="quality" class="score-options" role="group" aria-labelledby="qualityLabel"></div>
+            <span id="serviceLabel">服务体验</span>
+            <div id="service" class="score-options" role="group" aria-labelledby="serviceLabel"></div>
+            <label for="ratingRemark">补充说明</label>
+            <textarea id="ratingRemark" class="textbox" rows="3" maxlength="500"></textarea>
+        </div>
+    </div>
+    <div id="ratingActions" class="footer-buttons">
+        <button id="discardRating" type="button" class="hisui-linkbutton white">关闭</button>
+        <button id="showHistory" type="button" class="hisui-linkbutton" data-options="disabled:true">历史评价</button>
+        <button id="saveRating" type="button" class="hisui-linkbutton">保存</button>
+    </div>
+    <div id="ratingHistory"><table id="historyGrid"></table></div>
+</template>
+<script>
+if (exampleParams.get("variant") === "rating") {
+    document.title = "服务评价";
+    document.querySelector("main").replaceChildren(document.getElementById("ratingExample").content.cloneNode(true));
+}
+</script>
+<script src="rating.js"></script>
 <script>
 $(function () {
 
+    if (!$("#editor").length) return;
     var dialog = $("#editor").dialog($.extend(uiExample.dialogOptions("编辑条目",600,380), {buttons:"#dialogButtons"}));
     $("#cancel").on("click",function () { dialog.dialog("close"); });
     $("#reopen").on("click",function (event) { event.preventDefault(); dialog.dialog("open"); });

@@ -20,9 +20,30 @@ var uiExample = (function () {
             singleSelect:true,pagination:true,pageSize:10,pageList:[10],columns:[columns()],data:records()};
     }
     function dialogOptions(title, width, height) {
-        return {title:title,modal:true,closed:false,resizable:true,
-            width:Math.min(width, document.documentElement.clientWidth - 20),
-            height:Math.min(height, document.documentElement.clientHeight - 20)};
+        var dialog;
+        function sizeWithinViewport() {
+            var edge = 20;
+            return {
+                width: Math.min(width, document.documentElement.clientWidth - 2 * edge),
+                height: Math.min(height, document.documentElement.clientHeight - 2 * edge)
+            };
+        }
+        function fit() {
+            dialog.dialog("resize", sizeWithinViewport()).dialog("center");
+        }
+        function stopFitting() {
+            window.removeEventListener("resize", fit);
+        }
+        return $.extend(sizeWithinViewport(), {
+            title: title, modal: true, closed: false, resizable: true,
+            onOpen: function () {
+                dialog = $(this);
+                fit();
+                window.addEventListener("resize", fit);
+            },
+            onClose: stopFitting,
+            onDestroy: stopFitting
+        });
     }
     function result(text) { $.messager.alert("提示", text, "info"); }
     return {records:records, columns:columns, gridOptions:gridOptions, dialogOptions:dialogOptions,

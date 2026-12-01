@@ -38,9 +38,12 @@ $(function () {
         var checked = grid.datagrid("getChecked");
         $("#batchAction").linkbutton(checked.length && checked.every(function (r) { return r.status === "待处理"; }) ? "enable" : "disable");
     }
-    var columns = [{field:"check",checkbox:true}, {field:"action",title:"操作",width:75,fixed:true,align:"center",
-        formatter:function () { return $.fn.marybtnbar ? "" : '<a href="#" class="row-detail">查看</a>'; }}].concat(uiExample.columns());
-    grid.datagrid($.extend(uiExample.gridOptions(), {toolbar:"#gridCommands",data:all,columns:[columns],
+    var frozen = [{field:"check",checkbox:true}, {field:"action",title:"操作",width:75,fixed:true,align:"center",
+        formatter:function () { return $.fn.marybtnbar ? "" : '<a href="#" class="row-detail">查看</a>'; }}];
+    var columns = uiExample.columns();
+    // Keep short business values legible and let the name column use the remaining space.
+    columns.forEach(function (column) { column.fixed = column.field !== "name"; });
+    grid.datagrid($.extend(uiExample.gridOptions(), {toolbar:"#gridCommands",data:all,frozenColumns:[frozen],columns:[columns],
         singleSelect:false,checkOnSelect:false,selectOnCheck:false,
         onCheck:sync,onUncheck:sync,onCheckAll:sync,onUncheckAll:sync,onLoadSuccess:function () {
             var panel = $(this).datagrid("getPanel");

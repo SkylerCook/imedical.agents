@@ -92,3 +92,15 @@
 命中可复用经验或框架缺口时，核对当前项目 `agent-framework-evolution` 为 available 或 enabled、入口可读且满足 `0.2.0 <= version < 0.3.0`；显式 disabled、缺失或版本不兼容时停在候选及缺口，不自动改变启用集合。可用依赖并非日常 UI 实施的强制依赖。
 
 符合条件后复用 [agent-framework-feedback](../../agent-framework-evolution/skills/agent-framework-feedback/SKILL.md) 的只读准入与去重。已有规范充分时修正实施；业务特例留项目；相同需求返修不虚增独立命中。写入及源仓隔离待审补丁严格沿其[唯一授权入口](../../agent-framework-evolution/skills/agent-framework-feedback/SKILL.md#写入授权与自动待审补丁)，验收、准入、授权和源仓隔离条件分别成立才执行。无写入授权时仅交付候选；不复制一套授权协议，不把业务安装副本当源仓修改。
+
+## 已验收弹窗的开发与评审对照
+
+先在[页型目录](../../imedical-ui/references/source-catalog.md#按页面任务选画板)打开目标主题的固定按钮弹窗整板。核对底部操作组时查[窗口规范](../../imedical-ui/references/layout-and-navigation.md)，核对多行标签与按钮主次时查[表单与操作](../../imedical-ui/references/forms-and-actions.md)。下列三种业务场景以源仓最近一次交付中仍生效的代码为依据。回看历史补丁时，沿最终入口核实公共组件、调用者和关闭回调，再决定哪些做法适用于新页面。
+
+| 场景 | 开发起点 | 实页复核 |
+| --- | --- | --- |
+| 固定操作栏评分弹窗 | [PURE 示例](../templates/bs/dialog.html?theme=pure&variant=rating) · [IHOS 示例](../templates/bs/dialog.html?theme=vben&variant=rating)。两种主题使用同一 HISUI 单选关键词组，每项保留已有业务值。每次打开先清草稿，再回显当前记录。多行说明的标签对齐第一行文字，工程已加载公共工具时，在弹窗可见且布局完成后调用 `DocToolsHUI.alignTextareaFirstLine`。 | 核对每组只能选一项及数据回显。改值后点关闭，再打开另一记录检查串值。无历史时历史入口禁用，有历史时打开只读记录。示例中的关闭、历史、保存各自独立，保存成功才关闭。按钮数量、颜色和默认分值按业务及目标主题核对。 |
+| 带行操作的模板维护弹窗 | 批量动作绑定该 datagrid 的 `toolbar`。行内少量固定按钮可直接挂到实际 `.datagrid-cell`，使用 `marybtnbar` 的 `toolbarMode: false`。按钮由院区维护的项目沿原有配置来源。复用[单元格接入方法](#公共行按钮的单元格接入)。 | 改变操作列宽度再检查图标和文字的位置。切换行、重载后检查点击对象和溢出提示是否跟随当前单元格。复用右上角关闭时，核对原关闭回调只触发一次。 |
+| 长选项的录入弹窗 | 选项可换行，使用内容区承担溢出。按父内容区的实际可用宽度核对两侧留白，固定操作栏保留在可见区域。 | 分别以短选项和多行选项打开，滚动到最后一个选项并检查仍能操作底栏。收起、重开后复核当前内容的滚动范围。 |
+
+评分与模板维护各有一项人工验收记录，长选项场景可回溯到另一项现场返修。整板提供结构和留白依据，业务案例补充控件接入与状态。新页面需分别验证目标主题、已展示的状态和操作结果。
