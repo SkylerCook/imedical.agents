@@ -14,7 +14,7 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 
 面向使用者的插件、skill 与 rule 清单。先读[使用指南](capability-guide.md)，或按下面的插件定位具体入口。
 
-范围：当前非 `imedicalxc-*` 插件，共 **17 个插件、64 个 skill、38 个 rule**；skill 数包含初始化和兼容入口，不包含 vendor skills、Agent 生成入口或源仓维护 skill。xc 本轮未编入，后续单独补齐。清单按当前文件快照核对；版本和依赖范围以各插件 manifest 为准。
+范围：当前非 `imedicalxc-*` 插件，共 **18 个插件、66 个 skill、38 个 rule**；skill 数包含初始化和兼容入口，不包含 vendor skills、Agent 生成入口或源仓维护 skill。xc 本轮未编入，后续单独补齐。清单按当前文件快照核对；版本和依赖范围以各插件 manifest 为准。
 
 共享测试能力见 [测试运行时](../testing-runtime.md)：项目适配的会话检查/心跳、实际加载版本和资源收尾，不新增插件或日常 skill。
 
@@ -24,6 +24,7 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 
 | 插件 | 用途 | 接入入口 | 直接依赖 |
 |---|---|---|---|
+| [demand-clarification-plugin](#demand-clarification-plugin) | 开工前澄清需求范围和验收条件 | [demand-clarify](../../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) | 无插件依赖 |
 | [demand-delivery-plugin](#demand-delivery-plugin) | 需求提交（project 支持显式无编号）与连续人工验收 | demand-commit、demand-acceptance；无专用初始化 | 核心无依赖，BOS 阶段条件使用 bos-plugin |
 | [bos-plugin](#bos-plugin) | BOS 查询与跨技术栈需求处理 | [bos-init](../../plugins/bos-plugin/skills/bos-init/SKILL.md) | 无插件依赖 |
 | [agent-context-kit](#agent-context-kit) | 项目上下文、宿主技能接入、需求交接 | [project-context-maintenance](../../plugins/agent-context-kit/skills/project-context-maintenance/SKILL.md) | 无插件依赖 |
@@ -42,6 +43,10 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 | [iris-interface-dev](#iris-interface-dev) | 通用接口文档解析、字段匹配与实现 | [iris-interface-init](../../plugins/iris-interface-dev/skills/iris-interface-init/SKILL.md) | extract-doc、coding-iris-plugin |
 
 接入入口不一定是纯初始化 skill：例如 project-context-maintenance、extract-doc-ingest 和两个图谱入口也承担日常任务。是否生成薄索引以 manifest 的 thinIndex.excludeSkills 为准；不能仅按 initSkill 字段排除。
+
+## demand-clarification-plugin
+
+直接开发、BOS 和受管开发共用同一份需求基线，在已有任务记录中写明交付目标、要保留的行为、用户已确认的变化和验收例。见[使用示例](capability-guide.md#demand-clarification-plugin)。
 
 ## demand-delivery-plugin
 

@@ -43,6 +43,7 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 
 | 我想做什么 | 推荐入口 | 应提供的信息 |
 |---|---|---|
+| 开工前核对哪些行为要改、哪些要保留 | [demand-clarify](#demand-clarification-plugin) | 原始需求或 BOS 编号，已有的业务约定和用户补充说明 |
 | 初始化 BOS 个人配置或接入项目 | [bos-init](#bos-plugin) | 明确个人初始化或目标项目接入；凭据只在仓外配置中填写 |
 | 查询 BOS 待办、历史或详情 | [bos-demand-query](#bos-plugin) | 查询模式或需求编号，按需补充日期和筛选条件 |
 | 处理已有 BOS 需求 | [bos-demand-handle](#bos-plugin) | 需求编号或充分正文、目标工程和操作范围 |
@@ -85,6 +86,10 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 `--plan`、`--commit` 不是所有 skill 的通用参数。对没有这些参数的能力，直接说“先给计划”“只做差异检查”或“执行已确认范围”；实际脚本命令由 Agent 按技能正文选择。需要手工执行时，使用源文档中的完整命令，并确认运行目录和前提。
 
 一次请求尽量给齐：**目标工程、文件或对象、预期结果、允许的操作范围**。涉及翻译补充目标语言，涉及表单补充 CA/CR，涉及接口补充规范与字段确认情况。连接信息由 Agent 从工程已有配置读取，不粘贴到通用手册或能力文件中。
+
+## demand-clarification-plugin
+
+可以请求：“列表要增加按科室筛选。请先核对不选科室时的查询范围，列出验收例。” [demand-clarify](../../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) 会从原需求和现有查询入口核对默认范围，在当前任务里列出要保留的行为，以及选择科室和不选科室时各应看到什么。若还想调整默认范围，会单列为待确认的业务变化。
 
 ## demand-delivery-plugin
 
