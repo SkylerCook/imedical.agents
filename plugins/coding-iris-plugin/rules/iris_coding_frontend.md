@@ -114,7 +114,8 @@ node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `
 ## CSP 结构
 
 - 医生站新建框架页及 Review 对照[医生站框架页骨架](../templates/csp-template.md#医生站框架页)，复用公共头的平台验证，避免额外生成仅检查会话过期的 `OnPreHTTP`。
-- 采用框架页 + 内容页拆分：框架页负责项目所需的公共头部、参数和脚本引入（`<DOC:HEAD>` 仅适用于已接入该标签的工程）；内容页负责主体 DOM。
+- 菜单、弹窗或 URL 直接打开主 CSP。通常由主 CSP 引入公共头、参数和脚本，并通过 `<csp:Include>` 引入承载主体 DOM 的 `show` 内容页；内容简单时，直接把主体写在主 CSP 的 `<body>` 内，沿用主页面命名。
+- 新建或调整页面入口时，编码和 Review 按调用关系核对文件角色：每个新增 `show` 内容页都应能追溯到主 CSP 的 Include。发现入口直接打开 `show` 时指出调用位置并改指主 CSP；发现孤立 `show` 时指出文件，按用途接入主 CSP，或改为独立主页面并同步调用方。源码范围不足时标明待核对的入口。
 - CSP 页面命名、JS 路径、CSS 路径以目标工程 profile 为准。
 - 服务端代码只处理页面渲染前必要参数，不承载复杂业务逻辑；`<Server>` 等项目标签需先确认实现与注册情况。
 - 运行期/编译期表达式和输出转义按[混合语言边界](../references/frontend-coding-format.md#html-与-csp)分别处理，不对 CSP 整文件套用 JS 或 HTML 格式化。

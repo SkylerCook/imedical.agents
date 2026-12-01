@@ -91,6 +91,11 @@ HTML 文本、属性、JS 字符串和 URL 的转义不同；上例的 `EscapeHT
 
 ### 项目能力核对
 
+以功能名 `sample` 为例，入口都打开 `sample.hui.csp`（实际名称按工程 profile）：
+
+- 通常拆分为两页。在主页面的 `<body>` 内写 `<csp:Include Page="sample.show.csp">`，主体 DOM 写在 `sample.show.csp`。
+- 简单页面只建 `sample.hui.csp`，将上例的 Include 替换为主体 DOM，例如 `<div id="sampleList"></div>`。调用和 Review 见[前端规则的 CSP 结构](../rules/iris_coding_frontend.md#csp-结构)。
+
 页面 JS 的普通/闭包组织及初始化职责见[可选 JS 页面模板](javascript-page-template.md)；仅在目标项目具备其依赖和容器契约时采用。
 
 - 框架页与内容页的拆分、文件命名和存放位置以 profile 为准，不固定某个子系统前缀或源码目录。

@@ -1,5 +1,9 @@
 # imedical.agents 维护日志
 
+## 2026-12-02 CSP 主页面与内容页
+
+- coding-iris-plugin 0.35.5 从 iris-frontend-coding 的前端规则入口补齐按调用关系评审页面的判据。人工对照一个主体内联的真实主页面和一组 Include 目标存在的拆分页，两种均符合；对照“弹窗直开新增 show 且无主页面引入”的构造案例，应指出弹窗调用处及内容页归属。验收范围为规则走查，业务工程加载与后续评审效果待观察。
+
 ## 2026-12-02 补齐需求澄清手册入口
 
 - 分别从[能力目录](../docs/guides/capability-catalog.md#插件一览)和[使用指南](../docs/guides/capability-guide.md#按场景选择)定位需求澄清，沿链接打开技能正文并读回 `name: demand-clarify`。核对非 xc 插件目录实数为 18 个插件、66 个 skill、38 个 rule；此前失败的 `project links resolve` 专项复测通过。
