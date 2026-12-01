@@ -200,6 +200,25 @@ function parseStatusSnapshot(output, root, files, requestedFiles) {
   const upstream = headers.get('branch.upstream') || '';
   if (!head || head === '(initial)') throw new Error(`仓库缺少可提交的 HEAD: ${root}`);
   if (!branch || branch === '(detached)') throw new Error(`仓库处于 detached HEAD，禁止自动提交: ${root}`);
+  if (process.platform === 'win32') {
+    // Git may see the old directory through its new spelling and report only
+    // the untracked side. Resolve its tracked counterpart from the index.
+    const additions = [...statusByFile].filter(([, item]) => item.status.startsWith('? '));
+    if (additions.length) {
+      const paths = additions.map(([file]) => ':(icase,literal)' + file);
+      const indexed = runGit(root, ['ls-files', '--stage', '-z', '--', ...paths]).stdout;
+      for (const entry of indexed.split('\0').filter(Boolean)) {
+        const [metadata, file] = entry.split(/\t(.*)/s);
+        if (statusByFile.has(file)) continue;
+        const disk = path.join(root, file);
+        if (!fs.existsSync(disk)) continue;
+        const actual = relativeGitPath(root, fs.realpathSync.native(disk));
+        if (file !== actual && file.toLowerCase() === actual.toLowerCase() && statusByFile.get(actual)?.status.startsWith('? ')) {
+          statusByFile.set(file, { status: '1 .D ' + metadata, indexHash: metadata.split(' ')[1] });
+        }
+      }
+    }
+  }
   const renames = caseOnlyRenames(statusByFile, requestedFiles);
   const renamedFrom = new Set(renames.map(({ from }) => from));
   const plannedFiles = [...new Set([...files, ...renamedFrom])].sort();
@@ -317,11 +336,17 @@ function planCommand(args) {
     const repo = grouped.get(key);
     const relative = relativeGitPath(repoRoot, absolute);
     if (!repo.files.includes(relative)) repo.files.push(relative);
-    const requestedName = path.basename(supplied);
-    const resolvedName = path.basename(absolute);
-    const requested = process.platform === 'win32' && requestedName.toLowerCase() === resolvedName.toLowerCase()
-      ? relativeGitPath(repoRoot, path.join(path.dirname(absolute), requestedName)) : relative;
-    repo.requestedFiles.push(requested);
+    const parts = relative.split('/');
+    if (process.platform === 'win32') {
+      // Preserve the supplied spelling below a workspace or Junction alias.
+      const input = path.resolve(context.workspaceRoot, supplied).split(path.sep);
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const name = input.pop();
+        if (!name || name.toLowerCase() !== parts[i].toLowerCase()) break;
+        parts[i] = name;
+      }
+    }
+    repo.requestedFiles.push(parts.join('/'));
   }
   const repositories = [...grouped.values()].sort((left, right) => left.root.localeCompare(right.root));
   const modifications = modificationMap(args.modifications, repositories);
@@ -484,9 +509,13 @@ function applyCommand(args) {
     assertCaseRenameIndex(repo);
     const caseRename = repo.caseOnlyRenames?.length;
     const pathspecs = caseRename
-      ? repo.states.filter(({ status }) => !status.startsWith('1 D. ')).map(({ file }) => ':(literal)' + file)
+      ? repo.states.filter(({ file, status }) => !repo.caseOnlyRenames.some(({ from }) => from === file) && !status.startsWith('1 D. ')).map(({ file }) => ':(literal)' + file)
       : repo.files;
     const config = caseRename ? ['-c', 'core.ignorecase=false'] : [];
+    if (caseRename) {
+      const oldPaths = repo.caseOnlyRenames.map(({ from }) => ':(literal)' + from);
+      runGit(repo.root, [...config, 'rm', '--cached', '--ignore-unmatch', '--', ...oldPaths]);
+    }
     runGit(repo.root, [...config, 'add', '--all', '--', ...pathspecs]);
     const messageFile = path.join(path.dirname(plan.planPath), `${hash(repo.root).slice(0, 12)}.message.txt`);
     fs.writeFileSync(messageFile, repo.message, 'utf8');

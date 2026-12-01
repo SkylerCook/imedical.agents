@@ -190,6 +190,20 @@ test('Windows case-only rename verifies an exact standard demand and keeps Git h
   assert.equal(git(fixture.root, ['status', '--porcelain']).stdout, '');
 });
 
+test('Windows directory case rename preserves both spellings in the committed tree', { skip: process.platform !== 'win32' }, () => {
+  const f = createRepo();
+  fs.mkdirSync(path.join(f.root, 'API'));
+  git(f.root, ['mv', 'target.txt', 'API/Foo.txt']);
+  git(f.root, ['commit', '-m', 'prepare directory']);
+  fs.renameSync(path.join(f.root, 'API'), path.join(f.root, 'intermediate'));
+  fs.renameSync(path.join(f.root, 'intermediate'), path.join(f.root, 'Api'));
+  const files = ['API/Foo.txt', 'Api/Foo.txt'];
+  const planned = JSON.parse(planCaseRename(f, 'project', files).stdout);
+  assert.deepEqual(planned.repositories[0].files, files);
+  runCli(['apply', '--plan', planned.planPath, '--confirm-commit', '--verify'], f.root);
+  assert.equal(git(f.root, ['ls-tree', '-r', '--name-only', 'HEAD']).stdout.trim(), 'Api/Foo.txt\nunrelated.txt');
+});
+
 test('Windows case-only rename can commit a rename already staged before planning', { skip: process.platform !== 'win32' }, () => {
   const fixture = caseRenameFixture();
   git(fixture.root, ['-c', 'core.ignorecase=false', 'add', '--all', '--', 'target.txt', 'target.TXT']);

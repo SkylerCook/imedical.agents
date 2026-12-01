@@ -143,7 +143,7 @@ node .agents/plugins/demand-delivery-plugin/scripts/commit-demand.js hook disabl
 - 可处理 WorkspaceRoot 内的根仓、初始化 submodule，以及 workspace-overlay manifest 明确声明的 GitRoot。
 - 不扫描父目录或无关 sibling 仓库。
 - 同一仓库只提交本次需求的精确路径；同一文件混有其它需求修改时停止，不能按整文件提交。
-- Windows 文件名仅改大小写时，按实际拼写分别传入旧路径和新路径。该仓暂存区可包含计划内改动，工具会核对完整范围再提交。
+- Windows 目录名或文件名仅改大小写时，按实际拼写分别传入旧路径和新路径。该仓暂存区可包含计划内改动，工具会核对完整范围再提交。
 - 保留所有计划外 staged、unstaged 和 untracked 修改，不使用 `reset` 或隐式清理。
 
 ## 三阶段流程
