@@ -1,0 +1,22 @@
+html, body { height:100%; margin:0; }
+body { box-sizing:border-box; font:14px/1.5 "Microsoft YaHei", sans-serif; background:var(--body-bgcolor, #e1f0ff); color:var(--default-font-color,#191919); }
+main.frame { height:100%; padding:15px; box-sizing:border-box; display:flex; flex-direction:column; gap:10px; overflow:auto; }
+.panel-slot { flex:none; min-width:0; }
+.grid-slot { flex:1; min-width:0; min-height:180px; }
+.fields { display:flex; align-items:center; flex-wrap:wrap; padding:10px 15px; gap:10px 20px; }
+.field { display:inline-flex; align-items:center; gap:10px; }
+.actions { display:flex; align-items:center; justify-content:center; gap:12px; padding:10px; }
+.form-stack { display:grid; gap:14px; padding:16px; }
+.form-stack label { display:grid; gap:5px; }
+.grid-toolbar { display:flex; align-items:center; gap:8px; }
+.info { margin:0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 18px; }
+.info dd { margin:0; overflow-wrap:anywhere; }
+.dialog-shell { height:100%; display:grid; place-content:center; box-sizing:border-box; }
+.card { background:var(--panel-body-bgcolor,white); padding:16px; box-sizing:border-box; }
+@media (max-width:600px) { main.frame { padding:10px; } .fields { padding:8px; } }
+
+/* HISUI supplies button margin and vertical padding. Flex removes whitespace between inline elements. */
+.dialog-button.footer-buttons { display:flex; align-items:center; justify-content:center; }
+.editor-fields { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; gap:10px; padding:16px; }
+.editor-fields > label { text-align:right; }
+.editor-fields > .textbox { box-sizing:border-box; width:100%; }

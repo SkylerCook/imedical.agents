@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导航与多面板</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<style>
+
+#shell { flex:1; min-height:260px; } .split-panels { height:100%; display:grid; grid-template-rows:1fr 1fr; gap:10px; }
+.split-panels > div { min-height:0; overflow:hidden; }
+</style>
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="frame">
+    <div id="shell">
+        <div id="menuRail"><ul id="menu"></ul></div>
+        <div id="workArea"><div id="workTabs">
+            <div title="工作清单"><div class="split-panels">
+                <div><table id="topList"></table></div><div><table id="bottomList"></table></div>
+            </div></div>
+            <div title="分类"><ul id="groups"></ul></div>
+        </div></div>
+    </div>
+</main>
+<script>
+$(function () {
+
+    var modes = ["menu","tabs","panels","tree","left-tabs","right-tabs"];
+    var variant = exampleParams.get("variant");
+    if (modes.indexOf(variant) < 0) variant = "menu";
+    var hasMenu = variant === "menu" || variant === "tree";
+    $("#menuRail").attr("data-options","region:'west',title:'导航',width:200,split:true,collapsible:" + (variant === "tree"));
+    if (!hasMenu) $("#menuRail").remove();
+    $("#workArea").attr("data-options","region:'center',border:false");
+    $("#shell").layout({fit:true});
+    var tabs = $("#workTabs").tabs({fit:true,border:false,showHeader:variant !== "panels",
+        tabPosition:variant === "left-tabs" ? "left" : (variant === "right-tabs" ? "right" : "top")});
+    $("#groups").tree({data:[{text:"常规"},{text:"复核"}]});
+    if (hasMenu) {
+        var nodes = [{text:"工作清单",index:0},{text:"分类",index:1}];
+        $("#menu").tree({data: variant === "tree" ? [{text:"工作区",children:[{text:"业务",children:nodes}]}] : nodes,
+            onClick:function (node) { if (node.index != null) tabs.tabs("select",node.index); }});
+    }
+    $("#topList").datagrid($.extend(uiExample.gridOptions(),{pagination:false,title:"待处理记录",iconCls:"icon-panel-brand",
+        data:uiExample.records().filter(function (row) { return row.status === "待处理"; })}));
+    $("#bottomList").datagrid($.extend(uiExample.gridOptions(),{pagination:false,title:"已处理记录",iconCls:"icon-panel-brand",
+        data:uiExample.records().filter(function (row) { return row.status === "已处理"; })}));
+});
+</script>
+</body></html>

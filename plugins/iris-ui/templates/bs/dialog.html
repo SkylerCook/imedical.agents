@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>固定操作栏弹窗</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="dialog-shell">
+    <a id="reopen" href="#" class="hisui-linkbutton">打开编辑窗口</a>
+    <div id="editor">
+        <form id="details" class="editor-fields">
+            <label for="entryName">名称</label><input required id="entryName" name="name" class="textbox" maxlength="80">
+            <label for="summary">说明</label><textarea id="summary" name="summary" class="textbox" rows="4"></textarea>
+            <label for="enabled">启用</label><div><input id="enabled" name="enabled" type="checkbox" class="hisui-checkbox"></div>
+        </form>
+    </div>
+    <div id="dialogButtons" class="footer-buttons">
+        <button type="button" id="cancel" class="hisui-linkbutton white">取消</button>
+        <button type="submit" form="details" class="hisui-linkbutton">确定</button>
+    </div>
+</main>
+<script>
+$(function () {
+
+    var dialog = $("#editor").dialog($.extend(uiExample.dialogOptions("编辑条目",600,380), {buttons:"#dialogButtons"}));
+    $("#cancel").on("click",function () { dialog.dialog("close"); });
+    $("#reopen").on("click",function (event) { event.preventDefault(); dialog.dialog("open"); });
+    $("#details").on("submit",function (event) { event.preventDefault(); dialog.dialog("close"); });
+});
+</script>
+</body></html>

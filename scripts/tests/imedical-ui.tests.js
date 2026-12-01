@@ -171,7 +171,7 @@ function markdownTargets(text) {
 function localTargets(file, text) {
     try {
         return markdownTargets(text).filter(target => !/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(target))
-            .map(target => path.resolve(path.dirname(file), decodeURIComponent(target.split("#")[0])));
+            .map(target => path.resolve(path.dirname(file), decodeURIComponent(target.split(/[?#]/)[0])));
     } catch (error) {
         throw new Error(`${path.relative(repo, file)}: ${error.message}`, { cause: error });
     }
@@ -539,6 +539,54 @@ test("plugin Markdown links resolve and GUID citations belong to their linked de
     assert.ok(citations >= 40, "Check the actual standards references, not only plugin navigation links");
 });
 
+test("both daily routes select the same family-qualified visual baseline for each shipped BS board", () => {
+    const catalogFile = path.join(plugin, "references/source-catalog.md");
+    const catalog = fs.readFileSync(catalogFile, "utf8").replace(/\r\n/g, "\n");
+    const title = "按页面任务选画板";
+    assert.ok(catalog.includes("## " + title));
+    for (const skill of ["imedical-ui", "imedical-ui-review"]) {
+        const file = path.join(plugin, "skills", skill, "SKILL.md");
+        const references = markdownTargets(fs.readFileSync(file, "utf8"));
+        assert.ok(references.includes("../../references/source-catalog.md#" + title), skill);
+    }
+
+    const sampleRoot = path.join(repo, "plugins/iris-ui/templates/bs");
+    const samples = new Set();
+    for (const pack of sources.packages) {
+        const section = catalog.split("### " + pack.id + "\n")[1].split(/^#{2,3} /m)[0];
+        const rows = section.split("\n").filter(line => line.startsWith("| ") && line.includes("[原图]"));
+        assert.equal(rows.length, pack.boards.length, pack.id);
+        for (const board of pack.boards) {
+            const row = rows.find(line => line.split("|")[1].trim() === board.name.trim());
+            assert.ok(row, pack.id + "/" + board.name);
+            const columns = row.split("|").slice(1, -1).map(cell => cell.trim());
+            assert.equal(columns.length, 7, board.name);
+            assert.equal(columns[2], "`" + board.guid + "`");
+            assert.deepEqual(localTargets(catalogFile, columns[3]), [inside(vendor, board.data), inside(vendor, board.preview)]);
+            assert.ok(columns[4] && columns[5], board.name + " must identify observable requirements and business variants");
+            const [sample] = localTargets(catalogFile, columns[6]);
+            assert.equal(path.dirname(sample), sampleRoot);
+            const sampleUrl = new URL(markdownTargets(columns[6])[0], "https://example.invalid/");
+            assert.equal(sampleUrl.searchParams.get("theme"), pack.family === "ihos" ? "vben" : "pure");
+            const variant = sampleUrl.searchParams.get("variant");
+            const variants = [
+                ["居右", "right"], ["居左", "left"], ["无框", "unframed"], ["有框", "framed"],
+                ["登录页-01默认", "default"], ["无特色介绍版", "simple"], ["英文版", "en"],
+                ["系统级标签页", "tabs"], ["布局-04多面板页面", "panels"], ["固定左菜单", "menu"],
+                ["可折叠带三级菜单", "tree"], ["左侧页签", "left-tabs"], ["右侧页签", "right-tabs"]
+            ];
+            const expected = variants.find(([label]) => board.name.includes(label));
+            assert.equal(variant, expected ? expected[1] : null, board.name);
+            assert.ok(fs.statSync(sample).isFile(), sample);
+            samples.add(path.basename(sample, ".html"));
+            if (board.name.includes("标准查询")) assert.equal(path.basename(sample), "query.html");
+            if (board.name.includes("纯表格的弹窗")) assert.equal(path.basename(sample), "grid-dialog.html");
+            if (board.name.includes("含按钮的弹窗")) assert.equal(path.basename(sample), "dialog.html");
+        }
+    }
+    assert.deepEqual([...samples].sort(), ["about", "controls", "dialog", "form", "grid-dialog", "home", "login", "navigation", "query"]);
+});
+
 test("both daily skills reach the Vital Blue reference and its local prototype citations", t => {
     for (const name of ["imedical-ui", "imedical-ui-review"]) {
         const text = fs.readFileSync(path.join(plugin, "skills", name, "SKILL.md"), "utf8");
@@ -665,7 +713,7 @@ function seedUpdaterFixture(root, includeCompany) {
     for (const name of fs.readdirSync(path.join(repo, "scripts"))) {
         if (/\.(?:ps1|js)$/.test(name)) fs.copyFileSync(path.join(repo, "scripts", name), path.join(capability, "scripts", name));
     }
-    for (const relative of ["scripts/lib", "agents", "workflows", "hooks", "plugins/iris-ui"]) {
+    for (const relative of ["scripts/lib", "vendor/jsonc-parser", "agents", "workflows", "hooks", "plugins/iris-ui"]) {
         fs.cpSync(path.join(repo, relative), path.join(capability, relative), { recursive: true });
     }
     if (includeCompany) fs.cpSync(plugin, path.join(capability, "plugins/imedical-ui"), { recursive: true });
@@ -754,8 +802,10 @@ test("official updater blocks missing, available and disabled UI dependencies be
             assert.match(output, /plugin-dependency-missing/, `${state}: ${output}`);
             assert.equal(fs.existsSync(skill), false, `${state}: IRIS skill must not be generated`);
             assert.equal(fs.existsSync(rule), false, `${state}: IRIS rule must not be generated`);
-            if (state !== "missing") assert.match(fs.readFileSync(profile, "utf8"),
-                new RegExp(`imedical-ui\\s*\\|\\s*${state}`), "Explicit dependency state must remain intact");
+            if (state !== "missing") {
+                const profileState = require("../../scripts/lib/project-plugin-profile").read(capability);
+                assert.equal(profileState.entries["imedical-ui"].status, state, "Explicit dependency state must remain intact");
+            }
         } else {
             assert.equal(result.status, 0, output);
             for (const file of [skill, rule]) {

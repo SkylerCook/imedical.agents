@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>申请录入</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<style>
+#entry { flex:1; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+#entry > .panel { flex:none; }
+#entry .form-stack { max-width:660px; }
+</style>
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="frame">
+    <form id="entry">
+        <section class="hisui-panel" title="申请信息" data-options="iconCls:'icon-panel-brand'">
+            <div class="form-stack">
+                <label>申请名称<input required name="name" class="textbox" maxlength="80"></label>
+                <label>类别<select name="category" class="hisui-combobox" data-options="editable:false,width:180">
+                    <option>常规</option><option>复核</option></select></label>
+            </div>
+        </section>
+        <section class="hisui-panel" title="补充说明" data-options="iconCls:'icon-panel-brand'">
+            <div class="form-stack"><label>备注<textarea name="note" class="textbox" rows="4"></textarea></label></div>
+        </section>
+    </form>
+    <footer class="actions card"><button type="reset" form="entry" class="hisui-linkbutton">重置</button>
+        <button type="submit" form="entry" class="hisui-linkbutton">保存</button></footer>
+</main>
+<script>
+$(function () {
+
+    $("#entry").on("submit", function (event) {
+        event.preventDefault();
+        uiExample.result("表单校验通过");
+    }).on("reset", function () {
+        $("#entry select").combobox("setValue", "常规");
+    });
+});
+</script>
+</body></html>

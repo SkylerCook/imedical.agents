@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>列表选择弹窗</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="dialog-shell">
+    <a id="selectItem" href="#" class="hisui-linkbutton">选择条目</a><output id="selection"></output>
+    <div id="chooser"><table id="choices"></table></div>
+    <div id="choiceToolbar"><a id="clear" href="#" class="hisui-linkbutton" data-options="plain:true,iconCls:'icon-clear'">取消选中</a></div>
+    <div id="choiceButtons" class="footer-buttons"><a id="cancel" href="#" class="hisui-linkbutton white">取消</a>
+        <a id="apply" href="#" class="hisui-linkbutton" data-options="disabled:true">确定</a></div>
+</main>
+<script>
+$(function () {
+
+    var grid = $("#choices");
+    var dialog = $("#chooser").dialog($.extend(uiExample.dialogOptions("选择条目",760,450),{buttons:"#choiceButtons"}));
+    function sync() { $("#apply").linkbutton(grid.datagrid("getChecked").length ? "enable" : "disable"); }
+    grid.datagrid($.extend(uiExample.gridOptions(), {singleSelect:false,toolbar:"#choiceToolbar",
+        columns:[[{field:"check",checkbox:true}].concat(uiExample.columns())],
+        onCheck:sync,onUncheck:sync,onCheckAll:sync,onUncheckAll:sync}));
+    $("#clear").on("click",function (event) { event.preventDefault(); grid.datagrid("clearChecked"); sync(); });
+    $("#cancel").on("click",function (event) { event.preventDefault(); dialog.dialog("close"); });
+    $("#selectItem").on("click",function (event) { event.preventDefault(); dialog.dialog("open"); grid.datagrid("resize"); });
+    $("#apply").on("click",function (event) {
+        event.preventDefault();
+        var rows = grid.datagrid("getChecked");
+        if (!rows.length) return;
+        $("#selection").text(rows.map(function (r) { return r.name; }).join("、"));
+        dialog.dialog("close");
+    });
+});
+</script>
+</body></html>

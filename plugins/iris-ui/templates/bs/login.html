@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作站登录</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<style>
+
+#login { min-height:100%; display:flex; flex-direction:column; }
+.mast { padding:16px 5%; background:white; }
+.mast span { display:block; width:120px; height:32px; }
+.stage { flex:1; display:flex; align-items:stretch; min-height:380px; }
+.illustration { flex:1; display:grid; place-items:center; }
+.illustration > div { height:55%; width:70%; }
+.login-side { width:38.2%; display:grid; place-items:center; min-width:280px; }
+#signIn { box-sizing:border-box; width:min(310px,90%); padding:28px; background:white; }
+#signIn h1 { font-size:20px; margin:0 0 8px; }
+#features { display:flex; justify-content:space-evenly; padding:20px; background:white; }
+[data-skin=pure] .stage { background:#074d93; }
+[data-variant=simple] #features, [data-skin=vben] #features, [data-skin=vben] .mast { display:none; }
+[data-variant=left] .login-side { order:-1; }
+[data-variant=left] .login-side, [data-variant=right] .login-side { background:white; }
+[data-variant=framed] .illustration, [data-variant=unframed] .illustration { display:none; }
+[data-variant=framed] .login-side, [data-variant=unframed] .login-side { width:100%; }
+[data-variant=framed] #signIn { width:clamp(300px,30%,500px); box-shadow:0 4px 18px rgba(0,0,0,.10); align-items:center; }
+[data-variant=framed] #signIn label, [data-variant=framed] #signIn button { width:min(240px,100%); }
+[data-variant=unframed] #signIn { background:transparent; }
+@media (max-width:650px) { .illustration { display:none; } .login-side { width:100%; } }
+</style>
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main id="login">
+    <header class="mast"><span class="pic-about-imedical-logo" role="img" aria-label="iMedical"></span></header>
+    <div class="stage"><div class="illustration" aria-hidden="true"><div class="pic-logon-default"></div></div>
+        <section class="login-side"><form id="signIn" class="form-stack">
+            <h1>工作站登录</h1>
+            <label>账号<input class="textbox" value="演示账号" readonly></label>
+            <label>密码<input class="textbox" type="password" value="example" readonly></label>
+            <button class="hisui-linkbutton" type="submit">进入演示</button>
+        </form></section>
+    </div>
+    <footer id="features"><span>工作站</span><span>业务查询</span><span>申请录入</span></footer>
+</main>
+<script>
+$(function () {
+
+    var variants = window.HISUIStyleCode === "pure" ? ["default","simple"] : ["framed","unframed","left","right"];
+    var variant = exampleParams.get("variant");
+    document.getElementById("login").dataset.variant = variants.indexOf(variant) >= 0 ? variant : variants[0];
+    $("#signIn").on("submit",function (event) { event.preventDefault(); uiExample.openPage("home"); });
+});
+</script>
+</body></html>

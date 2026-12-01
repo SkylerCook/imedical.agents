@@ -16,6 +16,7 @@
 
 | 需要解决的问题 | 按需参考 |
 |---|---|
+| BS 整页首版设计与验收，选原图、对照区域、业务变体与可用示例 | [按页面任务选画板](references/source-catalog.md#按页面任务选画板) |
 | 活力蓝的配色、按钮与状态、手机布局、H5 或小程序模板 | [活力蓝手机端参考](references/vital-blue-mobile.md) |
 | 页面外框、查询组合、分栏、导航、页签与滚动 | [布局与导航](references/layout-and-navigation.md) |
 | 标签、必填表现、输入选择、按钮主次与工具栏 | [表单与操作](references/forms-and-actions.md) |

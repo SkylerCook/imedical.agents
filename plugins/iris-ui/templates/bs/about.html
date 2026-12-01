@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关于工作站</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<style>
+
+.about-content { height:100%; display:flex; align-items:center; justify-content:center; gap:5%; padding:20px; box-sizing:border-box; overflow:auto; }
+.about-art { width:43%; height:80%; } .about-content h1 { margin:0 0 20px; }
+</style>
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="dialog-shell">
+    <a href="#" id="aboutButton" class="hisui-linkbutton">关于工作站</a>
+    <div id="aboutBox"><div class="about-content">
+        <div class="about-art pic-about-doc" aria-hidden="true"></div>
+        <article><h1 id="productName">工作站示例</h1>
+        <dl class="info"><dt id="versionLabel">版本</dt><dd>1.0</dd>
+            <dt id="editionLabel">版本类型</dt><dd id="edition">离线演示</dd></dl></article>
+    </div></div>
+</main>
+<script>
+$(function () {
+
+    var english = exampleParams.get("variant") === "en";
+    if (english) {
+        document.documentElement.lang = "en";
+        $("#aboutButton").text("About");
+        $("#productName").text("Workstation");
+        $("#versionLabel").text("Version"); $("#editionLabel").text("Edition"); $("#edition").text("Offline example");
+    }
+    var dialog = $("#aboutBox").dialog(uiExample.dialogOptions(english ? "About" : "关于工作站",640,370));
+    $("#aboutButton").on("click",function (event) { event.preventDefault(); dialog.dialog("open"); });
+});
+</script>
+</body></html>

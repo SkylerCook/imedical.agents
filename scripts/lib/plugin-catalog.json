@@ -365,7 +365,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.35.3",
+        "version": "0.35.4",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -551,7 +551,7 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "d694f9d90e78e927df36713f5f044321a3b8b6d97ec0f9ba0e3570489e7a7a24"
+      "manifestHash": "947283fc0cfcf0767be90007eece947943e301f388e0bd2c30d5312414ef3348"
     },
     {
       "directory": "demand-clarification-plugin",
@@ -794,7 +794,7 @@
       "directory": "imedical-ui",
       "manifest": {
         "name": "imedical-ui",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "displayName": "iMedical UI 规范与评审",
         "description": "公司 BS 端 IHOS 海蓝、PURE 天蓝及手机端活力蓝的规范、原型标注与截图/浏览器评审，适用于不同技术栈。",
         "entry": "AGENTS.md",
@@ -824,7 +824,7 @@
           "vendor/imedical-ui-standards"
         ]
       },
-      "manifestHash": "c7b04317d5739ba24d114999a775f107d1bb94ca5370d4e0cd5981fcd0dec910"
+      "manifestHash": "51dc08148a3a38600d643710fb69d00dd6a6fbb8393ad6a46ec0e166a3df967e"
     },
     {
       "directory": "imedicalxc-doctor-card-reader",
@@ -1477,7 +1477,7 @@
       "directory": "iris-ui",
       "manifest": {
         "name": "iris-ui",
-        "version": "0.3.19",
+        "version": "0.4.0",
         "displayName": "IRIS CSP＋HISUI 适配",
         "description": "将 imedical-ui 公司规范落实到 IRIS CSP＋HISUI，核对公共接入、布局与初始化、多主题及技术证据；复用既有编码和部署能力。",
         "entry": "AGENTS.md",
@@ -1498,12 +1498,12 @@
         ],
         "dependencyVersions": {
           "coding-iris-plugin": {
-            "minVersion": "0.20.7",
+            "minVersion": "0.35.4",
             "maxVersionExclusive": "0.36.0"
           },
           "imedical-ui": {
-            "minVersion": "0.2.2",
-            "maxVersionExclusive": "0.4.0"
+            "minVersion": "0.4.0",
+            "maxVersionExclusive": "0.5.0"
           }
         },
         "availableDependencies": [
@@ -1526,7 +1526,7 @@
           "核对多主题适配并记录技术验证与人工验收缺口"
         ]
       },
-      "manifestHash": "ac997b9826821453e46ecae7852c84ee7180b71d73b49cf1e85986166ebba7fa"
+      "manifestHash": "553b9cfc4454087aa7ebc08ef4affe82aa163b9ceb5d4f0e40b973fb25b5a09b"
     },
     {
       "directory": "mobile-dev",

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作站首页</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<style>
+
+#home { display:grid; grid-template-rows:minmax(65px,15fr) minmax(200px,60fr) minmax(130px,25fr); }
+.banner { display:flex; align-items:center; gap:24px; } .banner > div { width:130px; height:42px; }
+.banner h1,.summary h2 { margin:0; } .summary h2 { font-size:16px; margin-bottom:18px; }
+.summary { min-height:0; display:grid; grid-template-columns:7fr 3fr; gap:10px; overflow:auto; }
+.main-column { display:grid; grid-template-rows:auto 1fr; gap:10px; min-width:0; }
+#shortcuts { display:flex; gap:8px; justify-content:space-between; overflow:auto; }
+#shortcuts a { color:inherit; text-decoration:none; display:grid; justify-items:center; white-space:nowrap; }
+.shortcut-icon { display:grid; place-items:center; width:56px; height:56px; background-position:center; font-size:24px; }
+.charts { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .metric-line { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+.metric-line progress { flex:1; width:30px; } #home .grid-slot { min-height:0; }
+@media (max-width:700px) { .charts { grid-template-columns:1fr; } .summary { grid-template-columns:2fr 1fr; } }
+</style>
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main id="home" class="frame">
+    <header class="card banner"><div class="pic-about-imedical-logo" aria-label="iMedical" role="img"></div><h1>工作站</h1></header>
+    <section class="summary">
+        <div class="main-column"><nav id="shortcuts" class="card" aria-label="常用功能"></nav>
+            <div class="charts">
+                <section class="card"><h2>业务分类</h2><div id="classes"></div></section>
+                <section class="card"><h2>处理进度</h2><div id="states"></div></section>
+            </div>
+        </div>
+        <aside class="card"><h2>工作量</h2><dl class="info">
+            <dt title="记录总数">记录总数</dt><dd id="total"></dd><dt title="待处理">待处理</dt><dd id="pending"></dd></dl></aside>
+    </section>
+    <section class="grid-slot" aria-label="近期记录"><table id="activity"></table></section>
+</main>
+<script>
+$(function () {
+
+    var pages = [["query","单据查询","icon-search"],["form","申请录入","icon-add"],["navigation","工作清单","icon-list"],
+        ["grid-dialog","条目选择","icon-ok"],["dialog","条目编辑","icon-edit"],["controls","分类目录","icon-help"],
+        ["about","关于","icon-tip"],["login","工作站登录","icon-man"]];
+    pages.forEach(function (page) {
+        $("<a>").attr("href",page[0] + ".html?theme=" + window.HISUIStyleCode)
+            .append($("<span>").addClass("shortcut-icon " + page[2]).attr("aria-hidden",true))
+            .append($("<span>").text(page[1])).appendTo("#shortcuts");
+    });
+    var rows = uiExample.records();
+    var pending = rows.filter(function (r) { return r.status === "待处理"; }).length;
+    $("#total").text(rows.length); $("#pending").text(pending);
+    function renderCounts(target, key, groups) {
+        groups.forEach(function (label) {
+            var count = rows.filter(function (row) { return row[key] === label; }).length;
+            var line = $("<div>").addClass("metric-line").appendTo(target);
+            $("<span>").text(label).appendTo(line);
+            $("<progress>").attr({value:count,max:rows.length || 1,"aria-label":label}).appendTo(line);
+            $("<span>").text(count).appendTo(line);
+        });
+    }
+    renderCounts("#classes","category",["常规","复核"]); renderCounts("#states","status",["待处理","已处理"]);
+    $("#activity").datagrid($.extend(uiExample.gridOptions(),{title:"近期记录",iconCls:"icon-panel-brand",data:rows}));
+});
+</script>
+</body></html>
