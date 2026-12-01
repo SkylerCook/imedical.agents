@@ -423,45 +423,5 @@
     "file": "css/hisui.vben.min.css",
     "url": "../img/loading.gif",
     "target": "img/loading.gif"
-  },
-  {
-    "file": "css/locale/hisui.lightblue.fr.css",
-    "url": "../icons_fr/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_fr/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lightblue.fr.css",
-    "url": "../icons_fr/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_fr/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lightblue.pt.css",
-    "url": "../icons_pt/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_pt/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lightblue.pt.css",
-    "url": "../icons_pt/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_pt/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lite.fr.css",
-    "url": "../icons_fr/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_fr/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lite.fr.css",
-    "url": "../icons_fr/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_fr/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lite.pt.css",
-    "url": "../icons_pt/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_pt/lite/sysst/nodata_region_grid.svg"
-  },
-  {
-    "file": "css/locale/hisui.lite.pt.css",
-    "url": "../icons_pt/lite/sysst/nodata_region_grid.svg",
-    "target": "css/icons_pt/lite/sysst/nodata_region_grid.svg"
   }
 ]

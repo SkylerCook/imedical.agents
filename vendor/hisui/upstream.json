@@ -2,15 +2,15 @@
   "schema": "imedical-hisui-vendor/v1",
   "repository": "https://gitee.com/wanghc123/hisui.git",
   "branch": "master",
-  "commit": "4c09319c2daa09a25813c6e6af349e2791d79944",
-  "commitDate": "2026-10-12T17:47:00+08:00",
+  "commit": "8fe1070c0aa169595ce9de906686274f4a0505b5",
+  "commitDate": "2026-12-01T10:00:17+08:00",
   "build": {
     "tools": {
       "less": "3.13.1",
       "uglify-js": "3.19.3",
       "clean-css": "5.3.3"
     },
-    "gulpSha256": "71bc5f65460545457e674b151fe824a661444b6a8ce094f64cf31da25eb28035",
+    "gulpSha256": "693b44bd585a04d8eb044e0b1b31a4bc4adc5f9ffb5b384ebae990ee94ce6993",
     "missingStyleInputs": {
       "default": [
         "combogrid",
@@ -41,12 +41,6 @@
         "timespinner",
         "input.hover"
       ]
-    },
-    "bootstrapSwitch": {
-      "repository": "https://github.com/Bttstrp/bootstrap-switch",
-      "commit": "b85606b3e4389276ab7818184a22ff3dd87a3892",
-      "version": "1.8.0",
-      "sha256": "4156c5c2f0407395d0311c30778f3ecba0db2f0eff0a59e67e8c0ef29384592e"
     },
     "distributionAssets": {
       "origin": "HISUI 0.1.0 packaged distribution provided for reference; build commit unverified",
@@ -182,6 +176,12 @@
           "sha256": "928a48c59641f6a15f534bdbfa7db0314d903fce48c06772f9b78e3a1a983ad0"
         }
       ]
+    },
+    "bootstrapSwitch": {
+      "repository": "https://gitee.com/wanghc123/hisui.git",
+      "path": "lib/bootstrap-switch-1.8.0/static/js/bootstrap-switch.js",
+      "version": "1.8.0",
+      "sha256": "a5a878044b6cfac53622d80e22716fc1540b0af2d4952f1aa674df0bdc5adaf8"
     }
   },
   "files": [
@@ -192,8 +192,8 @@
     },
     {
       "path": "THIRD-PARTY-NOTICES.md",
-      "bytes": 1558,
-      "sha256": "24ac3e312a3a24afe2852b11241e0b0bc425387e548f937ca186680513fad1a0"
+      "bytes": 1620,
+      "sha256": "69a56ee58313b50308ec1bee9e22f793c9c9f3c281bfec991ab94410a77f3394"
     },
     {
       "path": "dist/css/font-awesome.all.min.css",
@@ -202,43 +202,43 @@
     },
     {
       "path": "dist/css/hisui.css",
-      "bytes": 262547,
-      "sha256": "6614551456a0b51145aa2ffd1b53fba6cf1df72893157777000bcbce0cf6d85e"
+      "bytes": 262580,
+      "sha256": "59dbb070b62c167a59de3d0d3178955b551e5c2d4615e123fa7ca5cc44ff0129"
     },
     {
       "path": "dist/css/hisui.lightblue.css",
-      "bytes": 357604,
-      "sha256": "cead70fed4259774b85aae500368a09efa58e3692c828499d2a9121e61df85b2"
+      "bytes": 357637,
+      "sha256": "f3e5d73d10def0e59de9cf652361b85721743dc97db2a09a54ecce627fe06426"
     },
     {
       "path": "dist/css/hisui.lightblue.min.css",
-      "bytes": 244340,
-      "sha256": "f124d58f300f4cd5165a1dbdb4e05a1674a03c589db2a6d05a4f3dd5cc83e17b"
+      "bytes": 244365,
+      "sha256": "5b1b717d84aaff9ac89ec81ff47009508f48336cd7ffc34dfdf79272992b42b3"
     },
     {
       "path": "dist/css/hisui.lite.css",
-      "bytes": 356283,
-      "sha256": "93de663e46e6070426b29f93be83300fc2610b224ee89b83a3b9f546891a034f"
+      "bytes": 356316,
+      "sha256": "48491b404de763545257c20779290b49d415e64a87c5c30a9ea8b911cc6a3304"
     },
     {
       "path": "dist/css/hisui.lite.min.css",
-      "bytes": 243195,
-      "sha256": "9949c5707224a134bbbd61d8475b2c13041ea4deca20b4d1e228fdec4960666d"
+      "bytes": 243220,
+      "sha256": "0689838b928c1fe546796be204dc574cde28cc2c23b4eaa05ba7bd8c95fbb2d4"
     },
     {
       "path": "dist/css/hisui.min.css",
-      "bytes": 215531,
-      "sha256": "c0798b2a553efe0df9f92441b9e558871fe82e2b597696789c0232288ad4fca2"
+      "bytes": 215556,
+      "sha256": "cdaf8daa7842b67544f5b4475898cc163caaa47064912d05b90226c4744ec9e2"
     },
     {
       "path": "dist/css/hisui.pure.css",
-      "bytes": 361664,
-      "sha256": "7408824f2e518d086afab504042e41f02c8076c45774b09bdeb28aa29a434b10"
+      "bytes": 362256,
+      "sha256": "c84fd90b020554618077ae1eef3e5773464a0a830f4bb91340ace19b54884086"
     },
     {
       "path": "dist/css/hisui.pure.min.css",
-      "bytes": 253119,
-      "sha256": "05f97cc3f58f0db92fb698d7c0dc517833c926600c4f6ae824ec466635c3c44b"
+      "bytes": 253397,
+      "sha256": "5290aee374946caf0d43366eca1da87a3f26655acf2cefb1159b5f5bc2b349e0"
     },
     {
       "path": "dist/css/hisui.pure.min20241216.css",
@@ -252,13 +252,13 @@
     },
     {
       "path": "dist/css/hisui.vben.css",
-      "bytes": 381078,
-      "sha256": "38be2afbe000bfab74f5e771c5c18ef1b5a97dde4ec141ecbe7e8380866353a3"
+      "bytes": 384028,
+      "sha256": "2f299109a1f9e38ff2a2197af404528de2e829a98da841dc4c185c46ee62de59"
     },
     {
       "path": "dist/css/hisui.vben.min.css",
-      "bytes": 272276,
-      "sha256": "2e20657ee6cd8aaa458132b5cc791d5d05ad86c0c3119672f033b4ed21fdff68"
+      "bytes": 274223,
+      "sha256": "b3bb72dcf78b842c4b3514f44d32e2eb1a14fe2914ddf3249ebb46e4b1c96a4f"
     },
     {
       "path": "dist/css/icons/abort_order.png",
@@ -3636,14 +3636,29 @@
       "sha256": "6e0dde9a79b2b29a1ce87854bf150c6804fe7fb2aff26605eff20c0aa5c70f68"
     },
     {
+      "path": "dist/css/icons/pure/sysst/e403.png",
+      "bytes": 609674,
+      "sha256": "cc6ee1b155e48cee7e2b04a8b3e8e1785196d9d15004933658b8f2946b113ea5"
+    },
+    {
       "path": "dist/css/icons/pure/sysst/e404.gif",
       "bytes": 463107,
       "sha256": "0581b9c38becd5b08e7c5ab09d12b94e189be4e1beb8427614840122accb2da4"
     },
     {
+      "path": "dist/css/icons/pure/sysst/e404.png",
+      "bytes": 682853,
+      "sha256": "6a8d98a0936ec952a0b045869130f0c062acbc0b414003db1faeb750fd1ce3af"
+    },
+    {
       "path": "dist/css/icons/pure/sysst/e500.gif",
       "bytes": 245464,
       "sha256": "b02b2bc18e8444450cac130deb4dd7a9d0a15d7dc5d17ec4c3e5be174071fe26"
+    },
+    {
+      "path": "dist/css/icons/pure/sysst/e500.png",
+      "bytes": 436564,
+      "sha256": "cdb8f617c70befaefe7dffef8c8c494882e2e5111c1b348f03f18ee4ba9b98c3"
     },
     {
       "path": "dist/css/icons/pure/sysst/nodata.svg",
@@ -3654,6 +3669,11 @@
       "path": "dist/css/icons/pure/sysst/nodata_msg.gif",
       "bytes": 237761,
       "sha256": "016f75c5d55fc40593ae2a444cf480a972ad1a7d4901875ca0fde735d4c88243"
+    },
+    {
+      "path": "dist/css/icons/pure/sysst/nodata_msg.png",
+      "bytes": 251258,
+      "sha256": "abc12921ca7875706667e8a9aeab45e6fe7293552b34a3779984ff4c21269403"
     },
     {
       "path": "dist/css/icons/pure/sysst/nodata_region.svg",
@@ -3686,9 +3706,19 @@
       "sha256": "0c52caf8873171568e23452f60d3225cfcdc3413af54db77924182e940cc7d60"
     },
     {
+      "path": "dist/css/icons/pure/sysst/timeout_relogon.png",
+      "bytes": 662823,
+      "sha256": "36d8780edfbbe85adfa2cd8c4a4a3118ef286b9d9733f7c1532feff8bfea83b7"
+    },
+    {
       "path": "dist/css/icons/pure/sysst/welcome.gif",
       "bytes": 249251,
       "sha256": "76afc5a2e1707defe4dc8c2cb1c81d48fd55424b1a544a9e5bef31e6630d703a"
+    },
+    {
+      "path": "dist/css/icons/pure/sysst/welcome.png",
+      "bytes": 400674,
+      "sha256": "f941e27429648504c9b1fc9cda0c991c6e3b529f5d4ac1d0b0e46cb02cb1df4c"
     },
     {
       "path": "dist/css/icons/pure/usr/clothing_worker.svg",
@@ -4496,14 +4526,19 @@
       "sha256": "cdb8f617c70befaefe7dffef8c8c494882e2e5111c1b348f03f18ee4ba9b98c3"
     },
     {
+      "path": "dist/css/icons/vben/sysst/nodata.svg",
+      "bytes": 27787,
+      "sha256": "0c5cec8b39b15451236839683b33c98e8381833ec5e655791888b7bfb79454b6"
+    },
+    {
       "path": "dist/css/icons/vben/sysst/nodata_msg.png",
       "bytes": 251258,
       "sha256": "abc12921ca7875706667e8a9aeab45e6fe7293552b34a3779984ff4c21269403"
     },
     {
-      "path": "dist/css/icons/vben/sysst/nodata_region_dark.svg",
-      "bytes": 3029,
-      "sha256": "2942399ca6082101583b40fc4bf3d5d7099695fe1a4858763c432261ec9634d2"
+      "path": "dist/css/icons/vben/sysst/nodata_region.svg",
+      "bytes": 2890,
+      "sha256": "5f8660d4c0aee440b0b0c89233fcd0eecad33aedcbf931612b08b06b5ed10e90"
     },
     {
       "path": "dist/css/icons/vben/sysst/nodata_region_grid.svg",
@@ -5026,14 +5061,29 @@
       "sha256": "c259446954dd1442dd1bc49209b226ffacea05cec28cf3879ca4bdc7ab98c7c6"
     },
     {
+      "path": "dist/css/icons_en/pure/sysst/e403.png",
+      "bytes": 553901,
+      "sha256": "4f3b2a578498b97d33c033ad87986840b0354ca7ff409b0668f34de70b6c2449"
+    },
+    {
       "path": "dist/css/icons_en/pure/sysst/e404.gif",
       "bytes": 465050,
       "sha256": "ee3cc6a46d83a6fd4eea007394d66c4fbaf8b9dfbffc8f0abd5cb04c84be4c92"
     },
     {
+      "path": "dist/css/icons_en/pure/sysst/e404.png",
+      "bytes": 694607,
+      "sha256": "d634751e404efd171aef316655b920ea3d2bec0c33cad625c598d79513c55bcd"
+    },
+    {
       "path": "dist/css/icons_en/pure/sysst/e500.gif",
       "bytes": 263038,
       "sha256": "a0e12f717b9ba47bcdbadcf03b7b0601da0bdb18f2408ce1a959c68ecc68e5d1"
+    },
+    {
+      "path": "dist/css/icons_en/pure/sysst/e500.png",
+      "bytes": 433693,
+      "sha256": "ff2d286cfb1bd820d637bef563b4f7e74ba23e76a5ff4f40db526b825fbd82b4"
     },
     {
       "path": "dist/css/icons_en/pure/sysst/nodata.gif",
@@ -5049,6 +5099,11 @@
       "path": "dist/css/icons_en/pure/sysst/nodata_msg.gif",
       "bytes": 230127,
       "sha256": "5dd2e0f6c7d97b4a50bdb23eff44255b77fb10df26a7bcdf2f4c03f428474f42"
+    },
+    {
+      "path": "dist/css/icons_en/pure/sysst/nodata_msg.png",
+      "bytes": 444211,
+      "sha256": "f7636c2cbacda490b9813fea319ddf4b57417daf4d523cb740f92c8ed7857426"
     },
     {
       "path": "dist/css/icons_en/pure/sysst/nodata_region.svg",
@@ -5076,9 +5131,19 @@
       "sha256": "1b3c90132ecbbe188331338efb65355a873401ef79e9e1dddc9b79e6788113e0"
     },
     {
+      "path": "dist/css/icons_en/pure/sysst/timeout_relogon.png",
+      "bytes": 683944,
+      "sha256": "35c2f71d1876ec6d3919e901436840e76997b0560978783b9377173994730be8"
+    },
+    {
       "path": "dist/css/icons_en/pure/sysst/welcome.gif",
       "bytes": 239431,
       "sha256": "044bdf3f8542cc79e3f9832ce77455693a25c71d410e0b57a621a2f7d981a5a6"
+    },
+    {
+      "path": "dist/css/icons_en/pure/sysst/welcome.png",
+      "bytes": 402956,
+      "sha256": "14b2235b0308c6ba390262c4cd760c5e5f243b75b61902924632cf8c792b3c5a"
     },
     {
       "path": "dist/css/icons_en/vben/sysst/e403.png",
@@ -5096,9 +5161,24 @@
       "sha256": "ff2d286cfb1bd820d637bef563b4f7e74ba23e76a5ff4f40db526b825fbd82b4"
     },
     {
+      "path": "dist/css/icons_en/vben/sysst/nodata.svg",
+      "bytes": 27787,
+      "sha256": "0c5cec8b39b15451236839683b33c98e8381833ec5e655791888b7bfb79454b6"
+    },
+    {
       "path": "dist/css/icons_en/vben/sysst/nodata_msg.png",
       "bytes": 444211,
       "sha256": "f7636c2cbacda490b9813fea319ddf4b57417daf4d523cb740f92c8ed7857426"
+    },
+    {
+      "path": "dist/css/icons_en/vben/sysst/nodata_region.svg",
+      "bytes": 2898,
+      "sha256": "0d8d90a37964ff8c703070c0de0300e2000406f6b4d887883a881c8842117d3b"
+    },
+    {
+      "path": "dist/css/icons_en/vben/sysst/nodata_region_grid.svg",
+      "bytes": 2572,
+      "sha256": "c70fd1b2ccae17b1520cebcf55596fa2db55b3b6159fa369cdd9315c72a44deb"
     },
     {
       "path": "dist/css/icons_en/vben/sysst/timeout_relogon.png",
@@ -5111,149 +5191,24 @@
       "sha256": "14b2235b0308c6ba390262c4cd760c5e5f243b75b61902924632cf8c792b3c5a"
     },
     {
-      "path": "dist/css/icons_fr/blue/about/dhcc_digitalmed.png",
-      "bytes": 1303,
-      "sha256": "0a6ff07121e9aad39bca70c5bd174ab98319287c0cd06e9d2204746b721d5065"
+      "path": "dist/css/icons_fr/pure/sysst/e403.png",
+      "bytes": 553445,
+      "sha256": "e677d283bc466ab2bea2ea7a5c6eb97db8379b993ec54112db1c6970c23ff259"
     },
     {
-      "path": "dist/css/icons_fr/blue/about/imedical_logo.png",
-      "bytes": 1569,
-      "sha256": "d46164c5708f0dc6fba1710de3aa5eaed379827171f5aaea491594cd0e963063"
+      "path": "dist/css/icons_fr/pure/sysst/e404.png",
+      "bytes": 898758,
+      "sha256": "588fc887a1e7d3f165a88f3f50e8fd5872814137a88f5dc3d9fee674569dccb4"
     },
     {
-      "path": "dist/css/icons_fr/blue/sysst/e403.gif",
-      "bytes": 77085,
-      "sha256": "a0246a12269114f665b8dca563933420d856929395757bb277529cc274682ae9"
+      "path": "dist/css/icons_fr/pure/sysst/e500.png",
+      "bytes": 435673,
+      "sha256": "64aed6a5ecee0dff855daefbbf99c1f7abe8221ad6a9217c10eb1ab149de985c"
     },
     {
-      "path": "dist/css/icons_fr/blue/sysst/e404.gif",
-      "bytes": 128412,
-      "sha256": "f2e8f1998f101206e1bb4736b384d6f5ead59d887710882898f3de52c03b6791"
-    },
-    {
-      "path": "dist/css/icons_fr/blue/sysst/e500.gif",
-      "bytes": 128937,
-      "sha256": "a8c4e39414b0348406669a7636349d90eddbae0a2c0bba791029979d76fb212d"
-    },
-    {
-      "path": "dist/css/icons_fr/blue/sysst/nodata.svg",
-      "bytes": 12375,
-      "sha256": "d7ecbac5102d2351997a728547b57df0475ac216fd04b4914e99b914e871600b"
-    },
-    {
-      "path": "dist/css/icons_fr/blue/sysst/nodata_msg.svg",
-      "bytes": 12780,
-      "sha256": "2effb45252f7e86f78dcd033f20801ace6f07cde50338857f4b103c4298825a4"
-    },
-    {
-      "path": "dist/css/icons_fr/blue/sysst/nodata_region.svg",
-      "bytes": 4702,
-      "sha256": "b675fbd733ee90f3c847b4e9c080ea37380cb6a8a31145d4ae2cbfbfb73bdea3"
-    },
-    {
-      "path": "dist/css/icons_fr/blue/sysst/timeout_relogon.gif",
-      "bytes": 56310,
-      "sha256": "7d69bf4d83da3c08773f94832e4d2db414683f23e48b9bc9a3f282d7cf8256ac"
-    },
-    {
-      "path": "dist/css/icons_fr/blue/sysst/welcome.svg",
-      "bytes": 12597,
-      "sha256": "0eb92f7f3d99b91d2150deb8f6b01cdba6819aa93c225abb0ad2bea3fc78b01a"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/about/dhcc_digitalmed.png",
-      "bytes": 2247,
-      "sha256": "e44ad9e12f52eb283ce1268039406f38f7e69b3f35199ef7919cf4a1074fd57e"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/e403.gif",
-      "bytes": 213711,
-      "sha256": "46ddf45e0cb350b868bfe2f1a3118a85fc8859737980516cc4caf93f2c796385"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/e404.gif",
-      "bytes": 512099,
-      "sha256": "018d48b08930a5f4bbb78dc89c7d1e8f8d2a1821080bfb82ed0a3891649b9066"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/e500.gif",
-      "bytes": 182458,
-      "sha256": "c3a2346ee349010cd48aa4ec6ae67681f8d055093b987b99e9bec6af1e96b295"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/nodata.svg",
-      "bytes": 46265,
-      "sha256": "1c32b0418e377707bfc0bdb04d5229696db36431afacbe65a81ded6bccb1d878"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/nodata_msg.gif",
-      "bytes": 215627,
-      "sha256": "a301ae68c709e700c810f3bc6b9c21478f76787283c3a9de51b0e0fd5e5c1713"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/nodata_region.svg",
-      "bytes": 2003,
-      "sha256": "813a4378bf65311ce0d4e949e678650e9488afc9030154063267b5761d22b2ea"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/timeout_relogon.gif",
-      "bytes": 369721,
-      "sha256": "711417fc0894492a97ac546e5cf865c069eb783b11bf4dcb27848e6cbcb2905f"
-    },
-    {
-      "path": "dist/css/icons_fr/lite/sysst/welcome.gif",
-      "bytes": 192755,
-      "sha256": "e3011707835edd529fa94336892fb85471976523f2ac60cf4790d1be0a13d9be"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/about/dhcc_digitalmed.png",
-      "bytes": 2247,
-      "sha256": "e44ad9e12f52eb283ce1268039406f38f7e69b3f35199ef7919cf4a1074fd57e"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/about/dhcc_digitalmed.svg",
-      "bytes": 6405,
-      "sha256": "e833196f41ebed32f913a8de7d418f65c338903320021280ec91ac225c13369f"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/e403.gif",
-      "bytes": 290474,
-      "sha256": "c259446954dd1442dd1bc49209b226ffacea05cec28cf3879ca4bdc7ab98c7c6"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/e404.gif",
-      "bytes": 465050,
-      "sha256": "ee3cc6a46d83a6fd4eea007394d66c4fbaf8b9dfbffc8f0abd5cb04c84be4c92"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/e500.gif",
-      "bytes": 263038,
-      "sha256": "a0e12f717b9ba47bcdbadcf03b7b0601da0bdb18f2408ce1a959c68ecc68e5d1"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/nodata.gif",
-      "bytes": 230127,
-      "sha256": "5dd2e0f6c7d97b4a50bdb23eff44255b77fb10df26a7bcdf2f4c03f428474f42"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/nodata.svg",
-      "bytes": 27787,
-      "sha256": "0c5cec8b39b15451236839683b33c98e8381833ec5e655791888b7bfb79454b6"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/nodata_msg.gif",
-      "bytes": 230127,
-      "sha256": "5dd2e0f6c7d97b4a50bdb23eff44255b77fb10df26a7bcdf2f4c03f428474f42"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/nodata_region.svg",
-      "bytes": 3715,
-      "sha256": "92497f514b2a78355eb303b10957e9b043835e7c4b721500ee3d9701758e1699"
-    },
-    {
-      "path": "dist/css/icons_fr/pure/sysst/nodata_region75.svg",
-      "bytes": 3312,
-      "sha256": "6a5d6829068cabcd06393d463aedfea56ddd5a5b32ca14439eab1ae4f5f42254"
+      "path": "dist/css/icons_fr/pure/sysst/nodata_msg.png",
+      "bytes": 242375,
+      "sha256": "1940b9917152d86dc18e84346f578a2976a92e8ea6bb88f7bf17e4899708fe53"
     },
     {
       "path": "dist/css/icons_fr/pure/sysst/nodata_region_grid.svg",
@@ -5261,164 +5216,74 @@
       "sha256": "decfb86ece11f6d815372300d7bcba8dbc66d8f31863bc56d287d898f4b9e901"
     },
     {
-      "path": "dist/css/icons_fr/pure/sysst/nodata_region_grid_big.svg",
-      "bytes": 2835,
-      "sha256": "9607413ff3bbd79c0e27a0dc2febb0e257b378dfb147461ccd35ba88bfd19dfe"
+      "path": "dist/css/icons_fr/pure/sysst/timeout_relogon.png",
+      "bytes": 685956,
+      "sha256": "53087acf1f56d65c6f3a3453c1509fe7948aa9809452026b110f9ae2dfd9bb59"
     },
     {
-      "path": "dist/css/icons_fr/pure/sysst/timeout_relogon.gif",
-      "bytes": 403749,
-      "sha256": "1b3c90132ecbbe188331338efb65355a873401ef79e9e1dddc9b79e6788113e0"
+      "path": "dist/css/icons_fr/pure/sysst/welcome.png",
+      "bytes": 406745,
+      "sha256": "b43b14bda3ce8d7664b078bc1df6f67e715902e188d125980676562e5e98d34d"
     },
     {
-      "path": "dist/css/icons_fr/pure/sysst/welcome.gif",
-      "bytes": 239431,
-      "sha256": "044bdf3f8542cc79e3f9832ce77455693a25c71d410e0b57a621a2f7d981a5a6"
+      "path": "dist/css/icons_fr/vben/sysst/e403.png",
+      "bytes": 553445,
+      "sha256": "e677d283bc466ab2bea2ea7a5c6eb97db8379b993ec54112db1c6970c23ff259"
     },
     {
-      "path": "dist/css/icons_pt/blue/about/dhcc_digitalmed.png",
-      "bytes": 1303,
-      "sha256": "0a6ff07121e9aad39bca70c5bd174ab98319287c0cd06e9d2204746b721d5065"
+      "path": "dist/css/icons_fr/vben/sysst/e404.png",
+      "bytes": 898758,
+      "sha256": "588fc887a1e7d3f165a88f3f50e8fd5872814137a88f5dc3d9fee674569dccb4"
     },
     {
-      "path": "dist/css/icons_pt/blue/about/imedical_logo.png",
-      "bytes": 1569,
-      "sha256": "d46164c5708f0dc6fba1710de3aa5eaed379827171f5aaea491594cd0e963063"
+      "path": "dist/css/icons_fr/vben/sysst/e500.png",
+      "bytes": 435673,
+      "sha256": "64aed6a5ecee0dff855daefbbf99c1f7abe8221ad6a9217c10eb1ab149de985c"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/e403.gif",
-      "bytes": 77085,
-      "sha256": "a0246a12269114f665b8dca563933420d856929395757bb277529cc274682ae9"
+      "path": "dist/css/icons_fr/vben/sysst/nodata_msg.png",
+      "bytes": 242375,
+      "sha256": "1940b9917152d86dc18e84346f578a2976a92e8ea6bb88f7bf17e4899708fe53"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/e404.gif",
-      "bytes": 128412,
-      "sha256": "f2e8f1998f101206e1bb4736b384d6f5ead59d887710882898f3de52c03b6791"
+      "path": "dist/css/icons_fr/vben/sysst/nodata_region.svg",
+      "bytes": 2907,
+      "sha256": "ddb9cd4e496d176e5d5cc9183716edeb3013d64fac62383a997c80cb9e7375c3"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/e500.gif",
-      "bytes": 128937,
-      "sha256": "a8c4e39414b0348406669a7636349d90eddbae0a2c0bba791029979d76fb212d"
+      "path": "dist/css/icons_fr/vben/sysst/nodata_region_grid.svg",
+      "bytes": 2549,
+      "sha256": "56f47285854c950f90b9ab80906532ba075bd2cb3efbb12ce83f6870d0ff7a2f"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/nodata.svg",
-      "bytes": 12375,
-      "sha256": "d7ecbac5102d2351997a728547b57df0475ac216fd04b4914e99b914e871600b"
+      "path": "dist/css/icons_fr/vben/sysst/timeout_relogon.png",
+      "bytes": 685956,
+      "sha256": "53087acf1f56d65c6f3a3453c1509fe7948aa9809452026b110f9ae2dfd9bb59"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/nodata_msg.svg",
-      "bytes": 12780,
-      "sha256": "2effb45252f7e86f78dcd033f20801ace6f07cde50338857f4b103c4298825a4"
+      "path": "dist/css/icons_fr/vben/sysst/welcome.png",
+      "bytes": 406745,
+      "sha256": "b43b14bda3ce8d7664b078bc1df6f67e715902e188d125980676562e5e98d34d"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/nodata_region.svg",
-      "bytes": 4702,
-      "sha256": "b675fbd733ee90f3c847b4e9c080ea37380cb6a8a31145d4ae2cbfbfb73bdea3"
+      "path": "dist/css/icons_pt/pure/sysst/e403.png",
+      "bytes": 555827,
+      "sha256": "8b0452dc53586449257c314f4e0d3b08d61bb078033412a87c0a578bfb53a3c2"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/timeout_relogon.gif",
-      "bytes": 56310,
-      "sha256": "7d69bf4d83da3c08773f94832e4d2db414683f23e48b9bc9a3f282d7cf8256ac"
+      "path": "dist/css/icons_pt/pure/sysst/e404.png",
+      "bytes": 911374,
+      "sha256": "82b3fd1cbe482473703a5efcf8857b89bf8df5e35067caaabea29847a89887db"
     },
     {
-      "path": "dist/css/icons_pt/blue/sysst/welcome.svg",
-      "bytes": 12597,
-      "sha256": "0eb92f7f3d99b91d2150deb8f6b01cdba6819aa93c225abb0ad2bea3fc78b01a"
+      "path": "dist/css/icons_pt/pure/sysst/e500.png",
+      "bytes": 436001,
+      "sha256": "2681872c4a2fc131e52b64912822a4136a22362fe4b3c8f42c21c79b3dbad723"
     },
     {
-      "path": "dist/css/icons_pt/lite/about/dhcc_digitalmed.png",
-      "bytes": 2247,
-      "sha256": "e44ad9e12f52eb283ce1268039406f38f7e69b3f35199ef7919cf4a1074fd57e"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/e403.gif",
-      "bytes": 213711,
-      "sha256": "46ddf45e0cb350b868bfe2f1a3118a85fc8859737980516cc4caf93f2c796385"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/e404.gif",
-      "bytes": 512099,
-      "sha256": "018d48b08930a5f4bbb78dc89c7d1e8f8d2a1821080bfb82ed0a3891649b9066"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/e500.gif",
-      "bytes": 182458,
-      "sha256": "c3a2346ee349010cd48aa4ec6ae67681f8d055093b987b99e9bec6af1e96b295"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/nodata.svg",
-      "bytes": 46265,
-      "sha256": "1c32b0418e377707bfc0bdb04d5229696db36431afacbe65a81ded6bccb1d878"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/nodata_msg.gif",
-      "bytes": 215627,
-      "sha256": "a301ae68c709e700c810f3bc6b9c21478f76787283c3a9de51b0e0fd5e5c1713"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/nodata_region.svg",
-      "bytes": 2003,
-      "sha256": "813a4378bf65311ce0d4e949e678650e9488afc9030154063267b5761d22b2ea"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/timeout_relogon.gif",
-      "bytes": 369721,
-      "sha256": "711417fc0894492a97ac546e5cf865c069eb783b11bf4dcb27848e6cbcb2905f"
-    },
-    {
-      "path": "dist/css/icons_pt/lite/sysst/welcome.gif",
-      "bytes": 192755,
-      "sha256": "e3011707835edd529fa94336892fb85471976523f2ac60cf4790d1be0a13d9be"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/about/dhcc_digitalmed.png",
-      "bytes": 2247,
-      "sha256": "e44ad9e12f52eb283ce1268039406f38f7e69b3f35199ef7919cf4a1074fd57e"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/about/dhcc_digitalmed.svg",
-      "bytes": 6405,
-      "sha256": "e833196f41ebed32f913a8de7d418f65c338903320021280ec91ac225c13369f"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/e403.gif",
-      "bytes": 290474,
-      "sha256": "c259446954dd1442dd1bc49209b226ffacea05cec28cf3879ca4bdc7ab98c7c6"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/e404.gif",
-      "bytes": 465050,
-      "sha256": "ee3cc6a46d83a6fd4eea007394d66c4fbaf8b9dfbffc8f0abd5cb04c84be4c92"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/e500.gif",
-      "bytes": 263038,
-      "sha256": "a0e12f717b9ba47bcdbadcf03b7b0601da0bdb18f2408ce1a959c68ecc68e5d1"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/nodata.gif",
-      "bytes": 230127,
-      "sha256": "5dd2e0f6c7d97b4a50bdb23eff44255b77fb10df26a7bcdf2f4c03f428474f42"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/nodata.svg",
-      "bytes": 27787,
-      "sha256": "0c5cec8b39b15451236839683b33c98e8381833ec5e655791888b7bfb79454b6"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/nodata_msg.gif",
-      "bytes": 230127,
-      "sha256": "5dd2e0f6c7d97b4a50bdb23eff44255b77fb10df26a7bcdf2f4c03f428474f42"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/nodata_region.svg",
-      "bytes": 3715,
-      "sha256": "92497f514b2a78355eb303b10957e9b043835e7c4b721500ee3d9701758e1699"
-    },
-    {
-      "path": "dist/css/icons_pt/pure/sysst/nodata_region75.svg",
-      "bytes": 3312,
-      "sha256": "6a5d6829068cabcd06393d463aedfea56ddd5a5b32ca14439eab1ae4f5f42254"
+      "path": "dist/css/icons_pt/pure/sysst/nodata_msg.png",
+      "bytes": 232791,
+      "sha256": "e0b59f11dc84fc07720e68a23d329bc1f977368fd504f4678edcbc810cda1cfa"
     },
     {
       "path": "dist/css/icons_pt/pure/sysst/nodata_region_grid.svg",
@@ -5426,19 +5291,54 @@
       "sha256": "3730b84c214758dc852d4efa64679cc07f573bc9b9eef7c021ab6c715d8abc4a"
     },
     {
-      "path": "dist/css/icons_pt/pure/sysst/nodata_region_grid_big.svg",
-      "bytes": 2835,
-      "sha256": "9607413ff3bbd79c0e27a0dc2febb0e257b378dfb147461ccd35ba88bfd19dfe"
+      "path": "dist/css/icons_pt/pure/sysst/timeout_relogon.png",
+      "bytes": 688957,
+      "sha256": "9cf123ae0651a081c4cccfbe0016748fd1a424f49d1fd282397e064de168b9b6"
     },
     {
-      "path": "dist/css/icons_pt/pure/sysst/timeout_relogon.gif",
-      "bytes": 403749,
-      "sha256": "1b3c90132ecbbe188331338efb65355a873401ef79e9e1dddc9b79e6788113e0"
+      "path": "dist/css/icons_pt/pure/sysst/welcome.png",
+      "bytes": 396826,
+      "sha256": "c4f9542bf772412469c1e5f1f0e35758e86832e79f8fc4cbf087349645d58e9a"
     },
     {
-      "path": "dist/css/icons_pt/pure/sysst/welcome.gif",
-      "bytes": 239431,
-      "sha256": "044bdf3f8542cc79e3f9832ce77455693a25c71d410e0b57a621a2f7d981a5a6"
+      "path": "dist/css/icons_pt/vben/sysst/e403.png",
+      "bytes": 555827,
+      "sha256": "8b0452dc53586449257c314f4e0d3b08d61bb078033412a87c0a578bfb53a3c2"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/e404.png",
+      "bytes": 911374,
+      "sha256": "82b3fd1cbe482473703a5efcf8857b89bf8df5e35067caaabea29847a89887db"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/e500.png",
+      "bytes": 436001,
+      "sha256": "2681872c4a2fc131e52b64912822a4136a22362fe4b3c8f42c21c79b3dbad723"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/nodata_msg.png",
+      "bytes": 232791,
+      "sha256": "e0b59f11dc84fc07720e68a23d329bc1f977368fd504f4678edcbc810cda1cfa"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/nodata_region.svg",
+      "bytes": 2905,
+      "sha256": "cfd380593a4a07c69c6fdd4d8f8a584e9e23cc29f80f9543ddb69403a51a2a37"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/nodata_region_grid.svg",
+      "bytes": 2579,
+      "sha256": "600eb6954f908519bc2621c1a28fdd3fae850b5d3706662eae9e8237860b239b"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/timeout_relogon.png",
+      "bytes": 688957,
+      "sha256": "9cf123ae0651a081c4cccfbe0016748fd1a424f49d1fd282397e064de168b9b6"
+    },
+    {
+      "path": "dist/css/icons_pt/vben/sysst/welcome.png",
+      "bytes": 396826,
+      "sha256": "c4f9542bf772412469c1e5f1f0e35758e86832e79f8fc4cbf087349645d58e9a"
     },
     {
       "path": "dist/css/images/accordion_arrows-black.png",
@@ -6238,7 +6138,7 @@
     {
       "path": "dist/css/locale/hisui.fr.css",
       "bytes": 1473,
-      "sha256": "2ee063c558206e712627f78f2b308d5f3b919f1572bf12affbdc7e1d19f28ce4"
+      "sha256": "447b476fc87198933b14c805cb94f7d1e378f677362a1db6c4bcac12bb04a72b"
     },
     {
       "path": "dist/css/locale/hisui.lightblue.en.css",
@@ -6247,13 +6147,13 @@
     },
     {
       "path": "dist/css/locale/hisui.lightblue.fr.css",
-      "bytes": 1620,
-      "sha256": "d41037826b772ea85b8745ba4c8f9dfbe1ec21a880c6ef62056826d54e4fad15"
+      "bytes": 1401,
+      "sha256": "0814e8d7551021a288536f8350d2f291cf80592c5fd165fbdbb218480c5448ad"
     },
     {
       "path": "dist/css/locale/hisui.lightblue.pt.css",
-      "bytes": 1682,
-      "sha256": "b5af57a36ca30c9537b7c78978cd07e21567634e477dabe056ad373900266eb5"
+      "bytes": 1401,
+      "sha256": "0814e8d7551021a288536f8350d2f291cf80592c5fd165fbdbb218480c5448ad"
     },
     {
       "path": "dist/css/locale/hisui.lite.en.css",
@@ -6262,48 +6162,48 @@
     },
     {
       "path": "dist/css/locale/hisui.lite.fr.css",
-      "bytes": 1620,
-      "sha256": "d41037826b772ea85b8745ba4c8f9dfbe1ec21a880c6ef62056826d54e4fad15"
+      "bytes": 1401,
+      "sha256": "0814e8d7551021a288536f8350d2f291cf80592c5fd165fbdbb218480c5448ad"
     },
     {
       "path": "dist/css/locale/hisui.lite.pt.css",
-      "bytes": 1682,
-      "sha256": "b5af57a36ca30c9537b7c78978cd07e21567634e477dabe056ad373900266eb5"
+      "bytes": 1401,
+      "sha256": "0814e8d7551021a288536f8350d2f291cf80592c5fd165fbdbb218480c5448ad"
     },
     {
       "path": "dist/css/locale/hisui.pt.css",
       "bytes": 1473,
-      "sha256": "5623e24724cf085bece2569bec196455cd77210ff0d9d2d9af7e25c93cf991d8"
+      "sha256": "447b476fc87198933b14c805cb94f7d1e378f677362a1db6c4bcac12bb04a72b"
     },
     {
       "path": "dist/css/locale/hisui.pure.en.css",
       "bytes": 1486,
-      "sha256": "1d806056d92ee8e54b92346468e13601f7c71d722544109608a77ee847352a94"
+      "sha256": "b6515f490cd27b7e2ad4f81af3203517fda0d36f37eb573270ae8af7b1d10521"
     },
     {
       "path": "dist/css/locale/hisui.pure.fr.css",
       "bytes": 1486,
-      "sha256": "40eba2f576220429d97b0fdc8648ea3111af3ddac64ebaa4eaf08e181f7f8fbb"
+      "sha256": "79ed5270108e7e3781d3d5f7ac6f4ebcc38aaae75d39ad9d77fa7e9cdbc2aff3"
     },
     {
       "path": "dist/css/locale/hisui.pure.pt.css",
       "bytes": 1486,
-      "sha256": "4a690edac222a8bfcac9ab6a9f7d59f27e7bbedac0377dc86194d1e6f2e99185"
+      "sha256": "6617c507210842688dd65e1bd785118436e999de3fee556b735b90d9e18a78c5"
     },
     {
       "path": "dist/css/locale/hisui.vben.en.css",
       "bytes": 1336,
-      "sha256": "15d70be3f2e25abee9ce6a7ed00db0fb7121be066e0b7e39d2e5612992381ae5"
+      "sha256": "5ba1023c8530ae24f0d60f8bea97ca7bcf86b4d7c6c18bf05bf43e834856075a"
     },
     {
       "path": "dist/css/locale/hisui.vben.fr.css",
       "bytes": 1336,
-      "sha256": "3b7ffb0bf0ac377f5a9ebcb49a7fd0eb7f543928de4deef66bc9956c10fa81cf"
+      "sha256": "d805b18cb6b642a64bba478d0355800b76b59b08282f9e96c66c4368c9315b2f"
     },
     {
       "path": "dist/css/locale/hisui.vben.pt.css",
       "bytes": 1336,
-      "sha256": "2dd7845f5f5159e68ab0c88b97d49e1b867050b5fa0043133a31c6abd3c166ca"
+      "sha256": "3b00f7158f690947eed1f17a7196042eb03442864d4e21ae999eea25dba21f09"
     },
     {
       "path": "dist/fonts/Mw_mifonts.eot",
@@ -6332,23 +6232,23 @@
     },
     {
       "path": "dist/js/jquery-1.11.3.min.js",
-      "bytes": 95957,
-      "sha256": "ecb916133a9376911f10bc5c659952eb0031e457f5df367cde560edbfba38fb8"
+      "bytes": 96162,
+      "sha256": "fd5729d167672a73060d846035da44049649008fd98148ccd2b2b458aa7f4a42"
     },
     {
       "path": "dist/js/jquery-1.8.0.min.js",
-      "bytes": 92555,
-      "sha256": "8c574e0a06396dfa7064b8b460e0e4a8d5d0748c4aa66eb2e4efdfcb46da4b31"
+      "bytes": 96162,
+      "sha256": "fd5729d167672a73060d846035da44049649008fd98148ccd2b2b458aa7f4a42"
     },
     {
       "path": "dist/js/jquery.hisui.js",
-      "bytes": 953761,
-      "sha256": "7f66b559410d134cb1c7e86d4308c7e146d95a6982d2a91ce340f1144c0391da"
+      "bytes": 962485,
+      "sha256": "91b8551753fe33ac725f65c5bbe463cf0d36a4a9d0f20574c9bd5e44a2cafaad"
     },
     {
       "path": "dist/js/jquery.hisui.min.js",
-      "bytes": 537143,
-      "sha256": "ef95e1f7d0974eecd0aa737a70e7ea917cfca76a38117c70a150624b2a30829f"
+      "bytes": 541780,
+      "sha256": "807a6bdf695779232311a0c610dea658863190f2a8c6a7a0623127e52d7cfda0"
     },
     {
       "path": "dist/js/locale/hisui-lang-bod.js",
@@ -6402,8 +6302,8 @@
     },
     {
       "path": "dist/readme.md",
-      "bytes": 102838,
-      "sha256": "04f8511014e3791cc50c859e425e1065275690a8f66022981550094cddc22fee"
+      "bytes": 107515,
+      "sha256": "b80d7a495c18e58fa06d0f6f8c745435ebac6b5cd2441700939c5d2b6a4c4aab"
     },
     {
       "path": "dist/webfonts/fa-brands-400.eot",
@@ -6487,13 +6387,13 @@
     },
     {
       "path": "resource-warnings.json",
-      "bytes": 12830,
-      "sha256": "392c9f019667446cdbd69e2482a30f5b489df94a9059aca11ba8b7cf69f1b196"
+      "bytes": 11402,
+      "sha256": "cb719c38b9af47797c543837dd38ae440e4fd98948e36e45fc371888e78fb6c9"
     },
     {
       "path": "source-index.json",
       "bytes": 4936,
-      "sha256": "56ac97c723fcbdd0a439993e42aa26581b2203fe462390254b1edc8aee1cb486"
+      "sha256": "2bb12f93e511cbd6e9a8fbdabed67410198e949c13c216741953c8f966326338"
     }
   ]
 }

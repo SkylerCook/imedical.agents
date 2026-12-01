@@ -35,6 +35,64 @@ $("#btn").linkbutton("disable");
 
 # 更新日志 #
 
+## 2026-12-01
+- :sparkles: `datagrid`配置`nowrap:false`（行高自动适应）时组件自动为表格body添加 `datagrid-body-padding7`样式 [7393232]
+- - `autoRowPadding:false` 可关闭此默认,仅 pure/iHOS 主题提供
+- `datagrid`列头上增加图标时位置显示处理 [7665914]
+- - 住院医生-检验检查申请-选择“冰冻检查申请单”后，右侧标本信息处的+显示不全
+
+## 2026-11-30
+- :bug: 修复 `lookup` 组件同时配置工具栏（toolbar/btoolbar）与 `selectRowRender` 时列表出现纵向滚动条的问题 [7682279]
+- - 原因：`selectRowRender` 启用后面板高度由 `getFixContHeight` 手工预算（header、横向滚动条、翻页条），未预留工具栏高度，而 datagrid resize 时 body 高度会减去工具栏高度，导致 body 可用高度比行总高度少约一个工具栏高度。现已在高度预算中补上可见 `.datagrid-toolbar`/`.datagrid-btoolbar` 的高度
+- :sparkles: 纯净（pure）风格系统状态插画补齐中/英/法/葡四语 png 版（e403/e404/e500/nodata_msg/timeout_relogon/welcome 各 4 张，共 24 张），6 类插画引用由 gif 切换为 png；法文/葡语由回落英文改为自有插画，nodata/nodata_region/nodata_region_grid 沿用原图（fr/pt 的 nodata_region_grid.svg 保持自有）[7107174]
+
+## 2026-11-28
+- :lipstick: 纯净风格南北面板标题折叠状态下直角改为圆角 [7613859]
+
+## 2026-11-26
+- :bug: 修复 webui-popover 弹层每次显示时 `detach()+appendTo(body)` 造成的整文档样式重算（大页面单次 6~10ms，页面含"兄弟+后代"选择器时失效范围扩大到整个 body 子树，表现为大页面上鼠标悬停弹出弹层时卡顿/飘忽）。改为：弹层元素已是容器直接子节点时跳过搬移，仅在首次显示（元素未插入 DOM）或被挪出容器时才 `appendTo`。弹层定位为 absolute + 显式 zIndex（每次 show 刷新），与 DOM 顺序无关，显隐、互斥（hideOthers）、cache:false 动态内容等行为不变。[icon 文档页悬停卡顿优化]
+
+## 2026-11-25
+- :sparkles: 插画页增加中文/英文/法文/葡萄牙语四语切换按钮(无数据图片支持多语言) [7059157]
+- :lipstick: 语言插画回落规则整改：法文/葡语暂无自有插画的条目统一回落引用英文图（`icons_en`），保留 pure/vben 各自的 `nodata_region_grid.svg`、`nodata_region.svg` 本地化图；删除 64 个与英文相同的冗余副本文件（`icons_{fr,pt}/{blue,lite,pure}`），locale CSS 引用校验 141 处 0 缺失
+- :sparkles: iHOS（vben）风格系统状态插画补充法文/葡语版（新增 e403/e404/e500/nodata_msg/timeout_relogon/welcome 各 6 张 png，更新 nodata_region/nodata_region_grid 各 2 张 svg；nodata.svg 暂无本地化版继续回落英文）[7107165]
+- :lipstick: iHOS 风格夜间皮肤（`body[data-theme="bgdark"]`）插画透明度分组调整：403/404/500/无数据提示/欢迎/超时为 80%，暂无数据（中图/小图）为 70% [7107165]
+
+## 2026-11-24
+- :sparkles: `timespinner`支持左右方向键按时/分/秒段整体选中移动（以冒号为间隔），不再逐字符移动 [7573451]
+
+## 2026-11-22
+- :sparkles: `hstep`、`vstep`增加`direction`方向配置，支持从右往左、从下往上展示 [7414849]
+- :sparkles: `hstep`、`vstep`增加`onBeforeSelect`事件，返回`false`阻止切换 [7414849]
+
+## 2026-11-21
+- :bug: 修复`slider`禁用状态下点击滑槽仍可改变值的问题
+- :lipstick: `iHOS`风格下`popover`设置`style:'inverse'`时背景色未设置透明度问题修复 [7126112]
+
+## 2026-11-19
+- :sparkles: 处理iHOS风格下`slider`样式问题 [7106895]
+- :sparkles: `$.messager.confirm`方法支持对象传值,且自动适应高度 [7614690]
+
+## 2026-11-18
+- 解决【拖大弹出窗口时拖出屏幕】问题，`top`为负值 [7624039]
+- :lipstick: `pure`与`iHOS`风格处理`required-label`样式 [7621535]
+- `slider`小球位置调整 [7106895]
+
+## 2026-11-04
+- 已修jquery：CVE-2019-11358（`$.extend` 加 `__proto__` 守卫）、CVE-2020-11023（wrapMap 去掉 option 的 `<select multiple>` 包裹）、CVE-2015-9251（跨域请求关 `contents.script` 嗅探）, 故意不修 CVE-2020-11022. [7585691] [7582622] [7571498]
+
+## 2026-11-02
+- :sparkles: 处理messager组件中闭合标签
+- - `<span/>`修改成`<span></span>`
+
+## 2026-10-30
+- :sparkles: `tabs`组件增加`notTrans`配置项，支持关闭标题自动翻译
+
+## 2026-10-23
+- :lipstick: 修改纯净版本验证不合格框边框色 [7049179]
+- 解决combox 多选时 blurValidValue 为true, 但是text 没有清除
+- :sparkles: `keywords` 可点击标签追加无障碍属性
+
 ## 2026-10-12
 - :sparkles: 各组件增加无障碍标签
 - :sparkles: 增加汉字图标：传染病、高危-高风险、高危-较高风险、高危-一般风险、高危-低风险 [7450033]

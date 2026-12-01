@@ -14,6 +14,7 @@ const REPOSITORY = UPSTREAM + '.git';
 const HISTORICAL_REPOSITORY = 'https://github.com/wanghc/hisui.git';
 const REPO = path.resolve(__dirname, '../..');
 const SCHEMA = 'imedical-hisui-vendor/v1';
+const BOOTSTRAP_INPUT = 'lib/bootstrap-switch-1.8.0/static/js/bootstrap-switch.js';
 const REQUIRED = ['js/jquery.hisui.js', 'js/jquery.hisui.min.js', 'js/jquery-1.11.3.min.js',
   'js/locale/hisui-lang-zh_CN.js', 'css/hisui.css', 'css/hisui.min.css',
   'css/hisui.lite.css', 'css/hisui.lightblue.css', 'css/hisui.pure.css', 'css/hisui.vben.css'];
@@ -120,6 +121,14 @@ function copyDistribution(sourceRoot, output, distributionRoot) {
   }
   return { origin: manifest.origin, files: copied };
 }
+function buildInputPath(sourceRoot, file) {
+  const upstream = path.join(sourceRoot, file);
+  if (fs.existsSync(upstream)) return upstream;
+  // Older fixed snapshots did not track these lib inputs.
+  if (file === 'lib/json2.js') return path.join(sourceRoot, 'json2.js');
+  if (file === BOOTSTRAP_INPUT) return path.join(__dirname, 'bootstrap-switch.js');
+  return upstream;
+}
 async function build(sourceRoot, output, toolsDir, distributionRoot = path.join(REPO, 'vendor/hisui')) {
   const requireTools = createRequire(path.join(path.resolve(toolsDir), 'package.json'));
   const less = requireTools('less'), uglify = requireTools('uglify-js'), CleanCSS = requireTools('clean-css');
@@ -138,13 +147,7 @@ async function build(sourceRoot, output, toolsDir, distributionRoot = path.join(
   fs.copyFileSync(path.join(__dirname, 'bootstrap-switch.LICENSE'), path.join(output, 'licenses/bootstrap-switch.txt'));
   const gulp = fs.readFileSync(path.join(sourceRoot, 'gulpfile.js'), 'utf8');
   const inputs = ['lib/json2.js', ...parseArray(gulp, 'orgCmpArr').map(n => 'src/' + n + '.js'), ...parseArray(gulp, 'slfCmpArr')];
-  const js = inputs.map(file => {
-    if (file === 'lib/json2.js') file = 'json2.js'; // Same upstream file, tracked at the repository root.
-    if (file === 'lib/bootstrap-switch-1.8.0/static/js/bootstrap-switch.js') {
-      return fs.readFileSync(path.join(__dirname, 'bootstrap-switch.js'), 'utf8');
-    }
-    return fs.readFileSync(path.join(sourceRoot, file), 'utf8');
-  }).join('\n');
+  const js = inputs.map(file => fs.readFileSync(buildInputPath(sourceRoot, file), 'utf8')).join('\n');
   for (const min of [false, true]) {
     const result = uglify.minify(js, { compress: false, ie8: true,
       output: { beautify: !min, comments: /@license|copyright|licensed|license|public domain/i } });
@@ -186,8 +189,11 @@ async function build(sourceRoot, output, toolsDir, distributionRoot = path.join(
   }
   writeJson(path.join(output, 'source-index.json'), inspect(output));
   writeJson(path.join(output, 'resource-warnings.json'), resources(output));
-  return { tools: toolVersions, gulpSha256: hash(path.join(sourceRoot, 'gulpfile.js')), missingStyleInputs, distributionAssets,
-    bootstrapSwitch: { repository: 'https://github.com/Bttstrp/bootstrap-switch', commit: 'b85606b3e4389276ab7818184a22ff3dd87a3892', version: '1.8.0', sha256: hash(path.join(__dirname, 'bootstrap-switch.js')) } };
+  const bootstrap = buildInputPath(sourceRoot, BOOTSTRAP_INPUT);
+  const bootstrapSwitch = fs.existsSync(path.join(sourceRoot, BOOTSTRAP_INPUT))
+    ? { repository: REPOSITORY, path: BOOTSTRAP_INPUT, version: '1.8.0', sha256: hash(bootstrap) }
+    : { repository: 'https://github.com/Bttstrp/bootstrap-switch', commit: 'b85606b3e4389276ab7818184a22ff3dd87a3892', version: '1.8.0', sha256: hash(bootstrap) };
+  return { tools: toolVersions, gulpSha256: hash(path.join(sourceRoot, 'gulpfile.js')), missingStyleInputs, distributionAssets, bootstrapSwitch };
 }
 function taskDirectory(tempRoot) {
   const preferred = tempRoot || (process.platform === 'win32' ? 'D:/tmp/Codex' : path.join(os.tmpdir(), 'Codex'));
@@ -293,7 +299,7 @@ function argumentsOf(argv) {
   if (options.commit && !/^[a-f0-9]{40}$/.test(options.commit)) throw new Error('--commit requires a full SHA');
   return { command, options };
 }
-module.exports = { inspect, inventory, resources, verify, parseArray, build, copyDistribution, publish, update, check, argumentsOf, removeOwned };
+module.exports = { inspect, inventory, resources, verify, parseArray, buildInputPath, build, copyDistribution, publish, update, check, argumentsOf, removeOwned };
 if (require.main === module) {
   (async () => {
     const { command, options } = argumentsOf(process.argv.slice(2));

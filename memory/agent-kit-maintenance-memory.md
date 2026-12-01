@@ -4,6 +4,8 @@
 
 ## 当前重点
 
+- HISUI 已固定 Gitee `8fe1070`（2026-12-01），1242 个资产与源码索引校验通过；coding 0.35.3 同步 API/主题参考，公司知识索引已增量导出。构建优先上游 lib 输入并保留旧提交 fallback。20 项专项、双主题浏览器与检索结果见维护日志；12 个资源缺项、真实 HIS 和非本机矩阵沿原验证边界。
+
 - 受管 Agent thin-index 随普通 Write 刷新，兼容此前引用 `bindings.yaml` 或 `plugin_profile.md` 的生成入口。Check 识别过期，定制与链接按冲突保留。见[更新手册](../docs/update-agents.md#agent-thin-index)。
 
 - demand-delivery-plugin 0.11.0 在推送前检查新标版提交的完整消息，Git 2.54+ 可按仓启用本地钩子。已有批次按原回执接续。 [标版提交格式](../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)

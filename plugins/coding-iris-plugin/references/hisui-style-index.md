@@ -8,7 +8,7 @@ related:
   - ../rules/iris_coding_frontend.md
   - hisui-widget-index.md
 createdAt: 2026-07-18
-updatedAt: 2026-10-14
+updatedAt: 2026-12-01
 ---
 
 # HISUI CSS 样式与资源索引
@@ -17,7 +17,15 @@ updatedAt: 2026-10-14
 
 控件选型、API 参数、事件和 JavaScript 框架行为仍查同级 `hisui-widget-index.md`。
 
-本轮核对来源为 vendor/hisui/upstream.json 中的 `4c09319c2daa09a25813c6e6af349e2791d79944`（2026-10-12）。版本或行号只相对于该快照；开发以目标页面实际加载的主题和 locale 为准。上游 CSS 有已记录的缺失图片引用，见 vendor/hisui/resource-warnings.json；不能用快照完整性通过代替每个样式资源可用或真实 HIS 验收。
+本轮核对来源为 vendor/hisui/upstream.json 中的 `8fe1070c0aa169595ce9de906686274f4a0505b5`（2026-12-01）。版本或行号只相对于该快照；开发以目标页面实际加载的主题和 locale 为准。上游 CSS 有已记录的缺失图片引用，见 vendor/hisui/resource-warnings.json；不能用快照完整性通过代替每个样式资源可用或真实 HIS 验收。
+
+## 2026-12-01 样式与资源变化
+
+本次重建五套主题 CSS。滑块状态、pure/vben 的必填标记、pure 面板折叠圆角和 vben 表头图标布局发生调整；DataGrid 自动行内距仅 pure/vben 提供对应样式。
+
+系统状态插画的中/英/法/葡资源及 locale CSS 成套更新：pure 的六类插画改用 PNG，法语/葡语部分重复图片删除并按 CSS 回落英文，pure/vben 已有独立语言插画继续按实际 locale 引用。JS locale 字典未变。业务页面使用 `pic-sysst-*` 语义 class，不继续硬编码已删除的 GIF/SVG 路径。
+
+当前资源报告仍有 12 个缺失目标；本次补齐了历史法语/葡语 lite 区域插画回落，不自动生成剩余缺失图片。
 
 ## 样式复用优先级
 
@@ -65,7 +73,7 @@ updatedAt: 2026-10-14
 |---|---:|---:|---:|---:|---|
 | `.pic-sysst-nodata-region` | 5010 | 9110 | 9110 | 6704 | 区域型无数据插图 |
 | `.pic-sysst-nodata-msg` | 5016 | 9116 | 9116 | 6710 | 带提示信息的无数据插图 |
-| `.table-splitline` | 未发现 | 11117 | 11131 | 10211 | DataGrid 表格竖向分割线；使用前确认当前主题是否定义 |
+| `.table-splitline` | 未发现 | 11117 | 11131 | 10225 | DataGrid 表格竖向分割线；使用前确认当前主题是否定义 |
 
 当前 locale 目录已提供 default / lite / lightblue / pure / vben 的 en / pt / fr CSS；JS locale 包含 zh_CN、zh_TC、en、pt、fr、bod。多语言视觉资源需继续确认目标页面是否实际加载对应文件，缺项按 resource-warnings.json 定向验证。
 
@@ -580,7 +588,7 @@ HISUI 内置图标通过 `iconCls` 属性引用。选型时先查本节能用的
 - panel 的显式尺寸、百分比或 `fit` 取舍按实际父容器与生命周期决定；修改前核对初始化 options、生成的外层 panel 和 panel-body，不能由一个固定宽度案例推广出通用像素值或安全余量。
 - `fit:true` 是尺寸适配选项，不是滚动条修复开关。按[控件参考](hisui-widget-index.md#一布局与容器)检查当前 JS 的 `_fit`（1010–1052 行）和 panel resize 路径：普通分支取父元素 jQuery `.width()` / `.height()` 的 content box，window/dialog 另有分支。自定义 resize 复用实际 owner 的原生尺寸口径；`clientWidth/clientHeight` 会受临时滚动条影响，减 padding 后不保证与该口径等价。缩小后再测 client 尺寸可能把暂时的窄值写回子 panel，滚动条消失后仍留下不对称留白；先核对完整 resize 链，不固定补偿滚动条宽度。隐藏初始化后还要验证首次打开与后续 resize。
 - 框架使用 `_boxModel`、`_outerWidth` / `_outerHeight` 计算尺寸；保留框架容器的盒模型，只对明确需要的原生元素局部调整。是否出现补偿偏差须结合实际 jQuery/HISUI 构建验证，不由源码片段断言所有控件必然偏小。
-- panel 的 `border` option 由原生 API 增删 `panel-body-noborder` / `panel-header-noborder`（4587–4592 行）；边框宽度、颜色和圆角再由主题 CSS 决定。DataGrid 的 `getPanel` 返回内部 panel body（14375–14376 行），与外层 `.datagrid` 不是同一层；先确认标注的边界归属，不能在错误包装层叠加边框。边框可见性及父背景是否填平子层圆角由实际渲染核对，computed radius 非零不代表四角可见。
+- panel 的 `border` option 由原生 API 增删 `panel-body-noborder` / `panel-header-noborder`（4587–4592 行）；边框宽度、颜色和圆角再由主题 CSS 决定。DataGrid 的 `getPanel` 返回内部 panel body（14457–14458 行），与外层 `.datagrid` 不是同一层；先确认标注的边界归属，不能在错误包装层叠加边框。边框可见性及父背景是否填平子层圆角由实际渲染核对，computed radius 非零不代表四角可见。
 - 当前默认主题 `.panel-body.panel-noscroll` 设置 `overflow:hidden`。只有确认该层无需滚动、内容完整可达且真实溢出已解决后，才使用 `bodyCls:'panel-noscroll'`；目标主题须提供此规则。内容可能增长时保留合适的滚动层，隐藏滚动条不能作为修复溢出的证据。
 
 ### 验证收口

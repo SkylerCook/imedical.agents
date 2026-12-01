@@ -1,5 +1,7 @@
 # coding-iris-plugin
 
+HISUI 2026-12-01 固定快照的新增 API、默认行内距及主题/locale 兼容边界见控件与样式参考；已有项目按正常能力包更新成套取得，不改预览配置、不自动部署 HIS 资源。
+
 显式 SQL Storage 支持部署独立分支上的单个新增索引，适用条件和历史数据验证见[部署契约](references/deployment-protection.md#显式-sql-storage-新增字段)。
 
 Windows x64 的 CLS Review 检查新增声明的有效 ProcedureBlock，受管源码 Pack 以冻结原件再次检查 OS002。两处同时检查新增 ObjectScript 方法的点号块缩进（OS003）以及变更行直接读取登录科室或用户的调用（OS004）。

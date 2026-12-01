@@ -277,7 +277,9 @@ BOS 0.10.0 新增 Agent 层 `bos-demand-entry --split` 和 `--split --excel` 用
 
 ## HISUI 资产更新
 
-HISUI 快照通过既有 `/vendor/**` 分发，coding-iris-plugin 0.17.1 同步控件/样式参考。源仓的固定提交、构建工具和完整文件摘要见 [vendor 说明](../vendor/hisui/README.md)；维护区升级脚本不部署，不在业务项目安装 npm 或现场构建 HISUI。上游升级按 [维护入口](../vendor/hisui/AGENTS.md) 执行，普通安装/更新不访问 HISUI 上游。
+2026-12-01 快照包含 jQuery 定向补丁、控件与主题/locale 插画更新；JS、jQuery、CSS 和图片需随能力包成套更新。`nowrap:false` 表格在 pure/vben 默认增加行内距，原有紧凑布局按实际需要使用 `autoRowPadding:false`；确认框旧位置参数保持。现有预览路径与业务配置不迁移，真实 HIS 资源不自动发布。
+
+HISUI 快照通过既有 `/vendor/**` 分发，coding-iris-plugin 0.35.3 同步 `8fe1070` 的控件/样式参考。源仓的固定提交、构建工具和完整文件摘要见 [vendor 说明](../vendor/hisui/README.md)；维护区升级脚本不部署，不在业务项目安装 npm 或现场构建 HISUI。上游升级按 [维护入口](../vendor/hisui/AGENTS.md) 执行，普通安装/更新不访问 HISUI 上游。
 
 已部署项目沿本 runbook 正常更新能力包，再刷新 enabled 插件入口；Overlay 只更新共享 CapabilityRoot 一次。旧受管资产随能力包 Git 快进收敛，不自动删除项目自定义资产、改写 cure_form_profile.md 的显式预览路径或替换服务器文件。版本身份取 upstream.json，行号取 source-index.json；CSS 的已知缺项见 resource-warnings.json，真实 HIS 页面使用的主库/主题/locale/helper 需按任务核对。
 
