@@ -54,6 +54,7 @@ related:
 ## 证据优先级
 
 - 当前部署兼容性：目标实例 `docs_introspect` / 元数据结果优先。
+- 目标实例方法源码不可见或方法体为空时，通过系统字典只读核对 `%Dictionary.CompiledClass.Deployed` 和 `%Dictionary.CompiledMethod` 的方法及归属。发布标记和编译方法用于确认部署状态，实际行为以已有运行证据或获授权的入口验证为准。
 - 待修改内容：本地工作区源码优先。
 - 产品规范语义：与目标版本匹配的 `docs.intersystems.com` 官方文档优先。
 - `irislatest` 不是目标实例版本的证据；页面版本不匹配时必须提示。

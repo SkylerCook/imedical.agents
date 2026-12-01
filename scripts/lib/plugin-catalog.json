@@ -364,7 +364,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.35.1",
+        "version": "0.35.2",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -550,13 +550,13 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "61d16647c64b833a5baa262a1db819fc14af8cf68e82bab3f4a3632656c81904"
+      "manifestHash": "922e819f698703c78b57ef3e1e4b9d83d1ed8902e03d083c0b890db96afaaaa2"
     },
     {
       "directory": "demand-delivery-plugin",
       "manifest": {
         "name": "demand-delivery-plugin",
-        "version": "0.11.0",
+        "version": "0.11.1",
         "displayName": "Demand Delivery Plugin",
         "description": "跨技术栈的需求提交，支持 project 显式无编号提交，以及连续人工验收、逐号交付恢复。",
         "entry": "AGENTS.md",
@@ -591,7 +591,7 @@
           }
         ]
       },
-      "manifestHash": "4f0cfc3035fa8660e08ac8e0f667d3b59c15fd5b4df28a6b6c0366712bc53307"
+      "manifestHash": "c28eb57c80396d727001a26e5a4c057cdad726a8e724bb03fafccb15c8cb9c72"
     },
     {
       "directory": "document-generation-plugin",

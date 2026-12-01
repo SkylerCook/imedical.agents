@@ -137,6 +137,84 @@ test('no-id plans retain integrity and file drift checks', () => {
   assert.equal(git(f.root, ['diff', '--cached', '--name-only']).stdout.trim(), '');
 });
 
+function caseRenameFixture() {
+  const fixture = createRepo();
+  git(fixture.root, ['config', 'core.ignorecase', 'true']);
+  const oldFile = path.join(fixture.root, 'target.txt');
+  const intermediate = path.join(fixture.root, 'case-rename.tmp');
+  const newFile = path.join(fixture.root, 'target.TXT');
+  fs.renameSync(oldFile, intermediate);
+  fs.renameSync(intermediate, newFile);
+  fs.writeFileSync(newFile, 'renamed and edited\n');
+  return fixture;
+}
+
+function planCaseRename(fixture, kind, files, allowFailure = false) {
+  return runCli([
+    'plan', '--project-root', fixture.root, '--kind', kind, '--demand', '7060418', '--type', 'refactor',
+    '--subject', '参数配置', '--title', '参数配置类名称一致化',
+    '--modification', '通过统一后缀大小写调整类文件及引用，保留业务功能以兼容既有配置',
+    '--output', path.join(fixture.parent, 'case-rename-plan.json'),
+    ...files.flatMap(file => ['--file', file]),
+  ], fixture.root, allowFailure);
+}
+
+test('Windows case-only rename verifies an exact standard demand and keeps Git hooks', { skip: process.platform !== 'win32' }, () => {
+  const fixture = caseRenameFixture();
+  const bare = path.join(fixture.parent, 'case-origin.git');
+  run('git', ['init', '--bare', bare], fixture.parent);
+  git(fixture.root, ['remote', 'add', 'origin', bare]);
+  git(fixture.root, ['push', '-u', 'origin', 'main']);
+
+  for (const file of ['target.txt', 'target.TXT']) {
+    const incomplete = planCaseRename(fixture, 'standard', [file], true);
+    assert.equal(incomplete.status, 1);
+    assert.match(incomplete.stderr, /须同时指定旧路径和新路径/);
+  }
+  const planned = JSON.parse(planCaseRename(fixture, 'standard', ['target.txt', 'target.TXT']).stdout);
+  const repo = planned.repositories[0];
+  assert.deepEqual(repo.files, ['target.TXT', 'target.txt']);
+  assert.deepEqual(repo.caseOnlyRenames, [{ from: 'target.txt', to: 'target.TXT' }]);
+  assert.equal(repo.states.find(state => state.file === 'target.txt').worktreeHash, '(missing)');
+  const reviewed = recordReview(planned);
+  assert.equal(reviewed.repositories[0].reviewedBlobs[repo.files.indexOf('target.txt')], null);
+
+  const hooks = git(fixture.root, ['config', 'core.hooksPath']).stdout.trim();
+  fs.writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\ntouch .git/case-rename-hook\n', { mode: 0o755 });
+  const applied = JSON.parse(runCli(['apply', '--plan', planned.planPath, '--confirm-commit', '--verify'], fixture.root).stdout);
+  assert.equal(applied.status, 'verified');
+  assert.ok(fs.existsSync(path.join(fixture.root, '.git/case-rename-hook')));
+  assert.equal(git(fixture.root, ['show', 'HEAD:target.TXT']).stdout, 'renamed and edited\n');
+  assert.equal(git(fixture.root, ['rev-parse', '--verify', 'HEAD:target.txt'], true).status > 0, true);
+  assert.equal(git(fixture.root, ['config', 'core.ignorecase']).stdout.trim(), 'true');
+  assert.equal(git(fixture.root, ['status', '--porcelain']).stdout, '');
+});
+
+test('Windows case-only rename can commit a rename already staged before planning', { skip: process.platform !== 'win32' }, () => {
+  const fixture = caseRenameFixture();
+  git(fixture.root, ['-c', 'core.ignorecase=false', 'add', '--all', '--', 'target.txt', 'target.TXT']);
+  const planned = JSON.parse(planCaseRename(fixture, 'project', ['target.txt', 'target.TXT']).stdout);
+  const applied = JSON.parse(runCli(['apply', '--plan', planned.planPath, '--confirm-commit', '--verify'], fixture.root).stdout);
+  assert.equal(applied.status, 'verified');
+  assert.equal(git(fixture.root, ['show', 'HEAD:target.TXT']).stdout, 'renamed and edited\n');
+  assert.notEqual(git(fixture.root, ['rev-parse', '--verify', 'HEAD:target.txt'], true).status, 0);
+  assert.equal(git(fixture.root, ['status', '--porcelain']).stdout, '');
+});
+
+test('Windows case-only rename preserves unrelated staged content by stopping before staging', { skip: process.platform !== 'win32' }, () => {
+  const fixture = caseRenameFixture();
+  fs.writeFileSync(path.join(fixture.root, 'unrelated.txt'), 'staged but unrelated\n');
+  git(fixture.root, ['add', 'unrelated.txt']);
+  const staged = git(fixture.root, ['diff', '--cached', '--binary']).stdout;
+  const originalHead = git(fixture.root, ['rev-parse', 'HEAD']).stdout;
+  const planned = JSON.parse(planCaseRename(fixture, 'project', ['target.txt', 'target.TXT']).stdout);
+  const result = runCli(['apply', '--plan', planned.planPath, '--confirm-commit', '--verify'], fixture.root, true);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /大小写改名暂存区含计划外文件: unrelated\.txt/);
+  assert.equal(git(fixture.root, ['rev-parse', 'HEAD']).stdout, originalHead);
+  assert.equal(git(fixture.root, ['diff', '--cached', '--binary']).stdout, staged);
+});
+
 test('standard and project messages use three and two lines', () => {
   const module = require('../scripts/commit-demand');
   const args = { type: 'fix', demand: '7060418', subject: '口腔技工单-模板维护', title: '模板内容的必填提示显示不全', kind: 'standard' };

@@ -150,7 +150,31 @@ function legacyStateFingerprint(states) {
   return hash(JSON.stringify(states));
 }
 
-function parseStatusSnapshot(output, root, files) {
+function caseOnlyRenames(statusByFile, requestedFiles) {
+  if (process.platform !== 'win32') return [];
+  const additions = new Map();
+  for (const [file, item] of statusByFile) {
+    if (/^\? |^1 A[^D] /.test(item.status)) {
+      const key = file.toLowerCase();
+      additions.set(key, additions.has(key) ? null : file);
+    }
+  }
+  const renames = [];
+  for (const [from, item] of statusByFile) {
+    if (!/^1 (?:D\.|\.D) /.test(item.status)) continue;
+    const key = from.toLowerCase();
+    const to = additions.get(key);
+    if (to === null) throw new Error('大小写改名匹配到多个新路径: ' + from);
+    if (!to || from === to) continue;
+    if (!requestedFiles.includes(from) || !requestedFiles.includes(to)) {
+      throw new Error(`大小写改名须同时指定旧路径和新路径: ${from} -> ${to}`);
+    }
+    renames.push({ from, to });
+  }
+  return renames;
+}
+
+function parseStatusSnapshot(output, root, files, requestedFiles) {
   const records = String(output || '').split('\0').filter(Boolean);
   const headers = new Map();
   const statusByFile = new Map();
@@ -176,30 +200,38 @@ function parseStatusSnapshot(output, root, files) {
   const upstream = headers.get('branch.upstream') || '';
   if (!head || head === '(initial)') throw new Error(`仓库缺少可提交的 HEAD: ${root}`);
   if (!branch || branch === '(detached)') throw new Error(`仓库处于 detached HEAD，禁止自动提交: ${root}`);
-  const states = files.map((file) => {
+  const renames = caseOnlyRenames(statusByFile, requestedFiles);
+  const renamedFrom = new Set(renames.map(({ from }) => from));
+  const plannedFiles = [...new Set([...files, ...renamedFrom])].sort();
+  const states = plannedFiles.map((file) => {
     const item = statusByFile.get(file);
     if (!item) throw new Error(`计划文件没有 Git 变更: ${path.join(root, file)}`);
     const absolute = path.join(root, file);
-    const worktreeHash = fs.existsSync(absolute) && fs.statSync(absolute).isFile()
+    const worktreeHash = !renamedFrom.has(file) && fs.existsSync(absolute) && fs.statSync(absolute).isFile()
       ? hash(fs.readFileSync(absolute))
       : '(missing)';
     return { file, status: item.status, indexHash: item.indexHash, worktreeHash };
   });
-  return { head, branch, upstream, states, fingerprint: hash(JSON.stringify(states)) };
+  return { head, branch, upstream, states, renames, fingerprint: hash(JSON.stringify(states)) };
 }
 
-function repositoryInfo(root, files) {
-  const status = runGit(root, ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all', '--no-renames', '--', ...files]);
-  const parsed = parseStatusSnapshot(status.stdout, root, files);
+function repositoryInfo(root, files, requestedFiles = files) {
+  // On Windows Git must report the tracked spelling and the actual on-disk spelling separately.
+  const windows = process.platform === 'win32';
+  const config = windows ? ['-c', 'core.ignorecase=false'] : [];
+  const pathspecs = windows ? files.map(file => ':(icase,literal)' + file) : files;
+  const status = runGit(root, [...config, 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all', '--no-renames', '--', ...pathspecs]);
+  const parsed = parseStatusSnapshot(status.stdout, root, files, requestedFiles);
   return {
     root,
     branch: parsed.branch,
     head: parsed.head,
     upstream: parsed.upstream,
-    files,
+    files: parsed.states.map(({ file }) => file),
     states: parsed.states,
     stateVersion: 2,
     fingerprint: parsed.fingerprint,
+    ...(parsed.renames.length ? { caseOnlyRenames: parsed.renames } : {}),
   };
 }
 
@@ -281,15 +313,20 @@ function planCommand(args) {
     const repoRoot = findGitRoot(absolute);
     assertSourceRepo(context, absolute, repoRoot);
     const key = comparable(repoRoot);
-    if (!grouped.has(key)) grouped.set(key, { root: repoRoot, files: [] });
+    if (!grouped.has(key)) grouped.set(key, { root: repoRoot, files: [], requestedFiles: [] });
+    const repo = grouped.get(key);
     const relative = relativeGitPath(repoRoot, absolute);
-    if (!grouped.get(key).files.includes(relative)) grouped.get(key).files.push(relative);
+    if (!repo.files.includes(relative)) repo.files.push(relative);
+    const requestedName = path.basename(supplied);
+    const resolvedName = path.basename(absolute);
+    const requested = process.platform === 'win32' && requestedName.toLowerCase() === resolvedName.toLowerCase()
+      ? relativeGitPath(repoRoot, path.join(path.dirname(absolute), requestedName)) : relative;
+    repo.requestedFiles.push(requested);
   }
   const repositories = [...grouped.values()].sort((left, right) => left.root.localeCompare(right.root));
-  for (const repo of repositories) repo.files.sort();
   const modifications = modificationMap(args.modifications, repositories);
   const planned = repositories.map((repo) => {
-    const info = repositoryInfo(repo.root, repo.files);
+    const info = repositoryInfo(repo.root, repo.files, repo.requestedFiles);
     info.modification = modifications.get(comparable(repo.root));
     info.message = buildMessage(args, info.modification);
     info.execution = { status: 'planned', pull: 'pending', commit: '' };
@@ -379,7 +416,7 @@ function reviewCommand(args) {
     for (const repo of plan.repositories) {
       assertRepoUnchanged(repo);
       repo.reviewedBlobs = repo.files.map(file => {
-        if (!fs.existsSync(path.join(repo.root,file))) return null;
+        if (repo.caseOnlyRenames?.some(({ from }) => from === file) || !fs.existsSync(path.join(repo.root,file))) return null;
         return gitText(repo.root,['hash-object','--path='+file,'--',file]);
       });
       assertRepoUnchanged(repo);
@@ -391,6 +428,14 @@ function reviewCommand(args) {
   console.log(JSON.stringify(plan, null, 2));
 }
 
+function assertCaseRenameIndex(repo, complete = false) {
+  if (!repo.caseOnlyRenames?.length) return;
+  const staged = runGit(repo.root, ['diff', '--cached', '--name-only', '--no-renames', '-z']).stdout.split('\0').filter(Boolean);
+  const unrelated = staged.filter(file => !repo.files.includes(file));
+  if (unrelated.length) throw new Error('大小写改名暂存区含计划外文件: ' + unrelated.join(', '));
+  if (complete && staged.length !== repo.files.length) throw new Error('大小写改名暂存区与计划不一致: ' + repo.root);
+}
+
 function applyCommand(args) {
   if (!args.confirmCommit) throw new Error('缺少 --confirm-commit；没有用户明确授权时禁止提交');
   const plan = readPlan(args.plan);
@@ -398,6 +443,7 @@ function applyCommand(args) {
   const checked = new Map();
   for (const repo of plan.repositories) {
     checked.set(comparable(repo.root), assertRepoUnchanged(repo));
+    assertCaseRenameIndex(repo);
     if (plan.kind === 'standard' && !repo.upstream) throw new Error(`标版仓库缺少 upstream: ${repo.root}`);
   }
 
@@ -435,11 +481,19 @@ function applyCommand(args) {
   writeJson(plan.planPath, plan);
   for (const repo of plan.repositories) {
     assertRepoUnchanged(repo);
-    runGit(repo.root, ['add', '--all', '--', ...repo.files]);
+    assertCaseRenameIndex(repo);
+    const caseRename = repo.caseOnlyRenames?.length;
+    const pathspecs = caseRename
+      ? repo.states.filter(({ status }) => !status.startsWith('1 D. ')).map(({ file }) => ':(literal)' + file)
+      : repo.files;
+    const config = caseRename ? ['-c', 'core.ignorecase=false'] : [];
+    runGit(repo.root, [...config, 'add', '--all', '--', ...pathspecs]);
     const messageFile = path.join(path.dirname(plan.planPath), `${hash(repo.root).slice(0, 12)}.message.txt`);
     fs.writeFileSync(messageFile, repo.message, 'utf8');
+    // --only would reread the old spelling from the case-insensitive worktree.
+    assertCaseRenameIndex(repo, true);
+    const commitArgs = caseRename ? [...config, 'commit', '-F', messageFile] : ['commit', '--only', '-F', messageFile, '--', ...repo.files];
     // Reuse the global hook's opt-in gate; all other hook checks still run.
-    const commitArgs = ['commit', '--only', '-F', messageFile, '--', ...repo.files];
     if (repo.execution.pull === 'up-to-date') commitArgs.unshift('-c', 'hooks.requireUpToDate=false');
     runGit(repo.root, commitArgs);
     repo.execution.commit = gitText(repo.root, ['rev-parse', 'HEAD']);
