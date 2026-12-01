@@ -1,5 +1,9 @@
 # imedical.agents 维护日志
 
+## 2026-12-01 医生站 CSP 公共头
+
+- coding-iris-plugin 0.35.1 将医生站 CSP 框架页骨架、公共头会话验证及 `notdefurl` 的适用条件同步到前端规则和医生站 profile。工作台 0.7.9 同步插件清单，保留 0.7.8 的升级起点。
+
 ## 2026-12-01 分层类名后缀
 
 - coding-iris-plugin 0.35.0 在 CLS 命名规范和后端 Review 索引中加入 OS011，覆盖 BLH、SQL、DATA 三种后缀。
