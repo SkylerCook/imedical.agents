@@ -103,19 +103,20 @@ function buildSearchBody(envCfg, queryCfg, { query, from, to, limit, offset, sor
   if (Array.isArray(envCfg.streamIds) && envCfg.streamIds.length) searchType.streams = envCfg.streamIds;
   return {
     queries: [{
-      query: { query_string: query },
+      query: { type: 'query_string', query_string: query },
       timerange: { type: 'absolute', from, to },
       search_types: [searchType],
     }],
   };
 }
 
-// 部分实例的 Views 搜索是"异步执行 + 无 /status 轮询入口"（execute 返回 done=false，轮询直接 404），
-// 完全取不到结果，这类实例只能走 legacy 同步接口。用 environments.<env>.apiMode 控制：
-//   views（默认）= /views/search 提交后等 done；老环境同步返回，新环境需轮询
-//   legacy       = /search/universal/absolute 同步取数，一次请求即返回 messages 与 total_results
-// legacy 在 Graylog 3.x/4.x 存在、5.0 起移除；配错成 legacy 但不支持的实例会自动降级回 views。
-// 降级标记挂在 searchPage / searchLegacyPage 函数自身，避免依赖模块级声明（编辑块局部应用时容易丢）。
+// Views 搜索有三种取数方式：
+//   sync   = /views/search/sync 同步取数，一次请求返回 results（Graylog 7.x 可用）
+//   views  = /views/search 提交后轮询 done；优先尝试 sync，不支持则回退此流程
+//   legacy = /search/universal/absolute 同步取数（Graylog 3.x/4.x）
+// Graylog 7.x 移除了 /views/search/{id}/status，execute 又始终异步返回空结果，
+// 所以 views 流程在这些实例上会超时；sync 分支专门解决该场景。
+// 降级标记挂在各自函数自身，避免依赖模块级声明（编辑块局部应用时容易丢）。
 async function searchLegacyPage(conn, envCfg, queryCfg, { query, from, to, limit, offset }) {
   const params = new URLSearchParams();
   params.set('query', query);
@@ -138,13 +139,11 @@ async function searchLegacyPage(conn, envCfg, queryCfg, { query, from, to, limit
   return { messages, total: Number(rawTotal) || 0 };
 }
 
-async function searchViewsPage(conn, envCfg, queryCfg, opts) {
-  const created = await api(conn, '/views/search', buildSearchBody(envCfg, queryCfg, opts));
-  const executed = await api(conn, `/views/search/${created.id}/execute`, {});
-  const result = await waitSearchDone(conn, created.id, executed);
+// 同步与异步两条路径共用结果解析，避免口径漂移。
+function extractSearchResults(result) {
   const messages = [];
   let total = 0;
-  for (const queryResult of Object.values(result.results || {})) {
+  for (const queryResult of Object.values((result && result.results) || {})) {
     for (const st of Object.values(queryResult.search_types || {})) {
       if (st.error) {
         const detail = typeof st.error === 'string' ? st.error : JSON.stringify(st.error);
@@ -157,6 +156,25 @@ async function searchViewsPage(conn, envCfg, queryCfg, opts) {
     }
   }
   return { messages, total };
+}
+
+async function searchViewsPage(conn, envCfg, queryCfg, opts) {
+  const body = buildSearchBody(envCfg, queryCfg, opts);
+  // sync 分支：Graylog 7.x 上 /views/search/{id}/status 已移除、execute 异步不落地，
+  // 只有 /views/search/sync 能同步返回结果。不支持该路由的实例回退到原异步流程。
+  if (!searchViewsPage.syncBroken) {
+    try {
+      return extractSearchResults(await api(conn, '/views/search/sync', body));
+    } catch (err) {
+      const msg = String(err.message || '');
+      if (!/\b(404|405|500)\b/.test(msg)) throw err;
+      searchViewsPage.syncBroken = true;
+      console.warn(`[WARN] /views/search/sync 不可用（${msg}），回退异步 views 流程`);
+    }
+  }
+  const created = await api(conn, '/views/search', body);
+  const executed = await api(conn, `/views/search/${created.id}/execute`, {});
+  return extractSearchResults(await waitSearchDone(conn, created.id, executed));
 }
 
 async function searchPage(conn, envCfg, queryCfg, opts) {

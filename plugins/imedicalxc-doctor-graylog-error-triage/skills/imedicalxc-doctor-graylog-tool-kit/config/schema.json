@@ -29,7 +29,7 @@
           "urlEnv": { "type": "string" },
           "tokenEnv": { "type": "string" },
           "cookieEnv": { "type": "string" },
-          "apiMode": { "enum": ["views", "legacy"], "default": "views", "description": "搜索接口；legacy 仅 Graylog 3.x/4.x，5.x 自动降级 views" },
+          "apiMode": { "enum": ["views", "sync", "legacy"], "default": "views", "description": "搜索接口；sync=/views/search/sync（Graylog 7.x 推荐），views=异步轮询（自动先试 sync），legacy 仅 Graylog 3.x/4.x" },
           "streamIds": { "type": "array", "items": { "type": "string" } },
           "overlapSeconds": { "type": "number", "default": 120 },
           "intervalMinutes": { "type": "number", "default": 15 },
