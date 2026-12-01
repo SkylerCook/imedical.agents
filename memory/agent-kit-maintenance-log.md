@@ -1,5 +1,13 @@
 # imedical.agents 维护日志
 
+## 2026-12-01 分层类名后缀
+
+- coding-iris-plugin 0.35.0 在 CLS 命名规范和后端 Review 索引中加入 OS011，覆盖 BLH、SQL、DATA 三种后缀。
+
+## 2026-12-01 模块离线部署包准备
+
+- 新增 iris-deploy-package，复用 XML 导出和离线交付协议，覆盖首装、目标兼容、SQL 依赖、资源编码、配置初始化及增量基线。跨模块实包复用待后续交付验证。
+
 ## 2026-11-30 HISUI 表格原生工具栏
 
 - coding-iris-plugin 0.34.16 在[前端规则](../plugins/coding-iris-plugin/rules/iris_coding_frontend.md#通用复用顺序)明确单表操作优先用 datagrid 原生工具栏，列出配置数组和容器选择器的用法，以及工具栏归属和按钮状态的验收要点。

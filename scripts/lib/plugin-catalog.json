@@ -364,7 +364,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.34.16",
+        "version": "0.35.0",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -550,7 +550,7 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "5a9cfe4b9de328924d481d86eda9c55d4bcbe5562993ff2e3b0a9ee187dcfd2b"
+      "manifestHash": "736fcadb284e2b61627ab155ad0d348a9761aa02dbf281b8a4c9310378cbdaba"
     },
     {
       "directory": "demand-delivery-plugin",
@@ -663,7 +663,7 @@
             "script": "scripts/migrate-runtime-settings.ps1"
           }
         ],
-        "version": "0.3.19",
+        "version": "0.3.20",
         "displayName": "IRIS I18N Plugin",
         "description": "Reusable i18n agent workflows for IRIS/ObjectScript/CSP/HISUI projects.",
         "entry": "AGENTS.md",
@@ -683,7 +683,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.11.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -771,7 +771,7 @@
           "vendor/hisui"
         ]
       },
-      "manifestHash": "77562c980e27662bea5ace1a37e6068d3eae14899aa94c63a0a8642e849784ff"
+      "manifestHash": "0642705c102e358ccb4d39478d73d0ddbd25f0361c03f318fedc9ae8d9092693"
     },
     {
       "directory": "imedical-ui",
@@ -1169,7 +1169,7 @@
       "directory": "iris-codegraph",
       "manifest": {
         "name": "iris-codegraph",
-        "version": "0.1.33",
+        "version": "0.1.34",
         "displayName": "IRIS CodeGraph Plugin",
         "description": "Build and query a local SQLite graph for IRIS/ObjectScript classes, methods, properties, parameters, inheritance, and static ##class calls.",
         "entry": "AGENTS.md",
@@ -1184,7 +1184,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.3.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1198,7 +1198,7 @@
           "Estimate impact for changing an ObjectScript class"
         ]
       },
-      "manifestHash": "b83ca6fd378e65dc0534e32896d1ebc339b1324d04a0fa2ab92c23a34248de77"
+      "manifestHash": "1cd58c61a86e4f97f987f11146ffac059b2a8c9164c911505a029c699b6babee"
     },
     {
       "directory": "iris-cure-form-dev",
@@ -1210,7 +1210,7 @@
             "script": "scripts/migrate-runtime-settings.ps1"
           }
         ],
-        "version": "0.9.0",
+        "version": "0.9.1",
         "displayName": "IRIS Cure Form Dev Plugin",
         "description": "CA/CR treatment form ingestion, multi-template generation, responsive migration, review, deployment planning, verification, and rollback orchestration.",
         "entry": "AGENTS.md",
@@ -1236,7 +1236,7 @@
           },
           "coding-iris-plugin": {
             "minVersion": "0.3.1",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1298,13 +1298,13 @@
           "vendor/hisui"
         ]
       },
-      "manifestHash": "d457c8d1ba777253ef99045e10439ed2112388b447821411dc9cbd3337962f39"
+      "manifestHash": "e525ebf84ad599e3c9598c59a5a5e86e2a541528c70e1c666aecaee9356449ce"
     },
     {
       "directory": "iris-external-reg",
       "manifest": {
         "name": "iris-external-reg",
-        "version": "0.1.33",
+        "version": "0.1.34",
         "displayName": "IRIS External Registration",
         "description": "Workflow and reference pack for developing third-party appointment registration integrations on IRIS, including document handoff through extract-doc, implementation planning, ObjectScript development guidance, RegInterface mapping, and verification.",
         "entry": "AGENTS.md",
@@ -1324,7 +1324,7 @@
           },
           "coding-iris-plugin": {
             "minVersion": "0.3.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1338,13 +1338,13 @@
           "Review this external registration implementation against RegInterface rules"
         ]
       },
-      "manifestHash": "4c146f67e6db494af125909f14cae4a448316ec77fa3a238cba4e291f733bc58"
+      "manifestHash": "2559c5f562cb5d9a2dffd679d030532a6e996ed2352eac53c02688f7846d4684"
     },
     {
       "directory": "iris-imedical-doctor-ai",
       "manifest": {
         "name": "iris-imedical-doctor-ai",
-        "version": "0.4.15",
+        "version": "0.4.16",
         "displayName": "IRIS iMedical Doctor AI",
         "description": "面向 IRIS imedical 医生站的 AI 集成开发。用于嵌入式助手、外挂或旁路 AI 接入，以及诊断推荐与采纳、交互卡片、流式对话、病历联动和诊疗数据衔接；复用既有业务服务并验证集成链路。",
         "entry": "AGENTS.md",
@@ -1364,7 +1364,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.13.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1396,13 +1396,13 @@
           }
         ]
       },
-      "manifestHash": "df21944312fa66c31e950a31658ffdc2564489149d7a827c9c0872a162c64eaa"
+      "manifestHash": "8f47bc69dcaa00c9de27e5b13f61ad92374d0bf7bce9f7464f9e53667774eb6b"
     },
     {
       "directory": "iris-interface-dev",
       "manifest": {
         "name": "iris-interface-dev",
-        "version": "0.3.15",
+        "version": "0.3.16",
         "displayName": "IRIS Interface Dev Plugin",
         "description": "Document-first IRIS interface workflow covering parsed document handoff, field matching, implementation planning, local ObjectScript/JavaScript implementation, offline review.",
         "entry": "AGENTS.md",
@@ -1438,7 +1438,7 @@
           },
           "coding-iris-plugin": {
             "minVersion": "0.3.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1454,13 +1454,13 @@
           "Review generated interface artifacts for field coverage and dot-loop risks"
         ]
       },
-      "manifestHash": "2acff8c1a851cc60ac68e0900a844937bf03bb38f083d7bf600a2ba59d58ee1a"
+      "manifestHash": "ddab30368d670731f74bb3df4bbe8238a91e75e6ef91175938abaace497ea8b1"
     },
     {
       "directory": "iris-ui",
       "manifest": {
         "name": "iris-ui",
-        "version": "0.3.18",
+        "version": "0.3.19",
         "displayName": "IRIS CSP＋HISUI 适配",
         "description": "将 imedical-ui 公司规范落实到 IRIS CSP＋HISUI，核对公共接入、布局与初始化、多主题及技术证据；复用既有编码和部署能力。",
         "entry": "AGENTS.md",
@@ -1482,7 +1482,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.20.7",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           },
           "imedical-ui": {
             "minVersion": "0.2.2",
@@ -1509,7 +1509,7 @@
           "核对多主题适配并记录技术验证与人工验收缺口"
         ]
       },
-      "manifestHash": "157628abbe2304e9bc7286579a8ff27cce53e27d4c8fb97027f494009c4fa265"
+      "manifestHash": "ac997b9826821453e46ecae7852c84ee7180b71d73b49cf1e85986166ebba7fa"
     },
     {
       "directory": "mobile-dev",

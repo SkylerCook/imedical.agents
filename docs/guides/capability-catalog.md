@@ -123,6 +123,7 @@ IRIS 前后端开发、知识查询、XML 包、代码基线与部署，支持�
 | [iris-coding](../../plugins/coding-iris-plugin/skills/iris-coding/SKILL.md) | 路由混合或边界不明的 IRIS 开发 | 日常入口 |
 | [iris-demand-promote](../../plugins/coding-iris-plugin/skills/iris-demand-promote/SKILL.md) | 将 DEV 已提交需求移植到 PRD 本地仓库 | 日常入口 |
 | [iris-deploy](../../plugins/coding-iris-plugin/skills/iris-deploy/SKILL.md) | 规划和执行 IRIS 部署，原授权内诊断及有限安全恢复，编译后仅回填核对通过的 Storage | 日常入口 |
+| [iris-deploy-package](../../plugins/coding-iris-plugin/skills/iris-deploy-package/SKILL.md) | 准备模块离线部署首包或增量包，支持目标版本兼容核对 | 交付包与现场清单 |
 | [iris-xml-export](../../plugins/coding-iris-plugin/skills/iris-xml-export/SKILL.md) | 从确认环境导出准确对象范围的 XML 包，含图片，支持专用类／系统执行通道 | 日常入口；实际导出按目标和范围授权 |
 | [iris-code-baseline](../../plugins/coding-iris-plugin/skills/iris-code-baseline/SKILL.md) | `--xtoc` 将本地源码 XML 转为 Git 源码树；按版本清单、Web 目录、通配符或 IRIS 类包采集实例当前代码；带回 XML 按对象编辑、增量/回退与独立 Verify | `iris-code-baseline --` 查看命令；XML 转换无需连接 |
 | [iris-frontend-coding](../../plugins/coding-iris-plugin/skills/iris-frontend-coding/SKILL.md) | 按统一前端规范实现与复核 CSP、HTML、JavaScript、CSS、HISUI 前端 | 日常入口 |

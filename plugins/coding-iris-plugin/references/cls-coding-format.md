@@ -21,6 +21,12 @@
 
 ## 命名
 
+### 分层类名后缀（OS011）
+
+新增或重命名 ObjectScript 分层类时，类名末尾表示层级的 `BLH`、`SQL`、`DATA` 必须全部大写。例如，`OrderBLH`、`OrderSQL`、`OrderDATA` 符合规范，`OrderBlh`、`OrderSql`、`OrderData` 均须修正。修改已有类的方法时，保留该类原名。
+
+### 通用命名约定
+
 | 对象 | 默认约定 | 示例 |
 |---|---|---|
 | 新增局部变量、形参、普通属性 | lowerCamelCase，表达业务语义 | `patientId`、`displayName` |

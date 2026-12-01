@@ -17,6 +17,7 @@ related:
 
 | 准备写什么 | 落笔前核对 |
 |---|---|
+| 新增或重命名分层类 | 按 [OS011](../references/cls-coding-format.md#分层类名后缀os011) 核对类名后缀大小写。 |
 | 带复合条件的命令 | [OS001](../references/iris-offline-development.md#cls-源码出包门禁) 将完整判断放入后置条件括号，例如 `Quit:((a) || (b))`。 |
 | 新类、新方法或调整过程块 | [OS002](../references/cls-coding-format.md#objectscript-变量作用域os002) 核对有效作用域，特别是旧类中新增的方法；[OS003](../references/cls-coding-format.md#新方法使用花括号块os003) 新方法使用花括号。 |
 | 读取当前科室、用户 | [OS004](../references/cls-coding-format.md#登录科室和用户os004) 从前端传入的 sessionStr 或统一方法取值。 |

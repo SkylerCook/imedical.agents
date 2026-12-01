@@ -7,6 +7,8 @@ description: 导出指定 IRIS 环境当前对象的 XML 部署包；将已确�
 
 帮助请求（`--help`、查看用法）：先读取[统一帮助协议](../../../../docs/guides/capability-help.md)，展示用途、输入、输出、两条通道和授权边界后结束；不检查连接、读取凭据或创建任务。
 
+准备模块首包、增量包或跨版本离线交付时，先走[模块部署包准备](../iris-deploy-package/SKILL.md)确定范围和目标，再用本入口导出对象。
+
 ## 输入与完成标准
 
 先解析当前 `ContextRoot/config/project.jsonc` 的 `irisDevelopment` 节。offline 不执行医院导出，带回的实际源码或完整源码 XML 进入[离线开发与交付](../../references/iris-offline-development.md)；范围清单不当源码。connected（含旧配置缺省）继续本页，非法开发方式停止。
