@@ -23,6 +23,11 @@
 - coding-iris-plugin 0.34.16 在[前端规则](../plugins/coding-iris-plugin/rules/iris_coding_frontend.md#通用复用顺序)明确单表操作优先用 datagrid 原生工具栏，列出配置数组和容器选择器的用法，以及工具栏归属和按钮状态的验收要点。
 - 表格维护场景已在 PURE、IHOS 下验证选择器工具栏和浏览编辑切换。源仓 12 项 IRIS UI 专项通过，组件版本核查无新增问题。fast-path 校验仍命中 HEAD 上既有的 `plugin_profile.md` 断言。
 
+## 2026-11-30 公司公共 Word 模板
+
+- 公司大页眉 Word 模板（简版）归 [共享模板目录](../vendor/word-templates/README.md)。文档生成插件 0.2.0 通过资源声明取得。选择顺序为用户指定、项目约定、适用的公共模板，配置菜单介绍和其他 Word 文档共用原件。
+- Word 只读打开验收通过，文件与附件 SHA-256 一致。隔离工程从 0.1.0 更新至 0.2.0 后取得同一模板，重复刷新不改字节。目录、链接检查通过，组件版本审计相对 HEAD 无新增问题。
+
 ## 2026-11-30 业务文档生成插件
 
 - `document-generation-plugin` 0.1.0 加入通用体系。[generate-document](../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 按模板和可核实素材产出业务文档，附配置菜单介绍指引，纳标材料沿当期模板组织。

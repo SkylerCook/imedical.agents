@@ -111,6 +111,8 @@ coding 0.28.3 与根更新器共同修复 profile 混合换行和重复 Pending 
 
 新项目默认按需落地业务插件与必需资源；普通更新保留当前部署方式和已安装范围，并补齐新增必需依赖，不会将旧全量项目自动迁移。新增能力通过 [plugin-management](../plugins/agent-context-kit/skills/plugin-management/SKILL.md) 补装、初始化并启用；迁移与清理见[插件与 vendor 按需部署](#插件与-vendor-按需部署)。
 
+已安装[文档生成插件](../plugins/document-generation-plugin/README.md)的项目通过普通更新取得公司公共 Word 模板。
+
 必要插件迁移的 `config-migration-failed` 或 `config-migration-conflict` 会返回非成功，摘要保留插件、阶段及已完成结果。解决具体原因后重跑原入口。可选 docs 维护警告沿原兼容行为报告。
 
 coding 0.28.2 初始化复用已知事实并集中报告缺项，受管薄索引在初始化授权内直接生成。配置生成保留其它 MCP、同名服务扩展字段和显式禁用，旧项目普通更新取得代码即可，无新增配置迁移。
