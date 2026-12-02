@@ -234,12 +234,12 @@ function parseStatusSnapshot(output, root, files, requestedFiles) {
   return { head, branch, upstream, states, renames, fingerprint: hash(JSON.stringify(states)) };
 }
 
-function repositoryInfo(root, files, requestedFiles = files) {
+function repositoryInfo(root, files, requestedFiles = files, options = {}) {
   // On Windows Git must report the tracked spelling and the actual on-disk spelling separately.
   const windows = process.platform === 'win32';
   const config = windows ? ['-c', 'core.ignorecase=false'] : [];
   const pathspecs = windows ? files.map(file => ':(icase,literal)' + file) : files;
-  const status = runGit(root, [...config, 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all', '--no-renames', '--', ...pathspecs]);
+  const status = runGit(root, [...config, 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all', '--no-renames', '--', ...pathspecs], options);
   const parsed = parseStatusSnapshot(status.stdout, root, files, requestedFiles);
   return {
     root,
@@ -428,6 +428,72 @@ function assertPlanScope(plan) {
   }
 }
 
+function refreshCheckCommand(args) {
+  const original = readPlan(args.plan);
+  if (original.status !== 'refresh-required') throw new Error('refresh-check 需要来自本轮 pull 的 refresh-required 计划');
+  assertPlanScope(original);
+  const candidate = args.candidate ? readPlan(args.candidate) : null;
+  if (candidate) assertPlanScope(candidate);
+  const metadata = ['projectRoot', 'kind', 'demand', 'type', 'subject', 'title'];
+  const planChanges = candidate ? metadata.filter(key => original[key] !== candidate[key]) : [];
+  if (candidate && Boolean(original.noId) !== Boolean(candidate.noId)) planChanges.push('noId');
+  if (candidate && (candidate.status !== 'planned' || candidate.repositories.length !== original.repositories.length)) {
+    planChanges.push('candidateState');
+  }
+  const readOnly = { env: { GIT_OPTIONAL_LOCKS: '0', GIT_NO_REPLACE_OBJECTS: '1' } };
+  const pathKey = file => process.platform === 'win32' ? file.toLowerCase() : file;
+  const repositories = original.repositories.map(repo => {
+    const head = gitText(repo.root, ['rev-parse', 'HEAD'], readOnly);
+    const branch = gitText(repo.root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { ...readOnly, allowFailure: true });
+    const upstream = gitText(repo.root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], { ...readOnly, allowFailure: true });
+    const issues = [];
+    if (branch !== repo.branch || upstream !== repo.upstream) issues.push('branch-or-upstream-changed');
+    const sameHead = head === repo.head;
+    if (repo.execution?.synchronizedHead !== head ||
+        !(sameHead ? ['up-to-date', 'local-only'] : ['fast-forwarded']).includes(repo.execution?.pull)) {
+      issues.push('head-differs-from-pull-result');
+    }
+    const ancestor = sameHead || runGit(repo.root, ['merge-base', '--is-ancestor', repo.head, head], { ...readOnly, allowFailure: true }).status === 0;
+    if (!ancestor) issues.push('not-fast-forward');
+    const commits = !sameHead && ancestor && !issues.length
+      ? gitText(repo.root, ['rev-list', '--reverse', '--topo-order', repo.head + '..' + head], readOnly).split(/\r?\n/).map(sha => ({
+          sha,
+          paths: [...new Set(runGit(repo.root, ['diff-tree', '--root', '--no-commit-id', '--name-only', '--no-renames', '-m', '-r', '-z', sha], readOnly).stdout.split('\0').filter(Boolean))],
+        }))
+      : [];
+    const incoming = new Set(commits.flatMap(commit => commit.paths).map(pathKey));
+    const planOverlap = repo.files.filter(file => incoming.has(pathKey(file)));
+    const dirty = runGit(repo.root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], readOnly).stdout.split('\0').filter(Boolean).map(record => record.slice(3));
+    const localOverlap = dirty.filter(file => incoming.has(pathKey(file)));
+    if (planOverlap.length) issues.push('upstream-touched-planned-files');
+    if (localOverlap.length) issues.push('upstream-touched-dirty-files');
+
+    if (repo.stateVersion === 2) {
+      let current;
+      try { current = repositoryInfo(repo.root, repo.files, repo.files, readOnly); }
+      catch (error) {
+        if (!/^(计划文件没有 Git 变更|计划文件存在未合并状态|计划文件存在重命名状态)/.test(error.message)) throw error;
+      }
+      if (!current || current.fingerprint !== repo.fingerprint) issues.push('planned-file-state-changed');
+      if (current && (current.head !== head || current.branch !== branch || current.upstream !== upstream)) issues.push('checkout-changed-during-check');
+    } else {
+      issues.push('plan-snapshot-version-unsupported');
+    }
+
+    if (candidate) {
+      const next = candidate.repositories.find(entry => comparable(entry.root) === comparable(repo.root));
+      const fields = ['root', 'branch', 'upstream', 'files', 'states', 'fingerprint', 'stateVersion', 'message', 'modification', 'caseOnlyRenames'];
+      const differences = next ? fields.filter(key => JSON.stringify(repo[key]) !== JSON.stringify(next[key])) : ['repository'];
+      if (next && next.head !== head) differences.push('head');
+      if (differences.length) issues.push('candidate-differs:' + differences.join(','));
+    }
+    return { root: repo.root, previousHead: repo.head, head, branch, upstream, commits, planOverlap, localOverlap, issues };
+  });
+  const status = planChanges.length || repositories.some(repo => repo.issues.length) ? 'blocked' : 'review-required';
+  console.log(JSON.stringify({ status, planChanges, repositories }, null, 2));
+  if (status === 'blocked') process.exitCode = 1;
+}
+
 function reviewCommand(args) {
   const plan = readPlan(args.plan);
   if (plan.kind !== 'standard' || !['planned','committed','verified'].includes(plan.status) || args.snapshot !== plan.integrity) {
@@ -507,6 +573,7 @@ function applyCommand(args) {
   for (const repo of plan.repositories) {
     if (!repo.upstream) {
       repo.execution.pull = 'local-only';
+      repo.execution.synchronizedHead = repo.head;
       continue;
     }
     const before = checked.get(comparable(repo.root)).head;
@@ -515,6 +582,7 @@ function applyCommand(args) {
       ? repositoryInfo(repo.root, repo.files)
       : { head: gitText(repo.root, ['rev-parse', 'HEAD']) };
     repo.execution.pull = before === after.head ? 'up-to-date' : 'fast-forwarded';
+    repo.execution.synchronizedHead = after.head;
     if (before !== after.head) refreshed = true;
   }
   if (refreshed) {
@@ -615,13 +683,14 @@ function main() {
   const args = parseArgs(process.argv);
   if (args.command === 'plan') planCommand(args);
   else if (args.command === 'review') reviewCommand(args);
+  else if (args.command === 'refresh-check') refreshCheckCommand(args);
   else if (args.command === 'apply') applyCommand(args);
   else if (args.command === 'verify') verifyCommand(args);
   else if (args.command === 'verify-message') {
     if (!args.repo || !args.commit || !args.demand) throw new Error('用法: commit-demand.js verify-message --repo <仓库> --commit <完整 SHA> --demand <需求号>');
     verifyStandardCommitMessage(path.resolve(args.repo), args.commit, args.demand);
     console.log(JSON.stringify({ status: 'verified', commit: args.commit, demand: args.demand }));
-  } else throw new Error('用法: commit-demand.js <plan|review|apply|verify|verify-message|hook> ...');
+  } else throw new Error('用法: commit-demand.js <plan|review|refresh-check|apply|verify|verify-message|hook> ...');
 }
 
 if (require.main === module) {

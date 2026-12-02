@@ -118,7 +118,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/plugins/i18n-iris-pl
 
 ## 前端 helper 静态检查
 
-根据目标工程 `.agents/config/i18n_project_profile.md` 中的 helper 名称，对本次触碰的 JS/CSP 文件执行：
+根据目标工程 `.agents/config/i18n_project_profile.md` 中的 helper 名称，在人工验收前对最终新增和修改的 JS/CSP 执行：
 
 ```powershell
 node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `

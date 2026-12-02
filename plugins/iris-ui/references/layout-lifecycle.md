@@ -93,5 +93,9 @@
 | 展开 Review scope，读取 `reviewObservation` | 分别对照 label 文字／盒边界与输入外框，不能把 nominal gap 当成实际文字间距 |
 | 点击 Native split／Join split edge | 对照可见父面板到 iframe 的间距及子页局部 grid 坐标；子页起点相同不能排除父级占位 |
 | 卡片与 priority 样本 | 比较仅边框透明与错误清空背景／阴影的区别，以及普通覆盖与匹配重要性的长属性最终值；卡片为合成对照，不是公司组件外观规范 |
+| 点击 Open filter and results dialog，缩短视口，切换 Toggle added padding 后恢复 | 在弹窗内量查询区底沿到结果工具栏顶沿，核对同主题原生布局分隔和两边对齐。与同主题同按钮的原生工具栏比较高度，确认额外内距只增高目标栏，恢复后两者高度一致。 |
+| 展开两个有数据的树表父行，再收起其中一个 | 两组子行同时可见，变化值起点对齐变化列，字段名和值分别跨列。收起一个父行后复核另一组仍可见。 |
 
-两个树分别配置 `lines:true`＋`autoNodeHeight:true/false`；边框样本分别使用原生 `border:true/false`。夹具观测只能证明当前 vendor 和当前状态，不把内置对照当成所有工程的规范，也不预填用户视觉验收。结束服务沿终端输入 `stop`，业务已有服务和页面保持原状。
+弹窗和树表的浏览器断言可在源仓用已准备的 Playwright 运行 `node --test scripts/tests/iris-ui-fixture.browser.cjs`。测试使用回环夹具、PURE 和 iHOS 海蓝及常规、较矮视口。实页复验另核对目标入口及实际资源、数据状态、交互结果。
+
+两棵普通树的对照分别配置 `lines:true`＋`autoNodeHeight:true/false`，边框样本分别使用原生 `border:true/false`。夹具观测覆盖当前 vendor 和当前状态。手动运行夹具时，在对应终端输入 `stop` 结束服务。

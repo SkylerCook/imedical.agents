@@ -285,6 +285,7 @@ test('managed MCP clients reach one real subprocess and local tools/list never s
       if(m.params?.name==='iris_query')process.stdout.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/progress',params:{progressToken:m.params.arguments.sql,progress:1}})+'\\n');
       let result={};if(m.method==='tools/call')result={content:[{type:'text',text:JSON.stringify(m.params.name==='check_config'?{connected:true,host:'example.invalid',port:443,namespace:'TEST'}:{pid:process.pid,name:m.params.name})}]};
       if(m.params?.name==='iris_test')result=m.params.arguments.pattern==='assertion'?{content:[{type:'text',text:JSON.stringify({success:false,total:1,passed:0,failed:1})}]}:{isError:true,content:[{type:'text',text:JSON.stringify({success:false,error_code:m.params.arguments.pattern==='rejected'?'NAMESPACE_NOT_FOUND':'TEST_EXECUTION_ERROR',error:'synthetic diagnosis'})}]};
+       if(m.params?.arguments?.target==='Fixture.CompileGate.cls' || m.params?.arguments?.name==='Fixture.CompileGate.cls')result={isError:true,content:[{type:'text',text:JSON.stringify({success:false,error_code:'COMPILE_TIME_EXEC_BLOCKED',error:'synthetic compile refusal'})}]};
       if(m.params?.name==='iris_execute' || m.params?.name==='iris_execute_method')result={isError:true,content:[{type:'text',text:JSON.stringify({success:false,error_code:m.params.arguments?.code==='disabled'?'DESTRUCTIVE_TOOLS_DISABLED':m.params.name==='iris_execute'?'HTTP_EXECUTION_FAILED':'IRIS_EXECUTE_ERROR',error:m.params.name==='iris_execute'?'iris_execute: HTTP/Atelier execution failed (PUT doc failed: HTTP 405 Method Not Allowed). No docker fallback available (IRIS_CONTAINER not set). Verify the Atelier REST endpoint.':'PUT doc failed: HTTP 405 Method Not Allowed'})}]};
       process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`);
   const config={mcpServers:{'iris-agentic-dev':{command:process.execPath,args:[path.resolve('scripts/iris-session-mcp.js')],env:{IRIS_HOST:'example.invalid',IRIS_WEB_PORT:'443',IRIS_SCHEME:'https',IRIS_NAMESPACE:'TEST'}}}};
@@ -321,6 +322,19 @@ test('managed MCP clients reach one real subprocess and local tools/list never s
   const disabled=await a.request('tools/call',{name:'iris_execute',arguments:{code:'disabled'}});
   assert.equal(JSON.parse(disabled.result.content[0].text).error_code,'DESTRUCTIVE_TOOLS_DISABLED');
   assert.equal(host.manager.status()[0].unresolvedWrites.length,0);
+   for (const [name, args] of [
+     ['iris_compile', {target:'Fixture.CompileGate.cls'}],
+     ['iris_doc', {mode:'put', name:'Fixture.CompileGate.cls', content:'synthetic source', compile:true}]
+   ]) {
+     const refusal = await a.request('tools/call',{name,arguments:args});
+     assert.equal(refusal.result.isError,true);
+     assert.deepEqual(JSON.parse(refusal.result.content[0].text),{
+       success:false,error_code:'COMPILE_TIME_EXEC_BLOCKED',error:'synthetic compile refusal'
+     });
+     assert.equal(host.manager.status()[0].unresolvedWrites.length,0);
+   }
+   const nextWrite = await a.request('tools/call',{name:'iris_doc',arguments:{mode:'put',name:'Fixture.Safe.cls',content:'synthetic source'}});
+   assert.equal(nextWrite.result.isError,undefined);
   await b.request('tools/call',{name:'iris_query',arguments:{sql:'SELECT after_disabled'}});
   const failed=await a.request('tools/call',{name:'iris_test',arguments:{pattern:'assertion'}});
   assert.equal(JSON.parse(failed.result.content[0].text).failed,1);
@@ -328,13 +342,18 @@ test('managed MCP clients reach one real subprocess and local tools/list never s
   const rejected=await a.request('tools/call',{name:'iris_test',arguments:{pattern:'rejected'}});
   assert.equal(rejected.result.isError,true);
   await b.request('tools/call',{name:'iris_query',arguments:{sql:'SELECT after_rejection'}});
-  await assert.rejects(a.request('tools/call',{name:'iris_test',arguments:{pattern:'unknown'}}),error=>{
+   await assert.rejects(a.request('tools/call',{name:'iris_doc',arguments:{mode:'get',name:'Fixture.CompileGate.cls'}}),error=>{
+     assert.equal(error.code,'session-tool-failed');
+     assert.equal(error.toolErrorCode,'COMPILE_TIME_EXEC_BLOCKED');
+     assert.equal(JSON.parse(error.toolResponse.result.content[0].text).error,'synthetic compile refusal');return true;
+   });
+   await assert.rejects(a.request('tools/call',{name:'iris_test',arguments:{pattern:'unknown'}}),error=>{
     assert.equal(error.code,'session-write-outcome-unverified');
     assert.equal(error.toolErrorCode,'TEST_EXECUTION_ERROR');
     assert.equal(JSON.parse(error.toolResponse.result.content[0].text).error,'synthetic diagnosis');return true;
   });
   assert.equal(host.manager.status()[0].blocked,null);
-  assert.equal(host.manager.status()[0].unresolvedWrites.length,1);
+   assert.equal(host.manager.status()[0].unresolvedWrites.length,1);
   const afterUnknown=await b.request('tools/call',{name:'iris_query',arguments:{sql:'SELECT after_unknown'}});
   assert.equal(JSON.parse(afterUnknown.result.content[0].text).name,'iris_query');
   for(const name of fs.readdirSync(path.join(root,'ipc/pools')))assert.equal(fs.readFileSync(path.join(root,'ipc/pools',name),'utf8').includes('synthetic diagnosis'),false);

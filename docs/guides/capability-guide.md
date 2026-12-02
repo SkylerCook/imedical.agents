@@ -103,6 +103,8 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 
 单号收尾会给出交付结论、分仓提交与推送证据、适用的 BOS 回执。仍待推进时可直接看到受影响的阶段和接续动作。 [交付回执示例](../../plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#交付回执)
 
+提交计划遇到上游快进时，沿[快进复核](../../plugins/demand-delivery-plugin/references/commit-upstream-check.md)逐仓核对变动后继续。记录了验收快照时，交付可对比最终提交，按差异补验。
+
 > 使用 demand-acceptance，我逐号报验收结论：独立需求通过后交付；主子需求共享代码时，整组通过后取得主需求实仓提交并共享 push 一次，再为适用的标版引用需求分别补 BOS 日志，日志缺口不阻塞后续 Git；own 子项独立交付，整组完成仍须所有成员的适用回执齐备。明确无代码项登记原因并跳过代码阶段。汇总时分别给人工通过和已交付编号，用能直接粘贴到 BOS 的单行逗号格式。
 
 主子组的阻塞、共享回执和无代码阶段按[代码归属协议](../demand-code-ownership.md)处理，单个子项通过不提前提交共享代码，其它独立需求可继续；明确无代码也须人工验收，缺失或未知提交不作为无代码跳过。帮助请求只展示说明，沿[统一帮助协议](capability-help.md)结束，不进入交付。
@@ -341,7 +343,7 @@ BOS 与需求交付按 manifest 的阶段声明复用能力；缺失提示与调
 - [bos-demand-query](../../plugins/bos-plugin/skills/bos-demand-query/SKILL.md)：默认开发待办，`--proj` 仅项目来源，`--dev` 产品（所有非项目来源），可独立调用或与带日期的 `--workload` 组合，完整说明见[来源口径](../../plugins/bos-plugin/references/usage.md#项目与产品非项目来源口径)。`--todo` 查全部个人开发待办，`--todo 2026-10-23` 按预计完成时间查单日；`--workload 2026-10-01 2026-10-23` 按执行时间查工作量，日期必填，范围也可写为 `2026-10-01~2026-10-23`。新入口按接受人、当前人和状态组合分类，清除默认当前组，输出实际口径及待核对项，见[个人查询口径](../../plugins/bos-plugin/references/usage.md#个人待办与工作量口径)。所有待办默认创建日期升序，个人查询支持 `--sort 预计完成时间 --order asc` 等五类日期排序，排序与筛选独立，见[日期排序口径](../../plugins/bos-plugin/references/usage.md#日期排序口径)。默认列表含创建时间、需求号/完整标题，末尾默认追加发起人/发起组，可指定其它列或“只要需求串”（单行半角逗号分隔编号），格式选择仅影响 Agent 展示，完整契约见[输出格式](../../plugins/bos-plugin/skills/bos-demand-query/SKILL.md#输出格式)。原编号详情、发起/接受/当前人员或组及历史查询继续可用，旧通用 pending 仍按默认当前人＋所在组；切换筛选明确清除不用的默认条件。结果区分正文、图片与附件链接，不改业务代码或 BOS 状态。更新能力包并刷新已启用索引取得新入口，无私有配置迁移或旧文件清理。
 - [bos-demand-handle](../../plugins/bos-plugin/skills/bos-demand-handle/SKILL.md)：请求“处理 BOS 12345”，先按编号读取正文和相关媒体，提取验收条件再实施。已有充分原文时可直接继续本地工作。“验收后提交”授权本地提交，标版需求全部实仓提交校验成功后自动准备本次日志计划，再请求 BOS 补录授权。“验收后提交并将本次提交补录到 BOS 代码更新日志”可提前明确两项授权。配置缺失、拒绝或补录失败保留本地已提交结果。
 
-- 代码更新日志仅适用标版需求。先按 repo/ref/完整 SHA 预览实仓提交，worktree 先合入实仓。预览会拦住无可登记文件的提交。历史消息格式有误且归属可核实时，可以补齐菜单和修改说明，再按原 SHA 查重及补录。BOS 写入沿用独立授权。token 与 linkProject 读取日志配置段。 [BOS 补录入口](../../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)
+- 代码更新日志仅适用标版需求。先按 repo/ref/完整 SHA 预览实仓提交，worktree 先合入实仓。预览会拦住无可登记文件的提交。历史消息格式有误且归属可核实时，可以补齐菜单和修改说明，再按原 SHA 查重及补录。BOS 写入沿用独立授权。token 与 linkProject 读取日志配置段。交付工具可选择结构化结果，按回执恢复。 [BOS 补录入口](../../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md) [回执契约](../../plugins/bos-plugin/references/code-update-log.md#请求与结果)
 
 工作量漏计或页面数量不同，按[差异复核](../../plugins/bos-plugin/references/usage.md#工作量差异复核)刷新原范围、逐号比较并解释待核对原因；输出并列候选、计入与待核对数，开发测试阶段按当前个人口径判断。
 

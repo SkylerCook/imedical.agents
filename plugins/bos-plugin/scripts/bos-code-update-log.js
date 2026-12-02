@@ -396,14 +396,18 @@ function buildPayload(records, { linkProject, userCode }) {
 
 function resultCodes(data) {
   const items = Array.isArray(data) ? data : [data];
-  return items.map(item => (item && typeof item === 'object' ? String(item.ResultCode ?? '') : ''));
+  return items.map(item => responseText(item?.ResultCode));
+}
+
+function responseText(value) {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
 
 // 鉴权失败等非 2xx 响应不带 ResultCode，只带 Message 或 ResultMsg。
 function serverMessage(data) {
   const items = Array.isArray(data) ? data : [data];
   return items
-    .map(item => (item && typeof item === 'object' ? String(item.Message || item.ResultMsg || '').trim() : ''))
+    .map(item => (responseText(item?.Message) || responseText(item?.ResultMsg)).trim())
     .filter(Boolean)
     .join('；');
 }
@@ -429,9 +433,16 @@ function requireRecoveryReadback(readback, scopeHash) {
 
 async function submit(input, config, fetchImpl = fetch, userCode = '') {
   // The public write boundary accepts selections, never an unbound payload.
-  // Re-read real commits immediately before generating the request.
   const records = selectInput(input);
   const payload = buildPayload(records, { linkProject: config.linkProject, userCode: resolveUserCode(records, userCode) });
+  return submitVerified(records, payload, input, config, fetchImpl);
+}
+
+function submitError(message, outcome, evidence = {}) {
+  return Object.assign(new Error(message), { submission: { phase: 'submit', outcome, ...evidence } });
+}
+
+async function submitVerified(records, payload, input, config, fetchImpl) {
   const recovery = input.recovery ? recoveryScope(records, payload, config.url) : undefined;
   const readback = recovery ? requireRecoveryReadback(input.readback, recovery.scopeHash) : undefined;
   if (!config.token || /^(TODO|xxxxx)$/i.test(config.token.trim())) throw new Error('代码更新日志 token 尚未配置');
@@ -458,8 +469,9 @@ async function submit(input, config, fetchImpl = fetch, userCode = '') {
       signal: AbortSignal.timeout(config.timeout)
     });
   } catch (error) {
-    throw new Error(`提交请求失败：${error.name === 'TimeoutError' ? '请求超时，结果未知，请核对后再决定' : redact(error.message)}`);
+    throw submitError(`提交请求失败：${error?.name === 'TimeoutError' ? '请求超时，结果未知，请核对后再决定' : redact(error?.message || '缺少运输回执')}`, 'unknown');
   }
+  if (!response || typeof response.ok !== 'boolean') throw submitError('提交失败：缺少 HTTP 回执', 'unknown');
   let data = null;
   try {
     data = await response.json();
@@ -468,19 +480,23 @@ async function submit(input, config, fetchImpl = fetch, userCode = '') {
   }
   if (!response.ok) {
     const detail = redact(serverMessage(data));
-    throw new Error(`提交失败：HTTP ${response.status}${detail ? `，${detail}` : ''}`);
+    const outcome = [401, 403].includes(response.status) ? 'rejected' : 'unknown';
+    throw submitError(`提交失败：HTTP ${response.status}${detail ? `，${detail}` : ''}`, outcome, { httpStatus: response.status });
   }
-  if (data === null) throw new Error('提交失败：响应不是有效 JSON');
+  if (data === null) throw submitError('提交失败：响应不是有效 JSON', 'unknown', { httpStatus: response.status });
   const codes = resultCodes(data);
   const messages = redact((Array.isArray(data) ? data : [data])
-    .map(item => (item && typeof item === 'object' ? `${item.ResultCode ?? ''} ${item.ResultMsg ?? ''}`.trim() : ''))
+    .map(item => `${responseText(item?.ResultCode)} ${responseText(item?.ResultMsg)}`.trim())
     .filter(Boolean)
     .join('；'));
   if (codes.length === 0 || codes.includes('')) {
-    throw new Error(`提交失败：响应缺少 ResultCode${messages ? `（${messages}）` : ''}`);
+    throw submitError(`提交失败：响应缺少 ResultCode${messages ? `（${messages}）` : ''}`, 'unknown', { httpStatus: response.status });
   }
   if (codes.some(code => code !== '000')) {
-    throw new Error(`提交失败：${messages || `ResultCode ${codes.join('、')}`}`);
+    const outcome = payload.length === 1 && codes.length === 1 ? 'rejected' : 'unknown';
+    throw submitError(`提交失败：${messages || `ResultCode ${codes.join('、')}`}`, outcome, {
+      httpStatus: response.status, resultCodes: codes.map(redact)
+    });
   }
   return {
     ok: true, resultCodes: codes, resultMessages: messages ? [messages] : [],
@@ -547,7 +563,7 @@ const USAGE = [
   'bos-code-update-log repos [--workspace <目录>] [--depth <层数>]',
   'bos-code-update-log commits --repo <实仓路径> --ref refs/heads/<目标分支> [--limit <条数>]',
   'bos-code-update-log plan \'{"select":[{"repo":"<实仓路径>","ref":"refs/heads/<目标分支>","hash":"<完整实仓提交>"}]}\' [--user <Git用户>]',
-  'bos-code-update-log submit \'{"select":[{"repo":"<实仓路径>","ref":"refs/heads/<目标分支>","hash":"<完整实仓提交>"}]}\' --confirm [--user <Git用户>]',
+  'bos-code-update-log submit \'{"select":[{"repo":"<实仓路径>","ref":"refs/heads/<目标分支>","hash":"<完整实仓提交>"}]}\' --confirm [--user <Git用户>] [--json-errors]',
   '历史补录使用 {"recovery":{"requirementCode":"<已核实的标版需求号>","select":[{"repo":"<实仓路径>","ref":"refs/heads/<目标分支>","hash":"<完整实仓提交>","menuNames":"<已核实的菜单>","modifyDesc":"<已核实的修改说明>"}]}}',
   '历史补录 submit 使用同一 recovery，另传 readback（scopeHash、status、evidenceRef）并显式传 --confirm'
 ].join('\n');
@@ -570,28 +586,38 @@ async function main(argv, { env = process.env, fetchImpl = fetch } = {}) {
     return { ok: true, repo: path.resolve(repo), ref: option(argv, '--ref'), commits: listCommits(repo, option(argv, '--limit') || 30, option(argv, '--ref')) };
   }
   if (command === 'plan' || command === 'submit') {
-    const input = parseJsonArgument(argv[1], USAGE);
-    const records = selectInput(input);
-    const settings = loadConfig(env);
-    const payload = buildPayload(records, { linkProject: settings.linkProject, userCode: resolveUserCode(records, option(argv, '--user')) });
-    const summary = describe(records, payload);
-    if (command === 'plan') {
-      const recovery = input.recovery ? recoveryScope(records, payload, settings.url) : undefined;
+    const jsonErrors = command === 'submit' && argv.includes('--json-errors');
+    try {
+      const input = parseJsonArgument(argv[1], USAGE);
+      const records = selectInput(input);
+      const settings = loadConfig(env);
+      const payload = buildPayload(records, { linkProject: settings.linkProject, userCode: resolveUserCode(records, option(argv, '--user')) });
+      const connection = { url: settings.url, configSource: settings.configSource };
+      if (command === 'plan') {
+        const recovery = input.recovery ? recoveryScope(records, payload, settings.url) : undefined;
+        return {
+          ok: true, submitted: false, ...connection, tokenConfigured: Boolean(settings.token),
+          payload, summary: describe(records, payload), ...(recovery ? { recovery } : {})
+        };
+      }
+      if (!argv.includes('--confirm')) {
+        return {
+          ok: false, submitted: false, error: '提交为写操作，需要显式传 --confirm', ...connection,
+          summary: describe(records, payload), ...(jsonErrors ? { phase: 'preflight', outcome: 'not-attempted' } : {})
+        };
+      }
+      const result = await submitVerified(records, payload, input, settings, fetchImpl);
+      if (result.alreadySubmitted) {
+        return { ...result, ...connection, ...(jsonErrors ? { phase: 'preflight', outcome: 'not-attempted' } : {}) };
+      }
       return {
-        ok: true, submitted: false, url: settings.url, configSource: settings.configSource,
-        tokenConfigured: Boolean(settings.token), payload, summary, ...(recovery ? { recovery } : {})
+        ...result, submitted: true, ...connection, ...(jsonErrors ? { phase: 'submit', outcome: 'succeeded' } : {})
       };
+    } catch (error) {
+      if (!jsonErrors) throw error;
+      const detail = error.submission || { phase: 'preflight', outcome: 'not-attempted' };
+      return { ok: false, ...(detail.outcome === 'unknown' ? {} : { submitted: false }), ...detail, error: error.message };
     }
-    if (!argv.includes('--confirm')) {
-      return { ok: false, submitted: false, error: '提交为写操作，需要显式传 --confirm', url: settings.url, configSource: settings.configSource, summary };
-    }
-    const result = await submit(input, settings, fetchImpl, option(argv, '--user'));
-    if (result.alreadySubmitted) return { ...result, url: settings.url, configSource: settings.configSource };
-    return {
-      ok: true, submitted: true, url: settings.url, configSource: settings.configSource,
-      resultCodes: result.resultCodes, resultMessages: result.resultMessages, summary: result.summary,
-      ...(result.recovery ? { recovery: result.recovery } : {})
-    };
   }
   throw new Error(`未知命令。用法：\n${USAGE}`);
 }

@@ -48,7 +48,7 @@ BOS 批次的 repositories.root/ref 表示已确认实仓和完整目标分支�
 | 命令 | JSON 输入与结果 |
 |---|---|
 | authorize | `{"actor":"user","quote":"<本对话真实授权原话>","actions":["commit","bos-log","push"]}`，绑定本批次 scopeHash；仅记录已存在的授权 |
-| decide | `{"id":"123","actor":"user","quote":"<真实验收原话>","status":"passed"}`；可选 failed/deferred；自动证据不会产生人工结论 |
+| decide | `{"id":"123","actor":"user","quote":"<真实验收原话>","status":"passed"}`；可带待验来源 `snapshot`；也支持 failed/deferred，自动证据不会产生人工结论 |
 | claim | `{"id":"123","owner":"delivery-a","worktrees":{"frontend":"<ActualWorktree>"}}`；单号唯一交付者，活动写入者不能共用同一 worktree |
 | publish | `{"id":"123","owner":"delivery-a"}`；核对 Git 动作授权并取得所涉仓库 commit/push 发布权；BOS 授权在自身 record 阶段检查 |
 | record | `{"id":"123","owner":"delivery-a","phase":"commit","status":"succeeded","receipt":{...},"durationMs":1250}`；phase 可选 commit/bos/push，status 可选 running/failed/unknown/succeeded |
@@ -61,6 +61,20 @@ BOS 批次的 repositories.root/ref 表示已确认实仓和完整目标分支�
 
 发布排他仅覆盖**同一 session 内**遵循协议的执行者，以注册的仓库 root/remote/ref 为键。它不是跨批次/跨工具的全局 Git 锁；复用一个批次索引并保留现有 upstream/HEAD/hook 检查，外部变更按实际证据恢复。独立 worktree 可提前准备，不能提前发布。全部约定 Git 动作完成（commit 成功且 push 成功或不适用）后自动清空 publication；claim 保留日志交付者和原 worktrees 取证，但这些路径不再占有 Git 写入权。后续需求可复用已释放的 checkout；原交付者补录 BOS 时只读原实仓 commit，无需重新取得 Git 发布权。旧批次首次执行写命令也按已有成功回执释放，不改 schema/scopeHash 或日志状态；部分 push 仍保留占有直到全部目标成功。
 
+## 人工验收的源码证据
+
+对已有验收批次，在发出待验说明前执行：
+
+```text
+node <script> capture-evidence --directory <task-dir> --id <需求号>
+```
+
+结果的 `snapshot` 绑定批次 scopeHash、需求号、代码归属和精确范围的 Git 规范化内容。验收来源在其他 worktree 时，通过 `--stdin` 或 `--input-file` 传入 `{"worktrees":{"frontend":"<实际来源根目录>"},"evidenceRef":"<已有待验或部署记录>"}`。来源实仓身份按 Git common-dir 核对。读取普通文件和已删除项，遇到目录链接或外部 Git filter 时保留现有测试证据并说明缺口。父子需求共享源码范围，分别关联各自验收时的快照。
+
+收到真实通过结论时，将此前对应的 `snapshot` 原样传给 `decide`。已有人工通过且未记录快照的批次按原证据接续。在提交前可再次调用 `capture-evidence` 比较当前来源。遇到 `changed` 检查受影响差异，业务影响需要定向补验，纯技术检查补记对应证据。保留原验收结论和快照。
+
+登记 verified commit 后，`status --id` 与 JSON 汇总按需输出 `verification`。`unchanged` 表示计划文件的 Git 内容一致，`changed` 表示交付内容与该条验收来源有差异，`not-compared` 表示尚无可比的交付内容。人工通过、实际部署或浏览器回归、最终 Git 内容、已推送或已补录日志分别取证。保持原状态枚举、scopeHash 与编号汇总格式。
+
 ## 回执与恢复
 
 commit：BOS 批次仅登记最终实仓提交，worktree 阶段提交留来源取证。`receipt` 直接使用 `demand-commit` 最终 verified 的完整计划对象，包含 demand、各仓 root/files/message 与 execution.status/commit。所有目标仓均 verified、精确文件与需求号一致且满足[实仓门禁](../../bos-plugin/references/code-update-log.md#实仓-commit-门禁)才接受；receipt 的仓库为既定实仓，可以与准备阶段 claim.worktrees 不同。先保存官方结果再登记，避免成功提交后丢失 hash。
@@ -71,7 +85,7 @@ BOS：从本需求 verified 结果构造 `select`，字段为实仓 repo/ref/has
 {"select":[{"repo":"<VerifiedRealRepository>","hash":"<40位实仓业务commit>","ref":"refs/heads/dev"}],"submitted":true,"resultCodes":["000"]}
 ```
 
-调用写入前登记 bos/running，成功后登记 succeeded。running/unknown 不允许重新发起写入；超时后核对 BOS 现有记录。已有授权且可只读核实时先自行核对。权威查询已确认相同 repo/hash 写入成功时，可用 actor=agent、status=succeeded、verification={source:"bos-readback",evidenceRef:"<实际回读证据>"} 及 submitted=true 的精确成功回执执行 reconcile-bos，无需再次请求人类确认。没有权威回读能力或证据仍不确定时保留 unknown，说明查询缺口；只有用户明确核实未写入才重置 not-submitted。辅助脚本验证回执形状，实际证据真实性由执行者核对；不能把普通日志、空查询或网络超时当成权威未写入结论。成功阶段不能重复登记或重复执行。v1/v2 旧回执保留原字段，恢复和完成判定均重新核对实仓；旧记录缺少 ref 时只从原 scoped 目标补核，不凭成功标记跳过。来源或目标不符时保留原回执，另行核对修订范围。
+调用写入前登记 bos/running，成功后登记 succeeded。调用方可使用 [BOS 结构化失败回执](../../bos-plugin/references/code-update-log.md#请求与结果) 判断本地预检、明确拒绝和未知结果。running/unknown 不允许重新发起写入；超时后核对 BOS 现有记录。已有授权且可只读核实时先自行核对。权威查询已确认相同 repo/hash 写入成功时，可用 actor=agent、status=succeeded、verification={source:"bos-readback",evidenceRef:"<实际回读证据>"} 及 submitted=true 的精确成功回执执行 reconcile-bos，无需再次请求人类确认。没有权威回读能力或证据仍不确定时保留 unknown，说明查询缺口；只有用户明确核实未写入才重置 not-submitted。辅助脚本验证回执形状，实际证据真实性由执行者核对；不能把普通日志、空查询或网络超时当成权威未写入结论。成功阶段不能重复登记或重复执行。v1/v2 旧回执保留原字段，恢复和完成判定均重新核对实仓；旧记录缺少 ref 时只从原 scoped 目标补核，不凭成功标记跳过。来源或目标不符时保留原回执，另行核对修订范围。
 
 push：执行新的 push 前登记 `push/running`。标版验收从本需求保存的业务完整 SHA 读取 Git 消息全文，检查三行结构和需求号，只核对待推送的仓库。若失败，保留已登记提交和已成功推送的仓库，沿正式提交与交付流程处理待推送项。确已推送的历史提交沿用真实远端包含性证据补录 `push/succeeded`。每个已成功目标可单独登记，第二个仓失败保留第一个仓回执：
 

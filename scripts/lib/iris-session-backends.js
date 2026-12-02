@@ -146,6 +146,9 @@ async function open(operation) {
         /^iris_execute: HTTP\/Atelier execution failed \(PUT doc failed: HTTP 405 Method Not Allowed\)\. No docker fallback available \(IRIS_CONTAINER not set\)\./.test(payload.error || '');
       const executionDisabled = ['iris_execute','iris_execute_method'].includes(params.name) &&
         result.result?.isError === true && payload?.error_code === 'DESTRUCTIVE_TOOLS_DISABLED';
+       // v1.7.1 rejects these operations before uploading or compiling the target.
+       const compileGateRejected = result.result?.isError === true && payload?.success === false && payload.error_code === 'COMPILE_TIME_EXEC_BLOCKED' &&
+         (params.name === 'iris_compile' || params.name === 'iris_doc' && params.arguments?.mode === 'put');
       try { assertSession(false); }
       catch (error) {
         error.toolResponse = result;
@@ -157,7 +160,7 @@ async function open(operation) {
         }
         if (typeof payload?.error_code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(payload.error_code)) error.toolErrorCode = payload.error_code;
         if (payload?.error_code === 'SERVER_ERROR' && /error sending request/i.test(payload.error || '')) error.transportError = 'request-failed';
-        if (carrierRejected || executionDisabled) error.writeOutcome = 'rejected';
+         if (carrierRejected || executionDisabled || compileGateRejected) error.writeOutcome = 'rejected';
         if (!result.error && !result.result?.isError && payload?.success === true) error.writeOutcome = 'verified-applied';
         throw error;
       }
@@ -168,7 +171,7 @@ async function open(operation) {
         // A rejected temporary carrier upload has not reached compilation or
         // execution. Match the vendor's exact phase, not an arbitrary HTTP error
         // buried in user code or a multi-step tool's output.
-        const rejected = result.error && [-32601, -32602].includes(result.error.code) || carrierRejected || executionDisabled ||
+         const rejected = result.error && [-32601, -32602].includes(result.error.code) || carrierRejected || executionDisabled || compileGateRejected ||
           params.name === 'iris_test' && payload?.error_code === 'NAMESPACE_NOT_FOUND';
         if (rejected) return result;
         if (op.effects === 'write') {

@@ -59,6 +59,8 @@ h1 { font-size: 20px; }
 #reviewCascadeOrdinary { border-bottom-color: transparent; }
 #reviewCascadeMatched { border-bottom-color: transparent !important; }
 #reviewObservation { max-height: 220px; overflow: auto; white-space: pre-wrap; }
+#nestedGridFilter { padding: 8px; }
+#nestedGridToolbar.fixture-extra-padding { padding-top: 12px; padding-bottom: 12px; }
 
 </style>
 <script src="/hisui/js/jquery-1.11.3.min.js"></script>
@@ -128,6 +130,23 @@ h1 { font-size: 20px; }
 <div id="reviewStatus" role="status">initializing</div><pre id="reviewObservation"></pre>
 </details>
 
+<section class="fixture-section">
+<h2>Native modal toolbar and populated treegrid</h2>
+<div class="fixture-actions"><button id="openNestedGrid">Open filter and results dialog</button></div>
+<table id="nativeToolbarGrid"></table>
+<table id="populatedTreeGrid"></table>
+</section>
+<div id="nestedGridDialog">
+    <div id="nestedGridLayout">
+        <div id="nestedGridNorth" class="layout-panel-auto" data-options="region:'north',border:false,collapsible:false,isNormalPadding:true">
+            <div id="nestedGridFilter"><label for="nestedGridInput">Filter</label> <input id="nestedGridInput" class="textbox"></div>
+        </div>
+        <div id="nestedGridCenter" data-options="region:'center',border:false"><table id="nestedGridTable"></table></div>
+    </div>
+</div>
+<div id="nestedGridButtons" style="display:none"><button id="toggleNestedGridPadding">Toggle added padding</button> <button id="closeNestedGrid">Close</button></div>
+<div id="nestedGridToolbar" style="display:none"><a href="#" class="fixture-native-action">Example action</a></div>
+<div id="nativeToolbar" style="display:none"><a href="#" class="fixture-native-action">Example action</a></div>
 <div id="repeatDialog"><div id="dialogRows"></div></div>
 <div id="hiddenTarget">Hidden sample</div>
 <script>
@@ -346,6 +365,62 @@ h1 { font-size: 20px; }
         $("#reviewMeasure").on("click", showReviewObservation);
     }
 
+    function fitNestedGrid() {
+        var dialog = $("#nestedGridDialog");
+        if (dialog.dialog("options").closed) { return; }
+        dialog.dialog("resize", {
+            width: Math.min(config.width, window.innerWidth - 48),
+            height: Math.min(440, window.innerHeight - 48)
+        });
+        dialog.dialog("center");
+        $("#nestedGridNorth").panel("resize", { height: $("#nestedGridFilter").outerHeight() });
+        $("#nestedGridLayout").layout("resize");
+        $("#nestedGridTable").datagrid("resize");
+    }
+
+    function initNativeListDiagnostics() {
+        var dialog = $("#nestedGridDialog");
+        dialog.dialog({ title: "Filter and results", closed: true, modal: true, width: config.width,
+            height: 440, buttons: "#nestedGridButtons", onOpen: fitNestedGrid });
+        $("#nestedGridLayout").layout({ fit: true, border: false });
+        $(".fixture-native-action").linkbutton({ plain: true, iconCls: "icon-edit" }).on("click", function (event) {
+            event.preventDefault();
+        });
+        var gridOptions = { border: false, columns: [[{ field: "item", title: "Item", width: 180 }]],
+            data: [{ item: "Anonymous item" }] };
+        $("#nativeToolbarGrid").datagrid($.extend(true, {}, gridOptions, { width: 350, height: 130, toolbar: "#nativeToolbar" }));
+        $("#nestedGridTable").datagrid($.extend(true, {}, gridOptions, { fit: true, toolbar: "#nestedGridToolbar" }));
+        $("#openNestedGrid").on("click", function () { dialog.dialog("open"); });
+        $("#closeNestedGrid").on("click", function () { dialog.dialog("close"); });
+        $("#toggleNestedGridPadding").on("click", function () {
+            $("#nestedGridToolbar").toggleClass("fixture-extra-padding");
+            $("#nestedGridTable").datagrid("resize");
+        });
+
+        $("#populatedTreeGrid").treegrid({ width: 560, height: 250, border: false, animate: false,
+            idField: "id", treeField: "label", columns: [[
+                { field: "label", title: "Item or field", width: 150 },
+                { field: "operation", title: "Operation", width: 100 },
+                { field: "value", title: "Change", width: 175 },
+                { field: "reference", title: "Reference", width: 90 }
+            ]], data: [
+                { id: "first", label: "First item", operation: "Edit", reference: "A", state: "closed", children: [
+                    { id: "first-name", label: "Name", value: "Before → After" },
+                    { id: "first-count", label: "Count", value: "1 → 2" }
+                ] },
+                { id: "second", label: "Second item", operation: "Edit", reference: "B", state: "closed", children: [
+                    { id: "second-state", label: "State", value: "Pending → Ready" }
+                ] }
+            ], onExpand: function (row) {
+                var grid = $(this);
+                row.children.forEach(function (child) {
+                    grid.treegrid("mergeCells", { id: child.id, field: "label", colspan: 2 });
+                    grid.treegrid("mergeCells", { id: child.id, field: "value", colspan: 2 });
+                });
+            }
+        });
+    }
+
     function resources() {
         var link = document.getElementById("themeCss");
         var expected = "/hisui/css/hisui." + config.style + ".css";
@@ -387,10 +462,11 @@ h1 { font-size: 20px; }
                 data: [{ label: "Anonymous item", quantity: 1 }, { label: "Another item", quantity: 12 }] });
         });
         initReviewDiagnostics();
+        initNativeListDiagnostics();
         fitHostWidth();
         $(window).on("resize.irisFixture", function () {
             window.clearTimeout(hostResizeTimer);
-            hostResizeTimer = window.setTimeout(function () { fitHostWidth(); afterContent(); }, 0);
+            hostResizeTimer = window.setTimeout(function () { fitHostWidth(); fitNestedGrid(); afterContent(); }, 0);
         });
         observer = new ResizeObserver(function () {
             window.clearTimeout(resizeTimer);

@@ -32,12 +32,41 @@ test('single batch compiles exactly requested CSPs with elapsed time', async t =
   });
   const result = await compile(options, plan(['/web/csp/a.show.csp','web/csp/sub/b.csp','web/csp/a.show.csp'],'web/csp'));
   assert.equal(result.status,'compiled'); assert.equal(calls,1); assert.ok(result.elapsedMs>=0);
+  assert.deepEqual(result.documentOutcomes, [
+    {document:'web/csp/a.show.csp',outcome:'unverified'},
+    {document:'web/csp/sub/b.csp',outcome:'unverified'}
+  ]);
 });
 
 test('server and document-level failures are not success', () => {
   assert.equal(validateResponse({...good,status:{errors:['failed']}}).status,'compile-failed');
   assert.equal(validateResponse({...good,result:{content:[{name:'a.csp',status:'ERROR #5001'}]}}).status,'compile-failed');
   assert.throws(() => validateResponse({}));
+});
+
+test('compile receipt distinguishes regeneration, skipping and insufficient document evidence', () => {
+  const documents = ['Fixture.Skipped.cls','Fixture.Changed.cls','Fixture.Unknown.cls','Fixture.Ambiguous.cls'];
+  const console = [
+    'Class Fixture.Skipped is up-to-date.',
+    'Compiling class Fixture.Changed\r\nCompiling routine Fixture.Changed.1',
+    'Compiling class Fixture.UnknownChild',
+    'Class Fixture.Ambiguous is up-to-date.',
+    'Compiling class Fixture.Ambiguous',
+    'Compilation finished successfully in 0.774s.'
+  ];
+  const result = validateResponse({...good, console}, documents);
+  assert.equal(result.status,'compiled');
+  assert.deepEqual(result.documentOutcomes, [
+    {document:documents[0],outcome:'up-to-date'},
+    {document:documents[1],outcome:'regenerated'},
+    {document:documents[2],outcome:'unverified'},
+    {document:documents[3],outcome:'unverified'}
+  ]);
+  const failure = validateResponse({...good, console, result:{content:[{name:documents[1],status:'ERROR #5001'}]}}, documents);
+  assert.equal(failure.status,'compile-failed');
+  assert.deepEqual(failure.documentOutcomes[1], {document:documents[1],outcome:'failed'});
+  const partial = validateResponse({...good, console:console.slice(0,-1)}, documents);
+  assert.equal(partial.documentOutcomes[1].outcome,'unverified');
 });
 
 test('timeout makes one request and does not retry', async t => {

@@ -27,7 +27,7 @@ description: 将标版需求已核验的实仓 commit 补录为 BOS 代码更新
 2. 只有提交选择不明确时，用 `commits --repo <实仓路径> --ref refs/heads/<目标分支>` 展示候选，再请求补充。按目标需求号、关联项目、实仓和完整 hash 跳过已确认成功的选择；结果未知先核对 BOS，不重新选择最新提交或自动重试。
 3. 复用主提交时按[映射输入](../../references/code-update-log.md#主子需求复用提交)传 bindings；parent 没有独立 commit 仍须引用主实仓提交并分别登记。常规需求向 `plan` 传入对应的 repo/ref/hash 选择。所有提交通过实仓、消息和文件校验后，展示日志计划和统计。遇到零文件错误，按提示核对具体 SHA，改用含实际文件变更的提交。
 4. `submit` 是 BOS 写入。已有当前任务的精确 BOS 补录授权时展示计划后直接带 `--confirm` 执行；只有本地提交授权、只要求查看计划或范围不明确时不执行写入。
-5. 报告 HTTP/`ResultCode` 判定。超时、连接中断或结果未知时说明状态，先核对 BOS 记录，再由用户决定是否重试；不自动重复提交。
+5. 报告 HTTP/`ResultCode` 判定。交付工具使用 [`submit --json-errors`](../../references/code-update-log.md#请求与结果) 获取结构化结果。超时、连接中断或结果未知时先核对 BOS 记录，再由用户决定是否重试。
 
 ## 完成边界
 

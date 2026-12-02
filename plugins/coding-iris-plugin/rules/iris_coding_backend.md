@@ -82,6 +82,8 @@ related:
 
 涉及事务时核对本层开始的事务在成功和错误路径均有对应收尾；嵌套调用须保留调用方的事务和锁。仅凭 `$TLEVEL>0` 无法判定归属。普通 `Try/Catch` 优先使用捕获的异常对象，单纯读取 `$ZE` 不触发清空 `$ZT` 的要求。Review 确认原始错误被覆盖、陷阱遗留或错误路径误处理外层资源时返修。[官方传统错误处理](https://docs.intersystems.com/irislatest/csp/docbook/DocBook.UI.Page.cls?KEY=ALEGERR)
 
+旁路写入失败仍须继续业务时，沿已确认的业务契约选择 [IRIS 旁路写入故障验证](../references/side-write-failure-fixture.md)。
+
 ## 命名空间切换（OS008）
 
 业务代码优先在当前命名空间完成操作。新增或修改切换时，先核对是否确有跨空间需求。临时切换由外层方法进入可独立返回的局部调用层，例如 `Do 标签` 或带返回值的 `$$标签(参数)`。核对实际调用和返回路径，避免从外层顺序落入切换逻辑；`Goto` 本身不会建立调用层。[官方调用栈说明](https://docs.intersystems.com/irislatest/csp/docbook/DocBook.UI.Page.cls?KEY=RCOS_vestack) 子例程内先 `New $Namespace`，再 `Set $Namespace=target`；所有到达切换的路径都须先保存上下文，正常返回或异常退出该层时由运行时恢复。只读当前 `$Namespace` 无需保存。只有调用契约明确要求返回后继续留在目标空间时才使用 `ZN`（`ZNSPACE`）做持久切换。新增或改动的此类命令进入正式 Review，记录调用方为何需要保留目标空间。

@@ -71,6 +71,8 @@ Atelier 按 UTF-8 原产物发送 BOM 与换行；服务器若规范化字节使
 
 结果包含 localStorageSync.status/files、逐文件 storageSynced/localSha256（兼容旧字段名，storageSynced 表示已回写编译后源码）；后端 sha256 对应编译后回读内容（规范化 UTF-8 文本），localSha256 对应实际本地字节。direct 编译后核对或回填失败返回 storage-sync-incomplete，remoteCompilation=compiled；guarded 保留 needs-user-input 和未知结果恢复门禁，并报告同样的远端编译与本地同步状态。不得把远端已编译但同步未完成报告为 verified，也不自动重传、重编译或回滚。
 
+编译回执继续用 `compiled` 表示编译响应未报告错误，使用 `documentOutcomes` 表达逐目标证据。能够归属到目标类的原生信息可报告 `regenerated` 或 `up-to-date`，已返回目标错误为 `failed`，资料不足为 `unverified`。这些字段记录编译器所报告的结果，生成产物与业务行为分别验收。修改生成器、include 或其他编译期依赖时，指定受影响的生成产物或真实调用场景，在授权目标回读或实跑。若增量跳过后产物仍旧，沿当前项目授权处理定向重编译，复核生成结果及对应入口，避免只凭编译退出状态确认生效。
+
 受管夜跑仍保留冻结版本门禁：本地回填改变源码指纹时返回 review-pending、deploymentStatus=verified、reason=storage-sync-requires-source-review，并归档回执、挂起交接。需按既有流程复审并重新冻结后继续，不把 Storage 同步伪装为原版本验收，也不自动放宽授权或重置状态。普通部署不增加确认步骤。
 
 已部署工程按正常能力包更新取得脚本和规则；无需配置迁移、会话重建或旧文件清理。旧失败/未知会话仍须按原恢复流程核实，不自动迁移为成功。

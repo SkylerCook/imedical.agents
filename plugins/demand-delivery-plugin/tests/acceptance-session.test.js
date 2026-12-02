@@ -298,7 +298,25 @@ for (const refreshed of [false, true]) test('accepts the actual verified commit-
     for (const [key,value] of [['user.name','Refresh Fixture'],['user.email','refresh@example.invalid'],
       ['commit.gpgSign','false'],['core.hooksPath',hooks]]) run('git',['config',key,value],actor);
   }
+  run('git', ['config', 'core.autocrlf', 'true']);
+  const linked = path.join(f.root, 'acceptance-source');
+  run('git', ['worktree', 'add', '--detach', linked]);
+  const capture = (worktree = repo) => spawnSync(process.execPath, [cli, 'capture-evidence', '--directory', f.directory,
+    '--id', '10', '--stdin'], { cwd: repo, encoding: 'utf8', windowsHide: true,
+    input: JSON.stringify({ worktrees: { api: worktree }, evidenceRef: 'fixture-readback' }) });
   fs.writeFileSync(path.join(repo, 'changed.txt'), 'after\n');
+  fs.writeFileSync(path.join(linked, 'changed.txt'), 'after\r\n');
+  const source = capture(linked);
+  assert.equal(source.status, 0, source.stderr);
+  const { snapshot } = JSON.parse(source.stdout);
+  assert.equal(snapshot.contentHash, JSON.parse(capture().stdout).snapshot.contentHash);
+  assert.match(capture(actor).stderr, /another repository/);
+  assert.match(capture(path.join(repo, 'changed.txt')).stderr, /not a directory|ENOTDIR|Git worktree root/i);
+  assert.throws(() => f.act('decide', { id: '10', actor: 'user', quote: 'wrong scope', status: 'passed',
+    snapshot: { ...snapshot, scopeHash: '0'.repeat(64) } }), /snapshot differs/);
+  f.act('decide', { id: '10', actor: 'user', quote: 'verified fixture version', status: 'passed', snapshot });
+  if (!refreshed) fs.writeFileSync(path.join(repo, 'changed.txt'), 'functional change afterwards\n');
+  assert.equal(JSON.parse(capture().stdout).comparison.status, refreshed ? 'unchanged' : 'changed');
   // Official plans must live under os.tmpdir(); remove only this test-owned directory.
   const officialTemp = fs.mkdtempSync(path.join(os.tmpdir(), 'acceptance-official-plan-'));
   t.after(() => { assert.ok(path.basename(officialTemp).startsWith('acceptance-official-plan-')); fs.rmSync(officialTemp, { recursive: true, force: true }); });
@@ -317,6 +335,18 @@ for (const refreshed of [false, true]) test('accepts the actual verified commit-
     assert.equal(waiting.status,3,waiting.stderr);
     assert.equal(JSON.parse(waiting.stdout).status,'refresh-required');
     const next = JSON.parse(run(process.execPath,[...planArgs,'--output',path.join(officialTemp,'refreshed.json')]));
+    const evidence = JSON.parse(run(process.execPath, [commitCli, 'refresh-check', '--plan', planned.planPath,
+      '--candidate', next.planPath]));
+    assert.equal(evidence.status, 'review-required');
+    assert.deepEqual(evidence.repositories[0].commits.map(entry => entry.paths), [['independent.txt']]);
+    assert.deepEqual(evidence.repositories[0].issues, []);
+    assert.deepEqual(evidence.repositories[0].localOverlap, []);
+    const differentTitle = JSON.parse(run(process.execPath, [...planArgs, '--title', '指定范围更改',
+      '--output', path.join(officialTemp, 'candidate-title.json')]));
+    const mismatch = spawnSync(process.execPath, [commitCli, 'refresh-check', '--plan', planned.planPath,
+      '--candidate', differentTitle.planPath], { cwd: repo, encoding: 'utf8', windowsHide: true });
+    assert.equal(mismatch.status, 1, mismatch.stderr);
+    assert.deepEqual(JSON.parse(mismatch.stdout).planChanges, ['subject', 'title']);
     assert.equal(next.repositories[0].fingerprint,planned.repositories[0].fingerprint);
     assert.equal(next.repositories[0].message,planned.repositories[0].message);
     planned = next;
@@ -328,8 +358,73 @@ for (const refreshed of [false, true]) test('accepts the actual verified commit-
   f.record('commit', 'succeeded', verified);
   const item = f.state().demands[0];
   assert.equal(item.delivery.commit.records[0].hash, run('git', ['rev-parse', 'HEAD']).trim());
+  assert.equal(item.decision.status, 'passed');
+  assert.deepEqual(item.decision.snapshot, snapshot);
+  assert.equal(api.summarize(f.state(), 'accepted').verification[0].status, refreshed ? 'unchanged' : 'changed');
   assert.deepEqual(api.selection(item), [{ repo, ref: 'refs/heads/dev', hash: verified.repositories[0].execution.commit }]);
   assert.equal(api.summarize(f.state(), 'delivered').count, 0);
+});
+
+test('source evidence refuses paths through a link inside the checkout', t => {
+  const f = fixture(t, ['api'], ['10'], ['commit'], 'project');
+  f.prepare();
+  f.commits();
+  const repo = f.input.demands[0].repositories[0].root;
+  const source = path.join(f.root, 'source-directory');
+  fs.mkdirSync(source);
+  fs.writeFileSync(path.join(source, 'changed.txt'), 'outside the checkout');
+  fs.symlinkSync(source, path.join(repo, 'linked-directory'), process.platform === 'win32' ? 'junction' : 'dir');
+  const directory = path.join(f.root, 'docs', 'acceptance-link-test');
+  const input = structuredClone(f.input);
+  input.demands[0].repositories[0].files = ['linked-directory/changed.txt'];
+  api.create(directory, input);
+  const result = spawnSync(process.execPath, [cli, 'capture-evidence', '--directory', directory,
+    '--id', '10'], { encoding: 'utf8', windowsHide: true });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /source path link/);
+});
+
+test('shared acceptance reuses real commit verification within each operation', t => {
+  const f = fixture(t, ['api', 'ui'], ['10'], ['commit', 'bos-log']);
+  f.prepare();
+  f.commits();
+  f.bos();
+  const state = f.state();
+  state.schema = 'demand-acceptance-session/v2';
+  const parent = state.demands[0];
+  parent.delivery.bos.requirementCode = parent.id;
+  parent.delivery.bos.codeOwnerRequirementCode = parent.id;
+  parent.delivery.bos.linkProject = 'Fixture';
+  for (let i = 0; i < 49; i++) {
+    const child = structuredClone(parent);
+    child.id = String(100 + i);
+    child.parentId = parent.id;
+    child.codeBinding = { kind: 'parent' };
+    child.repositories = [];
+    child.delivery.commit.status = 'inherited';
+    child.delivery.commit.sourceDemand = parent.id;
+    child.delivery.bos.requirementCode = child.id;
+    state.demands.push(child);
+  }
+  const repository = require('../../../scripts/lib/real-repository-commit');
+  const verify = t.mock.method(repository, 'verifyRealCommits', (repo, ref, hashes) => ({ repo, ref, hashes }));
+  assert.equal(api.render(state, 'accepted', 'csv').split(',').length, 50);
+  assert.equal(verify.mock.callCount(), 0);
+  const result = api.summarize(state, 'delivered');
+  assert.equal(result.count, 50);
+  assert.equal(result.groupCompletion[0].completed, true);
+  assert.equal(verify.mock.callCount(), 2);
+  api.apply(state, 'authorize', { actor: 'user', quote: 'Reconfirm scoped Git only', actions: ['commit'] });
+  assert.equal(verify.mock.callCount(), 4);
+  const drift = state.demands[1];
+  drift.delivery.commit.records[0].hash = 'a'.repeat(40);
+  const afterDrift = api.summarize(state, 'delivered');
+  assert.equal(afterDrift.count, 49);
+  assert.equal(afterDrift.groupCompletion[0].completed, false);
+  assert.equal(verify.mock.callCount(), 7);
+  verify.mock.mockImplementation(() => { throw new Error('Target no longer contains the commit'); });
+  assert.equal(api.summarize(state, 'delivered').count, 0);
+  assert.equal(verify.mock.callCount(), 9);
 });
 
 test('confirmed BOS readback recovers without user interruption and releases commit-plus-BOS ownership', t => {

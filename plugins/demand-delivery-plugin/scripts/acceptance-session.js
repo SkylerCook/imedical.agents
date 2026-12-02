@@ -5,7 +5,8 @@ const crypto = require('node:crypto');
 const SCHEMA = 'demand-acceptance-session/v1';
 const HIERARCHY_SCHEMA = 'demand-acceptance-session/v2';
 const { hasBindings, normalizeBindings } = require('../../../scripts/lib/demand-code-binding');
-const { verifyRealCommits } = require('../../../scripts/lib/real-repository-commit');
+const realRepository = require('../../../scripts/lib/real-repository-commit');
+const { sourceSnapshot, committedSnapshot } = require('./acceptance-source-evidence');
 const { verifyStandardCommitMessage } = require('./commit-message-policy');
 const ACTIONS = ['commit', 'bos-log', 'push'];
 const PHASES = ['commit', 'bos', 'push'];
@@ -89,6 +90,36 @@ function scopeItem(item, hierarchical) {
 }
 function mode(item) { return item.codeBinding?.kind || 'own'; }
 function codeOwner(state, item) { return mode(item) === 'parent' ? demand(state, { id: item.parentId }) : item; }
+function acceptedSnapshot(state, item, input) {
+  const owner = codeOwner(state, item);
+  if (mode(item) === 'none' || !input || input.scopeHash !== state.scopeHash ||
+      input.requirementCode !== item.id || input.codeOwnerRequirementCode !== owner.id || !/^[a-f0-9]{64}$/.test(input.contentHash || '')) {
+    fail('Acceptance evidence snapshot differs from the accepted scope or code owner');
+  }
+  return { scopeHash: input.scopeHash, requirementCode: item.id, codeOwnerRequirementCode: owner.id, contentHash: input.contentHash,
+    ...(input.evidenceRef === undefined ? {} : { evidenceRef: text(input.evidenceRef, 'evidenceRef') }) };
+}
+function compareEvidence(state, item, contentHash = codeOwner(state, item).delivery.commit.sourceContentHash) {
+  const accepted = item.decision.snapshot;
+  const status = !accepted ? 'unrecorded' : !contentHash ? 'not-compared' :
+    accepted.contentHash === contentHash ? 'unchanged' : 'changed';
+  const comparisonError = status === 'not-compared' ? codeOwner(state, item).delivery.commit.sourceComparisonError : undefined;
+  return { status, ...(accepted ? { accepted } : {}), ...(contentHash ? { comparedContentHash: contentHash } : {}),
+    ...(comparisonError ? { comparisonError } : {}) };
+}
+function captureEvidence(state, item, input = {}) {
+  const owner = codeOwner(state, item);
+  if (mode(item) === 'none') fail('No code belongs to this demand');
+  const worktrees = input.worktrees ?? {};
+  if (!worktrees || typeof worktrees !== 'object' || Array.isArray(worktrees) ||
+      Object.entries(worktrees).some(([key, root]) => !owner.repositories.some(repo => repo.key === key) || typeof root !== 'string' || !root.trim())) {
+    fail('Acceptance evidence worktrees must map repository keys to actual checkout roots');
+  }
+  const contentHash = sourceSnapshot(owner.repositories, worktrees);
+  const snapshot = acceptedSnapshot(state, item, { scopeHash: state.scopeHash, requirementCode: item.id, codeOwnerRequirementCode: owner.id,
+    contentHash, evidenceRef: input.evidenceRef });
+  return { id: item.id, snapshot, comparison: compareEvidence(state, item, contentHash) };
+}
 function groupReady(state, item) {
   if (state.schema !== HIERARCHY_SCHEMA) return item.decision.status === 'passed';
   const root = item.parentId ? demand(state, { id: item.parentId }) : item;
@@ -98,7 +129,24 @@ function applicable(item, phase) { return mode(item) !== 'none' && !(mode(item) 
 function codeReady(item) { return item.delivery.commit.status === 'succeeded' || (mode(item) === 'parent' && item.delivery.commit.status === 'inherited'); }
 function pushReady(item) { return item.delivery.push.status === 'succeeded' || (mode(item) === 'parent' && item.delivery.push.status === 'inherited'); }
 function gitFinished(state, item) { return codeReady(item) && (!state.scope.deliveryActions.includes('push') || pushReady(item)); }
-function refreshReferences(state) {
+function createCommitVerifier() {
+  const outcomes = new Map();
+  return (root, ref, sha) => {
+    const key = JSON.stringify([canonical(root), ref, sha]);
+    if (!outcomes.has(key)) {
+      try {
+        const result = realRepository.verifyRealCommits(root, ref, [sha]);
+        outcomes.set(key, { result });
+      } catch (error) {
+        outcomes.set(key, { error });
+      }
+    }
+    const outcome = outcomes.get(key);
+    if (outcome.error) throw outcome.error;
+    return outcome.result;
+  };
+}
+function refreshReferences(state, verifyCommit) {
   for (const item of state.demands.filter(entry => state.schema === HIERARCHY_SCHEMA && mode(entry) === 'parent' && entry.delivery.commit.status === 'inherited')) {
     const parent = codeOwner(state, item);
     if (parent.delivery.commit.status !== 'succeeded' || !sameSelection(selection(item, state), selection(parent, state))) fail('Inherited commit differs from its verified parent receipt');
@@ -110,7 +158,7 @@ function refreshReferences(state) {
     // Keep the log owner and original worktree evidence, but release Git as
     // soon as its requested actions finish, including on legacy-session resume.
     if (gitFinished(state, item)) item.publication = null;
-    if (completed(state, item)) { item.claim = null; item.publication = null; }
+    if (completed(state, item, verifyCommit)) { item.claim = null; item.publication = null; }
   }
 }
 function validateBosTarget(state, item, receipt) {
@@ -190,7 +238,7 @@ function owned(state, input) {
   if (item.claim?.owner !== text(input.owner, 'owner')) fail('Demand is not claimed by this owner');
   return item;
 }
-function bosConfirmed(state, item, expected = realSelection(state, item)) {
+function bosConfirmed(state, item, expected) {
   const bos = item.delivery.bos;
   const recorded = (bos.selection || []).map(record => ({ ...record,
     ref: record.ref || expected.find(entry => canonical(entry.repo) === canonical(record.repo))?.ref }));
@@ -198,14 +246,14 @@ function bosConfirmed(state, item, expected = realSelection(state, item)) {
     sameSelection(recorded, expected) && (state.schema !== HIERARCHY_SCHEMA ||
       (bos.requirementCode === item.id && bos.codeOwnerRequirementCode === codeOwner(state, item).id && typeof bos.linkProject === 'string' && bos.linkProject.trim().length > 0));
 }
-function completed(state, item) {
+function completed(state, item, verifyCommit = createCommitVerifier()) {
   if (mode(item) === 'none') return item.decision.status === 'passed' && ['commit', 'bos', 'push'].every(phase => item.delivery[phase].status === 'not-applicable');
   const done = item.decision.status === 'passed' && codeReady(item) &&
     (!state.scope.deliveryActions.includes('bos-log') || item.delivery.bos.status === 'succeeded') &&
     (!state.scope.deliveryActions.includes('push') || pushReady(item));
   if (!done || !state.scope.deliveryActions.includes('bos-log')) return done;
   try {
-    const expected = realSelection(state, item);
+    const expected = realSelection(state, item, verifyCommit);
     // Historical receipts retain their original fields, but must pass live
     // target verification too. Missing historical refs come from scoped specs.
     if (!bosConfirmed(state, item, expected)) return false;
@@ -220,7 +268,7 @@ function completed(state, item) {
       }
     }
     return mode(item) !== 'parent' ||
-      (item.delivery.commit.sourceDemand === codeOwner(state, item).id && sameSelection(expected, realSelection(state, codeOwner(state, item))));
+      (item.delivery.commit.sourceDemand === codeOwner(state, item).id && sameSelection(expected, realSelection(state, codeOwner(state, item), verifyCommit)));
   } catch { return false; }
 }
 function selection(item, state) {
@@ -233,13 +281,13 @@ function sameSelection(a, b) {
   const normalize = list => (list || []).map(record => `${canonical(record.repo)}:${record.ref || ''}:${record.hash}`).sort();
   return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b)) && a?.length === b?.length;
 }
-function realSelection(state, item) {
+function realSelection(state, item, verifyCommit) {
   const owner = codeOwner(state, item), records = item.delivery.commit.records;
   if (!owner.repositories.length || records.length !== owner.repositories.length || new Set(records.map(record => record.key)).size !== records.length) fail('All real target repositories must have verified commits');
   return records.map(record => {
     const spec = owner.repositories.find(repo => repo.key === record.key);
     if (!spec || canonical(record.repo) !== canonical(spec.root) || (record.ref && record.ref !== spec.ref)) fail('BOS commit must come from the scoped real repository and target ref');
-    const actual = verifyRealCommits(spec.root, spec.ref, [record.hash]);
+    const actual = verifyCommit(spec.root, spec.ref, record.hash);
     return { repo: actual.repo, ref: actual.ref, hash: actual.hashes[0] };
   });
 }
@@ -250,7 +298,7 @@ function assertReviewedCommits(records, review) {
     fail('i18n-review-required: acceptance needs the decision for the exact delivered commits');
   }
 }
-function commitReceipt(state, item, receipt) {
+function commitReceipt(state, item, receipt, verifyCommit) {
   if (receipt.status !== 'verified' || String(receipt.demand) !== item.id) fail('Use the verified official commit plan for this demand');
   const records = (receipt.repositories || []).map(repo => {
     const bos = state.scope.deliveryActions.includes('bos-log');
@@ -261,7 +309,7 @@ function commitReceipt(state, item, receipt) {
     if (JSON.stringify([...repo.files].sort()) !== JSON.stringify(spec.files)) fail('Commit files differ from accepted scope');
     if (!new RegExp('^[a-z]+\\(' + item.id + '\\):').test(repo.message || '')) fail('Commit message has a different demand ID');
     if (bos) {
-      const actual = verifyRealCommits(spec.root, spec.ref, [repo.execution.commit]);
+      const actual = verifyCommit(spec.root, spec.ref, repo.execution.commit);
       return { key, repo: actual.repo, ref: actual.ref, hash: actual.hashes[0] };
     }
     return { key, repo: path.resolve(repo.root), hash: repo.execution.commit };
@@ -273,7 +321,7 @@ function commitReceipt(state, item, receipt) {
   } else if (receipt.kind !== 'project') fail('demand-kind-required');
   return records;
 }
-function applyCore(state, command, input) {
+function applyCore(state, command, input, verifyCommit) {
   if (command === 'authorize') {
     const quote = human(input), actions = input.actions || [];
     if (!actions.length || actions.some(action => !state.scope.deliveryActions.includes(action))) fail('Authorization actions differ from session scope');
@@ -287,14 +335,16 @@ function applyCore(state, command, input) {
     const root = state.schema === HIERARCHY_SCHEMA && item.parentId ? demand(state, { id: item.parentId }) : item;
     const related = state.schema === HIERARCHY_SCHEMA ? state.demands.filter(entry => entry.id === root.id || entry.parentId === root.id) : [item];
     if (related.some(entry => entry.claim || entry.delivery.commit.records.length)) fail('Delivery has started; preserve receipts and reconcile a revised demand explicitly');
-    item.decision = { status: input.status, quote, at: now() };
-    item.history.push({ event: 'user-decision', status: input.status, at: now() });
+    if (input.snapshot !== undefined && input.status !== 'passed') fail('Source snapshot only applies to a passed decision');
+    const snapshot = input.snapshot === undefined ? undefined : acceptedSnapshot(state, item, input.snapshot);
+    item.decision = { status: input.status, quote, at: now(), ...(snapshot ? { snapshot } : {}) };
+    item.history.push({ event: 'user-decision', status: input.status, at: now(), ...(snapshot ? { snapshot } : {}) });
     return state;
   }
   if (command === 'claim') {
     const item = demand(state, input), owner = text(input.owner, 'owner');
     if (item.decision.status !== 'passed') fail('Only a human-passed demand can be delivered');
-    if (completed(state, item)) fail('Demand is already delivered');
+    if (completed(state, item, verifyCommit)) fail('Demand is already delivered');
     if (!groupReady(state, item)) fail('All related child demands must pass human acceptance before shared delivery');
     if (mode(item) === 'parent' && codeOwner(state, item).delivery.commit.status !== 'succeeded') fail('Wait for the verified parent commit; do not create a child commit');
     if (item.claim) {
@@ -338,7 +388,7 @@ function applyCore(state, command, input) {
     if (item.delivery.commit.status !== 'pending') fail('Parent commit reference already recorded; resume the next phase');
     const parent = codeOwner(state, item);
     if (parent.delivery.commit.status !== 'succeeded' || !selection(parent).length) fail('A verified parent commit is required');
-    if (state.scope.deliveryActions.includes('bos-log')) realSelection(state, parent);
+    if (state.scope.deliveryActions.includes('bos-log')) realSelection(state, parent, verifyCommit);
     item.delivery.commit = { status: 'inherited', sourceDemand: parent.id, records: parent.delivery.commit.records.map(record => ({ ...record,
       ...(state.scope.deliveryActions.includes('bos-log') ? { ref: parent.repositories.find(repo => repo.key === record.key).ref } : {}) })), at: now() };
     item.history.push({ event: 'inherit-commit', sourceDemand: parent.id, at: now() });
@@ -356,7 +406,7 @@ function applyCore(state, command, input) {
     let reconciliation;
     if (input.status === 'succeeded') {
       validateBosTarget(state, item, input.receipt);
-      if (!sameSelection(input.receipt?.select, realSelection(state, item))) fail('Reconciled BOS result must identify the exact commits and real target refs');
+      if (!sameSelection(input.receipt?.select, realSelection(state, item, verifyCommit))) fail('Reconciled BOS result must identify the exact commits and real target refs');
     }
     if (input.actor === 'agent' && input.status === 'succeeded') {
       if (input.verification?.source !== 'bos-readback' || input.receipt?.submitted !== true) fail('Agent reconciliation needs an authoritative BOS readback receipt');
@@ -365,10 +415,10 @@ function applyCore(state, command, input) {
     if (input.status === 'not-submitted') item.delivery.bos = { ...item.delivery.bos, status: 'pending', reconciliation };
     else if (input.status === 'succeeded') {
       if (input.receipt?.submitted !== true || input.receipt?.resultCodes?.some(code => code !== '000') || !input.receipt?.resultCodes?.length) fail('Reconciled BOS result must identify the exact commits and success codes');
-      item.delivery.bos = { status: 'succeeded', selection: realSelection(state, item), resultCodes: [...input.receipt.resultCodes], reconciliation, ...(state.schema === HIERARCHY_SCHEMA ? { requirementCode: item.id, codeOwnerRequirementCode: codeOwner(state, item).id, linkProject: input.receipt.linkProject } : {}) };
+      item.delivery.bos = { status: 'succeeded', selection: realSelection(state, item, verifyCommit), resultCodes: [...input.receipt.resultCodes], reconciliation, ...(state.schema === HIERARCHY_SCHEMA ? { requirementCode: item.id, codeOwnerRequirementCode: codeOwner(state, item).id, linkProject: input.receipt.linkProject } : {}) };
     } else fail('Choose not-submitted or succeeded');
     item.history.push({ event: 'reconcile-bos', status: item.delivery.bos.status, at: now() });
-    if (completed(state, item)) { item.claim = null; item.publication = null; }
+    if (completed(state, item, verifyCommit)) { item.claim = null; item.publication = null; }
     return state;
   }
   if (command !== 'record') fail('Unknown mutation command');
@@ -383,8 +433,8 @@ function applyCore(state, command, input) {
   if (!groupReady(state, item)) fail('All related child demands must pass before delivery');
   if (phase !== 'commit' && !codeReady(item)) fail('Commit verification must finish first');
   if (state.scope.deliveryActions.includes('bos-log') && ['bos', 'push'].includes(phase) && ['running', 'succeeded'].includes(input.status)) {
-    const actual = realSelection(state, item);
-    if (mode(item) === 'parent' && !sameSelection(actual, realSelection(state, codeOwner(state, item)))) fail('Inherited real commits differ from the parent');
+    const actual = realSelection(state, item, verifyCommit);
+    if (mode(item) === 'parent' && !sameSelection(actual, realSelection(state, codeOwner(state, item), verifyCommit))) fail('Inherited real commits differ from the parent');
   }
   const previous = item.delivery[phase];
   if (phase === 'push' && ['running','succeeded'].includes(input.status) &&
@@ -392,7 +442,7 @@ function applyCore(state, command, input) {
     assertReviewedCommits(item.delivery.commit.records,item.delivery.commit.i18nReview);
   }
   if (phase === 'commit' && previous.status === 'succeeded' && !previous.i18nReview && input.status === 'succeeded' && input.receipt?.i18nReview) {
-    const records = commitReceipt(state,item,input.receipt);
+    const records = commitReceipt(state, item, input.receipt, verifyCommit);
     if (!sameSelection(records.map(r => ({repo:r.repo,hash:r.hash,ref:r.ref})), selection(item))) fail('Commit selection changed during i18n review');
     previous.i18nReview = input.receipt.i18nReview;
     previous.kind = input.receipt.kind;
@@ -413,16 +463,28 @@ function applyCore(state, command, input) {
   }
   if (phase === 'bos' && input.status === 'running') {
     validateBosTarget(state, item, input.receipt);
-    if (!sameSelection(input.receipt?.select, realSelection(state, item))) fail('BOS request must use the exact verified commit selection and real target refs');
+    if (!sameSelection(input.receipt?.select, realSelection(state, item, verifyCommit))) fail('BOS request must use the exact verified commit selection and real target refs');
     if (state.schema === HIERARCHY_SCHEMA) previous.linkProject = input.receipt.linkProject;
   }
   if (input.status === 'succeeded') {
-    if (phase === 'commit') item.delivery.commit = { status: 'succeeded', records: commitReceipt(state, item, input.receipt), kind:input.receipt.kind, ...(input.receipt.i18nReview ? {i18nReview: input.receipt.i18nReview} : {}), at: now() };
+    if (phase === 'commit') {
+      const records = commitReceipt(state, item, input.receipt, verifyCommit);
+      const hasSnapshot = state.demands.some(row => row.decision.snapshot && codeOwner(state, row).id === item.id);
+      let sourceContentHash, sourceComparisonError;
+      if (hasSnapshot) {
+        try { sourceContentHash = committedSnapshot(item.repositories, records); }
+        catch (error) { sourceComparisonError = error.message.split('\n')[0]; }
+      }
+      item.delivery.commit = { status: 'succeeded', records, kind: input.receipt.kind,
+        ...(input.receipt.i18nReview ? { i18nReview: input.receipt.i18nReview } : {}),
+        ...(sourceContentHash ? { sourceContentHash } : {}),
+        ...(sourceComparisonError ? { sourceComparisonError } : {}), at: now() };
+    }
     if (phase === 'bos') {
       validateBosTarget(state, item, input.receipt);
-      if (!sameSelection(input.receipt?.select, realSelection(state, item)) || !input.receipt?.submitted ||
+      if (!sameSelection(input.receipt?.select, realSelection(state, item, verifyCommit)) || !input.receipt?.submitted ||
           !input.receipt?.resultCodes?.length || input.receipt.resultCodes.some(code => code !== '000')) fail('BOS receipt must confirm the exact verified commit selection');
-      item.delivery.bos = { status: 'succeeded', selection: realSelection(state, item), resultCodes: [...input.receipt.resultCodes], at: now(), ...(input.evidenceRef ? { evidenceRef: text(input.evidenceRef, 'evidenceRef') } : {}),
+      item.delivery.bos = { status: 'succeeded', selection: realSelection(state, item, verifyCommit), resultCodes: [...input.receipt.resultCodes], at: now(), ...(input.evidenceRef ? { evidenceRef: text(input.evidenceRef, 'evidenceRef') } : {}),
         ...(state.schema === HIERARCHY_SCHEMA ? { requirementCode: item.id, codeOwnerRequirementCode: codeOwner(state, item).id, linkProject: input.receipt.linkProject } : {}) };
     }
     if (phase === 'push') {
@@ -445,39 +507,46 @@ function applyCore(state, command, input) {
     if (input.evidenceRef) item.delivery[phase].evidenceRef = text(input.evidenceRef, 'evidenceRef');
   }
   item.history.push({ event: phase, status: item.delivery[phase].status, at: now(), ...(input.durationMs === undefined ? {} : { durationMs: input.durationMs }) });
-  if (completed(state, item)) { item.claim = null; item.publication = null; }
+  if (completed(state, item, verifyCommit)) { item.claim = null; item.publication = null; }
   return state;
 }
 function apply(state, command, input) {
   // Reclaim legacy Git leases before checking another publisher; receipt and
   // inherited-reference validation still runs after each successful mutation.
   for (const item of state.demands) if (gitFinished(state, item)) item.publication = null;
-  const result = applyCore(state, command, input);
-  refreshReferences(state);
+  const verifyCommit = createCommitVerifier();
+  const result = applyCore(state, command, input, verifyCommit);
+  refreshReferences(state, verifyCommit);
   return result;
 }
-function readyForClaim(state, item) {
-  return item.decision.status === 'passed' && groupReady(state, item) && !completed(state, item) && !item.claim &&
+function readyForClaim(state, item, verifyCommit = createCommitVerifier()) {
+  return item.decision.status === 'passed' && groupReady(state, item) && !completed(state, item, verifyCommit) && !item.claim &&
     (mode(item) !== 'parent' || codeOwner(state, item).delivery.commit.status === 'succeeded');
 }
-function summarize(state, kind = 'accepted') {
-  const groups = {
-    accepted: state.demands.filter(item => item.decision.status === 'passed'),
-    delivered: state.demands.filter(item => completed(state, item)),
-    failed: state.demands.filter(item => item.decision.status === 'failed'),
-    deferred: state.demands.filter(item => item.decision.status === 'deferred'),
-    pending: state.demands.filter(item => item.decision.status === 'pending')
-  };
-  if (!groups[kind]) fail('Unknown summary kind');
-  const csv = idsCsv(groups[kind].map(item => item.id));
-  return { kind, count: groups[kind].length, ids: csv ? csv.split(',') : [], csv, deliveryActions: state.scope.deliveryActions,
-    ...(state.schema === HIERARCHY_SCHEMA ? { groupCompletion: state.demands.filter(item => !item.parentId).map(root => {
+function summarize(state, kind = 'accepted', includeGroup = true) {
+  if (!['accepted', 'delivered', 'failed', 'deferred', 'pending'].includes(kind)) fail('Unknown summary kind');
+  const needsGroup = includeGroup && state.schema === HIERARCHY_SCHEMA;
+  const delivered = new Set();
+  if (kind === 'delivered' || needsGroup) {
+    const verifyCommit = createCommitVerifier();
+    for (const item of state.demands) {
+      if (completed(state, item, verifyCommit)) delivered.add(item.id);
+    }
+  }
+  const demands = kind === 'delivered'
+    ? state.demands.filter(item => delivered.has(item.id))
+    : state.demands.filter(item => item.decision.status === (kind === 'accepted' ? 'passed' : kind));
+  const csv = idsCsv(demands.map(item => item.id));
+  const verification = includeGroup ? demands.filter(item => item.decision.snapshot).map(item => ({ id: item.id, ...compareEvidence(state, item) })) : [];
+  return { kind, count: demands.length, ids: csv ? csv.split(',') : [], csv, deliveryActions: state.scope.deliveryActions,
+    ...(verification.length ? { verification } : {}),
+    ...(needsGroup ? { groupCompletion: state.demands.filter(item => !item.parentId).map(root => {
       const members = state.demands.filter(item => item.id === root.id || item.parentId === root.id);
-      return { id: root.id, ids: members.map(item => item.id), completed: members.every(item => completed(state, item)) };
+      return { id: root.id, ids: members.map(item => item.id), completed: members.every(item => delivered.has(item.id)) };
     }) } : {}) };
 }
 function render(state, kind = 'accepted', format = 'markdown') {
-  const result = summarize(state, kind);
+  const result = summarize(state, kind, format === 'json');
   if (format === 'json') return JSON.stringify(result, null, 2);
   if (format === 'csv') return result.csv;
   if (format !== 'markdown') fail('Unknown report format');
@@ -488,7 +557,7 @@ function render(state, kind = 'accepted', format = 'markdown') {
 }
 function main(argv = process.argv.slice(2)) {
   try {
-    if (argv[0] === '--help') { process.stdout.write('acceptance-session.js <init|authorize|decide|claim|publish|inherit|record|reconcile-bos|release|status|next|report> --directory <project task dir> [--input-file file|--stdin] [--id demand] [--kind accepted|delivered|failed|deferred|pending] [--format markdown|json|csv]\n'); return 0; }
+    if (argv[0] === '--help') { process.stdout.write('acceptance-session.js <init|authorize|decide|claim|publish|inherit|record|reconcile-bos|release|status|next|report|capture-evidence> --directory <project task dir> [--input-file file|--stdin] [--id demand] [--kind accepted|delivered|failed|deferred|pending] [--format markdown|json|csv]\n'); return 0; }
     const command = argv.shift(), options = {};
     while (argv.length) {
       const key = argv.shift();
@@ -499,11 +568,24 @@ function main(argv = process.argv.slice(2)) {
     const directory = path.resolve(text(options.directory, 'directory'));
     if (command === 'report') { process.stdout.write(`${render(load(directory), options.kind, options.format)}\n`); return 0; }
     if (command === 'next') {
-      const state = load(directory), candidates = state.demands.filter(item => readyForClaim(state, item)).sort((a,b) => a.decision.at.localeCompare(b.decision.at));
+      const state = load(directory);
+      const verifyCommit = createCommitVerifier();
+      const candidates = state.demands.filter(item => readyForClaim(state, item, verifyCommit)).sort((a,b) => a.decision.at.localeCompare(b.decision.at));
       process.stdout.write(JSON.stringify({ next: candidates[0] || null }, null, 2) + '\n'); return 0;
     }
     if (command === 'status' && options.id) {
-      const state = load(directory); process.stdout.write(JSON.stringify({ scopeHash: state.scopeHash, authorizations: state.authorizations, demand: demand(state, { id: options.id }) }, null, 2) + '\n'); return 0;
+      const state = load(directory), item = demand(state, { id: options.id });
+      const result = { scopeHash: state.scopeHash, authorizations: state.authorizations, demand: item,
+        ...(item.decision.snapshot ? { verification: compareEvidence(state, item) } : {}) };
+      process.stdout.write(JSON.stringify(result, null, 2) + '\n'); return 0;
+    }
+    if (command === 'capture-evidence') {
+      if (options.stdin && options['input-file']) fail('Choose one structured input source');
+      const input = options.stdin ? JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, '')) :
+        options['input-file'] ? json(options['input-file']) : {};
+      const state = load(directory);
+      const result = captureEvidence(state, demand(state, { id: options.id }), input);
+      process.stdout.write(JSON.stringify(result, null, 2) + '\n'); return 0;
     }
     if (command === 'status') { process.stdout.write(`${JSON.stringify(load(directory), null, 2)}\n`); return 0; }
     if (!!options.stdin === !!options['input-file']) fail('Choose --input-file or --stdin for structured input');

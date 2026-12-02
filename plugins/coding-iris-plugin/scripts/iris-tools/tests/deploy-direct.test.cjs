@@ -312,6 +312,7 @@ test('real Atelier adapter uses read timestamp and surfaces per-document errors'
  const result=await run({...f,adapter,kind:'backend'});
  assert.equal(result.status,'compile-failed');assert.equal(conditional,true);
  assert.ok(result.details.compilation.errors.some(e=>e.document==='Demo.0.cls'));
+ assert.deepEqual(result.details.compilation.documentOutcomes,[{document:'Demo.0.cls',outcome:'failed'}]);
 });
 
 test('compile CLI backfills generated Storage without Git, and plan never connects',async t=>{
@@ -322,8 +323,18 @@ test('compile CLI backfills generated Storage without Git, and plan never connec
   res.setHeader('Set-Cookie','CSPSESSIONID=deploy-fixture; Path=/api/atelier/');let body='';req.on('data',x=>body+=x);req.on('end',()=>{
   requests++;
   if(req.method==='PUT'){puts++;content=JSON.parse(body).content;}
-  if(req.url.includes('/action/compile')){compiles++;if(!content.includes('Storage Default'))content.splice(content.lastIndexOf('}'),0,'Storage Default','{','<Type>%Storage.Persistent</Type>','}');}
-  res.end(JSON.stringify({status:{errors:[]},result:{content:req.url.includes('/action/compile')?[]:content,ts:'2026-01-01 00:00:00.000',enc:false},console:[]}));
+  const compiling=req.url.includes('/action/compile');
+  const console=[];
+  if(compiling){
+   compiles++;
+   const className=JSON.parse(body)[0].slice(0,-4);
+   if(!content.includes('Storage Default')){
+    content.splice(content.lastIndexOf('}'),0,'Storage Default','{','<Type>%Storage.Persistent</Type>','}');
+    console.push('Compiling class '+className);
+   }else console.push('Class '+className+' is up-to-date.');
+   console.push('Compilation finished successfully.');
+  }
+  res.end(JSON.stringify({status:{errors:[]},result:{content:compiling?[]:content,ts:'2026-01-01 00:00:00.000',enc:false},console}));
  });});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>{server.closeAllConnections();server.close();});
@@ -340,10 +351,12 @@ test('compile CLI backfills generated Storage without Git, and plan never connec
  const planned=await invoke([]);assert.equal(planned.code,0,planned.out+planned.err);assert.equal(requests,0);
  const original=fs.readFileSync(f.files[0].localPath),deployed=await invoke(['--execute']);
  assert.equal(deployed.code,0,deployed.out+deployed.err);assert.equal(JSON.parse(deployed.out).status,'verified');
+ assert.equal(JSON.parse(deployed.out).compilation.documentOutcomes[0].outcome,'regenerated');
  assert.equal(puts,1);assert.equal(compiles,1);assert.equal(fs.existsSync(path.join(f.dir,'.git')),false);
  assert.ok(fs.readFileSync(f.files[0].localPath,'utf8').includes('Storage Default'));
  assert.ok(fs.readFileSync(f.files[0].localPath,'utf8').startsWith(original.toString().split('}')[0]));
  const again=await invoke(['--execute']);assert.equal(again.code,0,again.out+again.err);assert.equal(puts,1);assert.equal(compiles,2);
+ assert.equal(JSON.parse(again.out).compilation.documentOutcomes[0].outcome,'up-to-date');
  assert.equal(JSON.parse(again.out).files[0].storageSynced,false);
  // Source backfill must not bypass managed night frozen-version review.
  fs.writeFileSync(f.files[0].localPath,original);

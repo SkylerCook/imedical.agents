@@ -314,6 +314,8 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 
 框架推送新标版提交前检查实际提交对象的完整消息。Git 2.54+ 可对选定的标版业务仓另行启用本地格式钩子，已有钩子继续运行。 [标版提交格式](plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
 
+交付快进后的[只读复核](plugins/demand-delivery-plugin/references/commit-upstream-check.md)列出上游提交和本地文件交集。批次可关联验收时的源码快照，交付时按差异标注复验范围。BOS 交付工具可读取[结构化补录结果](plugins/bos-plugin/references/code-update-log.md#请求与结果)。
+
 ### coding-iris-plugin
 
 负责 IRIS/ObjectScript/CSP/JavaScript/HISUI 编码能力：
