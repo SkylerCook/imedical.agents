@@ -14,7 +14,7 @@ const { normalizeMessage } = require('../lib/log-parse');
 const { buildItem } = require('../lib/items');
 const { buildIndex } = require('../lib/owner-index');
 const {
-  buildClusters, groupClusters, ignoreIncludes, isIgnoredItem,
+  buildClusters, groupClusters, ignoreIncludes, ignoreBusinessLevels, isIgnoredItem,
 } = require('../lib/classify');
 const { locateLogSites } = require('../lib/log-site-locate');
 
@@ -142,13 +142,14 @@ async function cmdCollect(cfg, args, ctx) {
   const result = await fetchWindow(conn, envCfg, cfg, win, limit);
   const slowRaw = Array.isArray((result.slow || {}).messages) ? result.slow.messages : [];
   const includes = ignoreIncludes(cfg);
+  const ignoreLevels = ignoreBusinessLevels(cfg);
   const seen = new Set();
   const items = [];
   let duplicateCount = 0;
   let noiseCount = 0;
   const push = (raw, kind) => {
     const msg = normalizeMessage(raw);
-    if (includes.length > 0 && includes.some((s) => `${msg.message}\n${msg.fullMessage}`.includes(s))) {
+    if (isIgnoredItem({ message: msg.message, fullMessage: msg.fullMessage }, includes, ignoreLevels)) {
       noiseCount += 1;
       return;
     }
@@ -195,7 +196,8 @@ function cmdClassify(cfg, args, ctx) {
   const payload = readJson(rawFile, '原始采集文件');
   const rawItems = Array.isArray(payload.items) ? payload.items : [];
   const includes = ignoreIncludes(cfg);
-  const items = rawItems.filter((it) => !isIgnoredItem(it, includes));
+  const ignoreLevels = ignoreBusinessLevels(cfg);
+  const items = rawItems.filter((it) => !isIgnoredItem(it, includes, ignoreLevels));
   const index = buildIndex(cfg, { repoRoot: ctx.repoRoot });
   const clusters = buildClusters(items, index, cfg);
   const groups = groupClusters(clusters, cfg);

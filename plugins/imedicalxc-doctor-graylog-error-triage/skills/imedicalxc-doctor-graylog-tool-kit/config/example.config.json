@@ -39,6 +39,7 @@
   },
   "filters": {
     "ignoreMessageIncludes": [],
+    "ignoreBusinessErrorLevels": ["信息"],
     "ignoreLoggerPrefixes": []
   },
   "severity": {

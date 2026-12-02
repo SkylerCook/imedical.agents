@@ -61,6 +61,8 @@ const sites = toolkit.logSiteLocate.locateLogSites(cfg, appOnlyClusters, { repoR
 
 规则数据全部来自配置（`ownerGroups` / `severity` / `disposition` / `classify`），代码里只有兜底默认值。换系统复用时只改配置，不改代码。
 
+噪音硬过滤（采集与分类两侧都生效）：`filters.ignoreMessageIncludes` 为消息子串命中即丢弃；`filters.ignoreBusinessErrorLevels` 为统一日志「错误级别为：」中文值命中即丢弃，默认 `["信息"]`，置 `[]` 关闭。
+
 ## 作为 CLI 使用
 
 ```bash

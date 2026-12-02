@@ -68,6 +68,11 @@ node bin/imedicalxc-doctor-graylog-tool-kit.js locate   --config cfg.json --clas
 - `ownerGroups.infra.repos|packagePrefixes|loggerPrefixes`：基础设施公共仓；
 - `ownerGroups.external.appGroups|packagePrefixes|loggerPrefixes`：他组映射（app 名关键字、包前缀、logger 缩写）。
 
+噪音硬过滤（采集与分类两侧都生效）：
+
+- `filters.ignoreMessageIncludes`：消息包含任一子串即丢弃；
+- `filters.ignoreBusinessErrorLevels`：统一日志「错误级别为：」后的中文值命中即丢弃，默认 `["信息"]`，置 `[]` 关闭。
+
 ## 安全边界
 
 - Graylog 只读；不执行任何写操作。

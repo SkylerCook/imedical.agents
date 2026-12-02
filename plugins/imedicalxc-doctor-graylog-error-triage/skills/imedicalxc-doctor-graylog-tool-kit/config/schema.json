@@ -60,6 +60,7 @@
       "type": "object",
       "properties": {
         "ignoreMessageIncludes": { "type": "array", "items": { "type": "string" }, "description": "消息包含任一子串即丢弃（采集与分类两侧都生效）" },
+        "ignoreBusinessErrorLevels": { "type": "array", "items": { "type": "string" }, "default": ["信息"], "description": "统一日志「错误级别为：」后的中文值命中即丢弃（默认 [\"信息\"]，置 [] 关闭）；采集与分类两侧都生效" },
         "ignoreLoggerPrefixes": { "type": "array", "items": { "type": "string" } }
       }
     },

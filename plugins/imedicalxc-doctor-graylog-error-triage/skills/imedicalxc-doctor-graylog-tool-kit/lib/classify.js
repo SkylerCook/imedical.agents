@@ -121,16 +121,33 @@ function itemDisposition(it, business, disp) {
   return 'log-level-review';
 }
 
-// 噪音过滤：配置 filters.ignoreMessageIncludes 命中的消息不采集、不分析、不进巡检结果
+// 噪音过滤：配置命中的消息不采集、不分析、不进巡检结果
+// - filters.ignoreMessageIncludes：消息包含任一子串即丢弃；
+// - filters.ignoreBusinessErrorLevels：按统一日志「错误级别为：」中文值丢弃，默认 ["信息"]，置 [] 关闭。
+// 采集侧由 CLI/消费方过滤，分类侧 buildClusters 再兜底一次，保证直接调用库时也生效。
 function ignoreIncludes(cfg) {
   const list = ((cfg.filters || {}).ignoreMessageIncludes) || [];
   return (Array.isArray(list) ? list : [list]).map(String).filter(Boolean);
 }
 
-function isIgnoredItem(it, includes) {
-  if (includes.length === 0) return false;
+function ignoreBusinessLevels(cfg) {
+  const f = cfg.filters || {};
+  const list = Object.prototype.hasOwnProperty.call(f, 'ignoreBusinessErrorLevels')
+    ? f.ignoreBusinessErrorLevels
+    : ['信息'];
+  return (Array.isArray(list) ? list : [list])
+    .map((x) => String(x).trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function isIgnoredItem(it, includes, ignoreLevels) {
   const text = String(it.fullMessage || it.message || '');
-  return includes.some((s) => text.includes(s));
+  if (includes.length > 0 && includes.some((s) => text.includes(s))) return true;
+  if (ignoreLevels && ignoreLevels.length > 0) {
+    const lvl = parseBusinessErrorLevel(text);
+    if (lvl && ignoreLevels.includes(lvl)) return true;
+  }
+  return false;
 }
 
 function dispositionBasis(c) {
@@ -167,11 +184,13 @@ function buildClusters(items, index, cfg) {
   const maxSampleChars = Number((cfg.output || {}).maxSampleMessageChars) || 1200;
   const rules = businessRules(cfg);
   const dispRules = dispositionRules(cfg);
+  const ignoreLevels = ignoreBusinessLevels(cfg);
   const thresholdMs = Number((cfg.query || {}).slowThresholdMs) > 0 ? Number(cfg.query.slowThresholdMs) : 15000;
   const frameworkPrefixes = (cfg.classify || {}).frameworkPrefixes || [];
   const map = new Map();
 
   for (const it of items) {
+    if (ignoreLevels.length > 0 && isIgnoredItem(it, [], ignoreLevels)) continue;
     const res = oi.classify(it, index);
     const hash = it.errorHash || `nohash-${it.id}`;
     const kind = it.kind === 'slow' ? 'slow' : 'error';
@@ -477,5 +496,5 @@ function groupClusters(clusters, cfg) {
 module.exports = {
   DEFAULT_BUSINESS, DEFAULT_DISPOSITION, DISPOSITION_PRIORITY, ORIGIN_PRIORITY,
   itemSourceSite, businessRules, isBusinessItem, dispositionRules, simpleExceptionName,
-  itemDisposition, ignoreIncludes, isIgnoredItem, dispositionBasis, buildClusters, groupClusters,
+  itemDisposition, ignoreIncludes, ignoreBusinessLevels, isIgnoredItem, dispositionBasis, buildClusters, groupClusters,
 };
