@@ -6732,21 +6732,28 @@ tree-icon tree-file显示默认的文件图标
   font-weight: 600;
   color: #00479D;
 }
-body[data-theme="bgdark"] .pic-sysst-nodata,
-body[data-theme="bgdark"] .pic-sysst-nodata-msg,
-body[data-theme="bgdark"] .pic-sysst-welcome {
-  opacity: 0.8;
+.pic-sysst-nodata-region {
+  background: url(icons/vben/sysst/nodata_region.svg) center center no-repeat;
+  background-size: contain;
 }
+body[data-theme="bgdark"] .pic-sysst-e403,
+body[data-theme="bgdark"] .pic-sysst-e404,
+body[data-theme="bgdark"] .pic-sysst-e500,
+body[data-theme="bgdark"] .pic-sysst-nodata-msg,
+body[data-theme="bgdark"] .pic-sysst-welcome,
+body[data-theme="bgdark"] .pic-sysst-timeout-relogon {
+  opacity: 0.8;
+  filter: alpha(opacity=80);
+}
+body[data-theme="bgdark"] .pic-sysst-nodata,
 body[data-theme="bgdark"] .pic-sysst-nodata-region,
 body[data-theme="bgdark"] .pic-sysst-nodata-region-bgsize75 {
   opacity: 0.7;
+  filter: alpha(opacity=70);
 }
 body[data-theme="bgdark"] .pic-about-imedical-logo {
   background: url(icons/vben/about/imedical_logo_dark.svg) center center no-repeat;
   background-size: contain;
-}
-body[data-theme="bgdark"] .pic-sysst-nodata-region {
-  background: url(icons/vben/sysst/nodata_region_dark.svg) center center no-repeat;
 }
 body[data-theme="bgdark"] .pic-about-dhcc-digitalmed:before {
   color: #008FFF;
@@ -6805,6 +6812,7 @@ body {
   --switchbox-off-bgcolor: #CCCCCC;
   --switchbox-disable-off-bgcolor: #EBEBEB;
   --switchbox-disable-circle-bgcolor: #FFFFFF;
+  --slider-track-bgcolor: #EBECEF;
   --input-invalid-bgcolor: #fff0f0;
   --input-invalid-tooltip-bgcolor: #fff0f0;
   --input-invalid-tooltip-color: #fc494f;
@@ -6888,6 +6896,7 @@ body[data-theme=bgliteblue] {
   --switchbox-off-bgcolor: #CCCCCC;
   --switchbox-disable-off-bgcolor: #EBEBEB;
   --switchbox-disable-circle-bgcolor: #FFFFFF;
+  --slider-track-bgcolor: #E7EDF5;
   --input-invalid-bgcolor: #fff0f0;
   --input-invalid-tooltip-bgcolor: #fff0f0;
   --input-invalid-tooltip-color: #fc494f;
@@ -6971,6 +6980,7 @@ body[data-theme=bgdark] {
   --switchbox-off-bgcolor: #8E8F99;
   --switchbox-disable-off-bgcolor: #64647B;
   --switchbox-disable-circle-bgcolor: #B2B2BE;
+  --slider-track-bgcolor: #4B4D62;
   --input-invalid-bgcolor: #32354D;
   --input-invalid-tooltip-bgcolor: #C0434E;
   --input-invalid-tooltip-color: #FFFFFF;
@@ -7044,6 +7054,14 @@ h2 {
   color: #FC494F;
   vertical-align: bottom;
   line-height: 100%;
+}
+/* 通用样式：标签单元格用于多行控件（如备注textarea）所在行，顶部对齐并下移12px与首行文字对齐 */
+body td.required-label,
+body div.required-label,
+body span.required-label,
+body label.required-label {
+  vertical-align: top;
+  padding-top: 10px;
 }
 a {
   color: var(--primary-color);
@@ -9960,7 +9978,6 @@ wanghc 20180516 .big后移，在ie7下这种选择器会变成最后一个类选
   align-items: center;
 }
 .datagrid-header .datagrid-cell span:first-child {
-  line-height: 14px;
   display: inline-block;
   padding-bottom: 2px;
 }
@@ -11774,9 +11791,15 @@ input.numberbox.textbox {
   padding-left: 0px;
   margin-left: 10px;
 }
+/* 滑块（vben：海蓝/天蓝/夜间）
+ * 轨道 8px 圆角，已选区间由 .slider-fill 填充，滑块为白色描边圆点
+ * 颜色变量见 variables.less：--slider-track-bgcolor（轨道底色）
+ * 已选区间 = --primary-color，禁用态 = --primary-btn-disable-bgcolor
+ */
 .slider-disabled {
-  opacity: 0.5;
-  filter: alpha(opacity=50);
+  /* 禁用态用颜色区分（轨道/圆点变浅），不再整体降低透明度 */
+  opacity: 1;
+  filter: none;
 }
 .slider-h {
   height: 22px;
@@ -11786,20 +11809,50 @@ input.numberbox.textbox {
 }
 .slider-inner {
   position: relative;
-  height: 6px;
+  height: 8px;
   top: 7px;
-  border-width: 1px;
+  border-width: 0;
   border-style: solid;
-  border-radius: 5px;
+  border-radius: 4px;
+  background: var(--slider-track-bgcolor, #EBECEF);
+  cursor: pointer;
+}
+/* 已选区间：宽度/高度由 slider.js 根据当前值计算 */
+.slider-fill {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary-color, #3047A9);
+  pointer-events: none;
 }
 .slider-handle {
   position: absolute;
   display: block;
   outline: none;
+  box-sizing: border-box;
   width: 20px;
   height: 20px;
-  top: -7px;
+  top: -6px;
   margin-left: -10px;
+  background: #FFFFFF;
+  border: 2px solid var(--primary-color, #3047A9);
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 1;
+}
+.slider-disabled .slider-inner {
+  cursor: default;
+}
+.slider-disabled .slider-fill {
+  background: var(--primary-btn-disable-bgcolor, #C9D1F0);
+}
+.slider-disabled .slider-handle {
+  border-color: var(--primary-btn-disable-bgcolor, #C9D1F0);
+  cursor: default;
 }
 .slider-tip {
   position: absolute;
@@ -11808,6 +11861,7 @@ input.numberbox.textbox {
   font-size: 12px;
   white-space: nowrap;
   top: -22px;
+  color: var(--default-font-color, #000000);
 }
 .slider-rule {
   position: relative;
@@ -11820,6 +11874,7 @@ input.numberbox.textbox {
   height: 5px;
   border-width: 0 0 0 1px;
   border-style: solid;
+  border-color: var(--input-border-color, #CCCCCC);
 }
 .slider-rulelabel {
   position: relative;
@@ -11829,15 +11884,22 @@ input.numberbox.textbox {
   position: absolute;
   display: inline-block;
   font-size: 12px;
+  color: var(--default-font-color, #000000);
 }
 .slider-v .slider-inner {
-  width: 6px;
+  width: 8px;
   left: 7px;
   top: 0;
   float: left;
 }
+.slider-v .slider-fill {
+  width: 100%;
+  height: 0;
+  top: auto;
+  bottom: 0;
+}
 .slider-v .slider-handle {
-  left: 3px;
+  left: 50%;
   margin-top: -10px;
 }
 .slider-v .slider-tip {
@@ -11860,19 +11922,6 @@ input.numberbox.textbox {
   float: left;
   top: 0;
   left: 23px;
-}
-.slider-handle {
-  background: url('images/slider_handle.png') no-repeat;
-}
-.slider-inner {
-  border-color: #95B8E7;
-  background: #E0ECFF;
-}
-.slider-rule span {
-  border-color: #95B8E7;
-}
-.slider-rulelabel span {
-  color: #000000;
 }
 .menu {
   position: absolute;
@@ -14003,14 +14052,17 @@ label.hischeckbox_square-blue.radio.right {
   border-radius: 0 0 6px 6px;
 }
 /*inverse时，一般无title，content内容居中，把title下边距设置成0,content上设置成15px*/
+.webui-popover-inverse .webui-popover-inner {
+  background-color: rgba(0, 0, 0, 0.7);
+}
 .webui-popover-inverse .webui-popover-content {
-  background-color: #333;
+  background-color: transparent;
   color: #eee;
   padding: 15px 14px;
 }
 .webui-popover-inverse .webui-popover-title {
-  background: #333;
-  border-bottom: 1px solid #333;
+  background: transparent;
+  border-bottom: 1px solid transparent;
   color: #eee;
   padding-bottom: 0px;
 }
@@ -14068,10 +14120,10 @@ label.hischeckbox_square-blue.radio.right {
   background: var(--input-bgcolor);
 }
 .webui-popover-inverse > .webui-arrow {
-  background: #333;
+  background: rgba(0, 0, 0, 0.7);
 }
 .webui-popover.webui-popover-inverse {
-  background-color: #333;
+  background-color: transparent;
 }
 .webui-popover.bottom .webui-arrow,
 .webui-popover.bottom-right .webui-arrow,
@@ -14124,6 +14176,31 @@ label.hischeckbox_square-blue.radio.right {
 .webui-popover.left-top,
 .webui-popover.left-bottom {
   margin-left: -10px;
+}
+/*反色时箭头为半透明，裁掉与浮层重叠的一半，避免透明度叠加导致三角区颜色变深*/
+.webui-popover-inverse.bottom > .webui-arrow,
+.webui-popover-inverse.bottom-right > .webui-arrow,
+.webui-popover-inverse.bottom-left > .webui-arrow {
+  -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.webui-popover-inverse.top > .webui-arrow,
+.webui-popover-inverse.top-right > .webui-arrow,
+.webui-popover-inverse.top-left > .webui-arrow {
+  -webkit-clip-path: polygon(0 0, 0 100%, 100% 100%);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+.webui-popover-inverse.left > .webui-arrow,
+.webui-popover-inverse.left-top > .webui-arrow,
+.webui-popover-inverse.left-bottom > .webui-arrow {
+  -webkit-clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.webui-popover-inverse.right > .webui-arrow,
+.webui-popover-inverse.right-top > .webui-arrow,
+.webui-popover-inverse.right-bottom > .webui-arrow {
+  -webkit-clip-path: polygon(0 0, 100% 0, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .comboq {
   box-sizing: border-box;

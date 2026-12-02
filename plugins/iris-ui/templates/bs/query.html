@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>标准查询</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="frame query-frame">
+    <div class="panel-slot"><section id="queryPanel">
+        <form id="filters" class="fields">
+            <label class="field">名称 <input class="textbox" name="name" id="name"></label>
+            <label class="field">分类 <select class="hisui-combobox" id="category" data-options="editable:false,width:120">
+                <option value="">全部</option><option>常规</option><option>复核</option></select></label>
+            <button type="submit" class="hisui-linkbutton">查询</button>
+        </form>
+    </section></div>
+    <section class="grid-slot" id="resultsPanel" aria-label="查询结果">
+        <table id="queryGrid"></table>
+        <div id="gridCommands" class="grid-toolbar"><a id="batchAction" href="#" class="hisui-linkbutton"
+            data-options="plain:true,iconCls:'icon-ok',disabled:true">批量处理</a></div>
+    </section>
+</main>
+<script>
+$(function () {
+
+    var all = uiExample.records();
+    var grid = $("#queryGrid");
+    $("#queryPanel").panel({title:"单据查询",iconCls:"icon-panel-brand",border:false});
+    function sync() {
+        var checked = grid.datagrid("getChecked");
+        $("#batchAction").linkbutton(checked.length && checked.every(function (r) { return r.status === "待处理"; }) ? "enable" : "disable");
+    }
+    var frozen = [{field:"check",checkbox:true}, {field:"action",title:"操作",width:75,fixed:true,align:"center",
+        formatter:function () { return $.fn.marybtnbar ? "" : '<a href="#" class="row-detail">查看</a>'; }}];
+    var columns = uiExample.columns();
+    // Keep short business values legible and let the name column use the remaining space.
+    columns.forEach(function (column) { column.fixed = column.field !== "name"; });
+    grid.datagrid($.extend(uiExample.gridOptions(), {toolbar:"#gridCommands",data:all,frozenColumns:[frozen],columns:[columns],
+        singleSelect:false,checkOnSelect:false,selectOnCheck:false,
+        onCheck:sync,onUncheck:sync,onCheckAll:sync,onUncheckAll:sync,onLoadSuccess:function () {
+            var panel = $(this).datagrid("getPanel");
+            function showDetails(row) { uiExample.result(row.id + "　" + row.name + "　" + row.status); }
+            if ($.fn.marybtnbar) {
+                // The host owns this optional component. A fixed action needs only an in-memory button definition.
+                var buttons = [{text:"查看", iconCls:"icon-search"}];
+                grid.datagrid("getRows").forEach(function (row, index) {
+                    var cell = panel.find('tr[datagrid-row-index="' + index + '"] td[field="action"] > .datagrid-cell');
+                    cell.marybtnbar({url:"", toolbarMode:false, autoCollapse:false,
+                        barCls:"background:none;justify-content:center;", data:buttons,
+                        onClick:function () { showDetails(row); }});
+                });
+            } else {
+                panel.find("a.row-detail").linkbutton({plain:true,iconCls:"icon-search"}).on("click",function (event) {
+                    event.preventDefault(); event.stopPropagation();
+                    var index = $(this).closest("tr[datagrid-row-index]").attr("datagrid-row-index");
+                    showDetails(grid.datagrid("getRows")[Number(index)]);
+                });
+            }
+            sync();
+        }}));
+    // This standalone grid is inside a flex region, outside a HISUI layout resize cycle.
+    window.addEventListener("resize", function () { grid.datagrid("resize"); });
+    function filterRows() {
+        var name = $("#name").val().trim(), category = $("#category").combobox("getValue");
+        grid.datagrid("clearChecked");
+        grid.datagrid("loadData", all.filter(function (r) {
+            return (!category || r.category === category) && r.name.indexOf(name) !== -1;
+        }));
+    }
+    $("#filters").on("submit", function (event) { event.preventDefault(); filterRows(); });
+    $("#batchAction").on("click", function (event) {
+        event.preventDefault();
+        if ($(this).linkbutton("options").disabled) return;
+        grid.datagrid("getChecked").forEach(function (row) { row.status = "已处理"; });
+        filterRows();
+    });
+});
+</script>
+</body></html>

@@ -43,6 +43,7 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 
 | 我想做什么 | 推荐入口 | 应提供的信息 |
 |---|---|---|
+| 开工前核对哪些行为要改、哪些要保留 | [demand-clarify](#demand-clarification-plugin) | 原始需求或 BOS 编号，已有的业务约定和用户补充说明 |
 | 初始化 BOS 个人配置或接入项目 | [bos-init](#bos-plugin) | 明确个人初始化或目标项目接入；凭据只在仓外配置中填写 |
 | 查询 BOS 待办、历史或详情 | [bos-demand-query](#bos-plugin) | 查询模式或需求编号，按需补充日期和筛选条件 |
 | 处理已有 BOS 需求 | [bos-demand-handle](#bos-plugin) | 需求编号或充分正文、目标工程和操作范围 |
@@ -54,6 +55,7 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 | 明确的 IRIS 前端或后端修改 | [iris-frontend-coding / iris-backend-coding](#coding-iris-plugin) | 页面或类方法、预期行为 |
 | 前后端混合或不清楚改哪里 | [iris-coding](#coding-iris-plugin) | 功能入口、需求和范围 |
 | 查业务资料、API 或调用关系 | [知识与元数据入口](#coding-iris-plugin)、[IRIS 图谱](#iris-codegraph)、[CodeGraph 查询](#codegraph-query) | 问题、符号、来源或源码范围 |
+| 按模板生成配置菜单介绍、纳标材料等业务文档 | [generate-document](#document-generation-plugin) | 模板、代码、截图、文字或已有文档，按已确认的事实生成成稿 |
 | 解析 Word、PDF 或 Excel | [extract-doc-ingest](#extract-doc) | 文档路径、是否需要版面结构 |
 | 按接口规范开发接口 | [iris-interface-dev](#iris-interface-dev) | 规范、字段语义、已确认计划 |
 | 接入第三方预约挂号平台 | [iris-external-reg](#iris-external-reg) | 平台协议、业务映射和工程入口 |
@@ -85,9 +87,15 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 
 一次请求尽量给齐：**目标工程、文件或对象、预期结果、允许的操作范围**。涉及翻译补充目标语言，涉及表单补充 CA/CR，涉及接口补充规范与字段确认情况。连接信息由 Agent 从工程已有配置读取，不粘贴到通用手册或能力文件中。
 
+## demand-clarification-plugin
+
+可以请求：“列表要增加按科室筛选。请先核对不选科室时的查询范围，列出验收例。” [demand-clarify](../../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) 会从原需求和现有查询入口核对默认范围，在当前任务里列出要保留的行为，以及选择科室和不选科室时各应看到什么。若还想调整默认范围，会单列为待确认的业务变化。
+
 ## demand-delivery-plugin
 
 使用 [demand-commit](../../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md) 的 `--plan` 为已验证改动生成方案，明确 `--commit` 才执行本地提交；push 独立授权。当前用户或项目约定须明确 standard/project、标题与精确文件，默认要求数字需求号，无需 IRIS profile。project 提前开发尚无编号时，显式使用 `demand-commit --plan --no-id` 或 `demand-commit --commit --no-id`；仅该参数不产生提交授权，standard 仍须编号。
+
+新标版提交在框架推送前按实际 SHA 核对完整消息。选定的标版业务仓可用 Git 2.54+ 显式启用本地格式钩子，已有共享钩子继续生效。 [标版提交格式](../../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
 
 上游更新与需求无交集、内容和消息未变时，按[同步复核协议](../../plugins/demand-delivery-plugin/references/commit-upstream-check.md#head-前进后的自动接续)由 Agent 重新 plan 后沿用已有授权接续。技能自行同步，有无 hook 均适用；`--plan` 仍不联网或提交。
 
@@ -191,6 +199,7 @@ connected 项目按需导出示例：“处理这份 project 需求，准备修�
 | [iris-coding](../../plugins/coding-iris-plugin/skills/iris-coding/SKILL.md) | 修改这个功能，先查明前后端调用链，再完成范围内实现。 | 提供功能入口和需求；产出任务路由、相关前后端变更及验证说明。 |
 | [iris-demand-promote](../../plugins/coding-iris-plugin/skills/iris-demand-promote/SKILL.md) | 先评估将 DEV 的指定提交移植到指定 PRD 仓库的范围和基线。 | 明确两个仓库、提交及服务器基线读取范围；授权实施后形成 PRD 本地提交，不部署。 |
 | [iris-deploy](../../plugins/coding-iris-plugin/skills/iris-deploy/SKILL.md) | 将这些文件部署到已指定环境并检查编译。 | connected 且已确认 project＋intent-first-on-demand-export 时先同步、合并复审并绑定 source plan；正式批准绑定当前冻结摘要。connected 下未命中该分支的工程沿原 direct/guarded 契约，offline 停止医院部署。失败先诊断并在原授权内有限恢复，明确编译错误与未知结果分开；实际人工决策才提问，详见[恢复协议](../../plugins/coding-iris-plugin/references/deployment-protection.md#失败恢复与授权)。按[验证契约](../../plugins/coding-iris-plugin/rules/iris_deploy_checklist.md#验证)复用回执并分流附加检查，分别报告上传、编译及最终回读、Storage 和业务验证；回填失败不能报告验证通过，冻结源码变化后复审。 |
+| [iris-deploy-package](../../plugins/coding-iris-plugin/skills/iris-deploy-package/SKILL.md) | 给这个模块准备现场首装包；下次按已安装版本出增量。 | 交付对象和资源包、必要的初始化 SQL、依赖与导入顺序清单，注明实际验证范围。 |
 | [iris-xml-export](../../plugins/coding-iris-plugin/skills/iris-xml-export/SKILL.md) | 先和我确定这个模块需要的对象，再从确认环境导出一个 XML 部署包。 | Agent 分析候选、核对动态依赖并确认准确清单；包来自服务器当前对象，支持文本与图片。选择已准备的专用类或原生系统执行通道，逐项核对完整性，部署和导入另按授权。 |
 | [iris-code-baseline](../../plugins/coding-iris-plugin/skills/iris-code-baseline/SKILL.md) | `iris-code-baseline --` 显示[命令清单](../../plugins/coding-iris-plugin/skills/iris-code-baseline/SKILL.md#命令)。只维护单个模块时，用 `--xtoc pc/incoming --out pc/source-from-xml` 指定输入目录和新输出目录，生成 `pc/source-from-xml/src/`。用 `--export --scope "Demo.Care"` 导出类包。 | `--xtoc` 读取本地 XML；[按范围导出](../../plugins/coding-iris-plugin/references/iris-code-baseline.md#按路径通配符和类包)在受管连接中展开精确清单并支持续采。带回修改与回退沿[离线交付](../../plugins/coding-iris-plugin/references/iris-offline-development.md)。 |
 | [iris-frontend-coding](../../plugins/coding-iris-plugin/skills/iris-frontend-coding/SKILL.md) | 调整指定 HISUI 页面的交互，或排查弹窗面板留白、裁切与滚动异常，保留现有数据和调用契约。 | 提供页面、行为要求及项目显式规范/兼容基线；编码与 Review 共用前端规范，仅对本次新增代码应用格式约定，按条件加载 i18n。分别报告静态检查、自审或独立 Review、实际页面验证；布局问题仍路由到 HISUI 样式参考；新建页面或审查初始化链路时，按依赖与容器契约选择 JS 组织模板。 |
@@ -198,6 +207,10 @@ connected 项目按需导出示例：“处理这份 project 需求，准备修�
 | [iris-imedical-knowledge](../../plugins/coding-iris-plugin/skills/iris-imedical-knowledge/SKILL.md) | 查询这个业务概念的相关参考，再结合当前源码核实。 | 给出业务词或疑点；产出来源和适用性说明，现有信息足够时无需查询。 |
 | [iris-mcp-lookup](../../plugins/coding-iris-plugin/skills/iris-mcp-lookup/SKILL.md) | 核实这个 IRIS 类方法的签名和当前可用能力，注明来源。 | 给出类方法或文档线索；依当前 MCP、本地源码或官方文档返回证据，不猜签名。无原生入口时使用 [helper 按需 schema 与 JSON 输出](../../plugins/coding-iris-plugin/rules/iris_agentic_dev.md#诊断)，正常调用已内置配置检查；使用 v1.5.0 时按同一规则中的响应契约处理列表截断、方法错误和持久会话。 |
 | [iris-menu-sync](../../plugins/coding-iris-plugin/skills/iris-menu-sync/SKILL.md) | 刷新全部或指定安全组快照；已审阅并登记的全量来源可由宿主每月调用固定采集入口。 | 明确来源及读取范围；产出本地快照和差异，异常保留旧快照。定期运行动态读取启用组，不自动部署或修改 HIS 权限。 |
+
+## document-generation-plugin
+
+[generate-document](../../plugins/document-generation-plugin/skills/generate-document/SKILL.md) 组合代码、截图、文字和已有文档，按指定模板生成业务材料。用 `$generate-document --cfm` 显式选择配置菜单功能介绍，并在请求里给出菜单和素材。纳标材料以当期模板及已确认事实为准。通用版式可使用[公司公共 Word 模板](../../vendor/word-templates/README.md)。
 
 ## extract-doc
 
@@ -328,7 +341,7 @@ BOS 与需求交付按 manifest 的阶段声明复用能力；缺失提示与调
 - [bos-demand-query](../../plugins/bos-plugin/skills/bos-demand-query/SKILL.md)：默认开发待办，`--proj` 仅项目来源，`--dev` 产品（所有非项目来源），可独立调用或与带日期的 `--workload` 组合，完整说明见[来源口径](../../plugins/bos-plugin/references/usage.md#项目与产品非项目来源口径)。`--todo` 查全部个人开发待办，`--todo 2026-10-23` 按预计完成时间查单日；`--workload 2026-10-01 2026-10-23` 按执行时间查工作量，日期必填，范围也可写为 `2026-10-01~2026-10-23`。新入口按接受人、当前人和状态组合分类，清除默认当前组，输出实际口径及待核对项，见[个人查询口径](../../plugins/bos-plugin/references/usage.md#个人待办与工作量口径)。所有待办默认创建日期升序，个人查询支持 `--sort 预计完成时间 --order asc` 等五类日期排序，排序与筛选独立，见[日期排序口径](../../plugins/bos-plugin/references/usage.md#日期排序口径)。默认列表含创建时间、需求号/完整标题，末尾默认追加发起人/发起组，可指定其它列或“只要需求串”（单行半角逗号分隔编号），格式选择仅影响 Agent 展示，完整契约见[输出格式](../../plugins/bos-plugin/skills/bos-demand-query/SKILL.md#输出格式)。原编号详情、发起/接受/当前人员或组及历史查询继续可用，旧通用 pending 仍按默认当前人＋所在组；切换筛选明确清除不用的默认条件。结果区分正文、图片与附件链接，不改业务代码或 BOS 状态。更新能力包并刷新已启用索引取得新入口，无私有配置迁移或旧文件清理。
 - [bos-demand-handle](../../plugins/bos-plugin/skills/bos-demand-handle/SKILL.md)：请求“处理 BOS 12345”，主动读取相关媒体并按项目技术栈实现与验证；“验收后提交”授权本地提交，标版需求全部实仓提交校验成功后自动准备本次日志计划，再请求 BOS 补录授权。“验收后提交并将本次提交补录到 BOS 代码更新日志”可提前明确两项授权。配置缺失、拒绝或补录失败保留本地已提交结果；完整正文可在 BOS 不可用时继续本地工作。
 
-- [bos-code-update-log](../../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)：仅标版适用，其他类型跳过且不列日志待办。请求“预览这些提交的 BOS 代码更新日志”只运行 plan；明确“把这些提交补录到 BOS”才执行 submit。只读已核验的实仓 commit，选择须明确 repo/ref/完整 hash；worktree 先合实仓，跨仓说明全部保留，不执行本地 commit/push；token 与 linkProject 使用本技能配置段，缺失不影响需求查询。
+- 代码更新日志仅适用标版需求。先按 repo/ref/完整 SHA 预览实仓提交，worktree 先合入实仓。预览会拦住无可登记文件的提交。历史消息格式有误且归属可核实时，可以补齐菜单和修改说明，再按原 SHA 查重及补录。BOS 写入沿用独立授权。token 与 linkProject 读取日志配置段。 [BOS 补录入口](../../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)
 
 工作量漏计或页面数量不同，按[差异复核](../../plugins/bos-plugin/references/usage.md#工作量差异复核)刷新原范围、逐号比较并解释待核对原因；输出并列候选、计入与待核对数，开发测试阶段按当前个人口径判断。
 
@@ -349,6 +362,10 @@ Kotlin 业务需求由日常工作流自动加载 [Kotlin 开发规范](../../pl
 [查看插件清单](capability-catalog.md#mobile-dev)。先通过 [mobile-dev-init](../../plugins/mobile-dev/skills/mobile-dev-init/SKILL.md) 接入 Android 工程，日常使用 [mobile-dev](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md)，再请求“排查应用闪退，先自行看 logcat”或“按现有变体实现并验证需求”。Agent 主动定位 adb、确认设备并读取有限日志；无设备仍可静态调查。预期交付证据、原因和验证缺口，安装、真实业务复现与发布按各自授权执行。
 
 mobile-dev 还可处理“检查当前构建环境与变体”“按同类页面实现需求”“核对接口响应到界面状态”“将指定标准功能移入定制仓”。同一日常 skill 按需读取专项流程；WebView/PDA 真机行为单独验收。当前复用已有工具，没有专用环境检查脚本。
+
+使用 [mobile-dev](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md) 处理“现场源码更新了，先合并提交再开始改”。按[离线流程](../../plugins/mobile-dev/references/offline-development.md)核对 `incoming/code/` 的新批次，将确认的增量合入 `src/`，单独提交源码同步后再实施需求。
+
+用 `$mobile-dev --pcp` 或「PC 代码出个更新包」交付配套 PC 源码。需要限定范围时用 `$mobile-dev --pcp <需求号或提交范围>`。[出包入口](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md#pc-源码出包)给出基线、交付目录与校验要求。
 
 使用 [mobile-project-repo](../../plugins/mobile-dev/skills/mobile-project-repo/SKILL.md)：“给某项目旧版移动端建 git，源码在现场，建完给现场 AI 提交提示词”。已有平台/归属/命名从项目约定取得；历史未知不阻塞空私有仓创建。预期交付已核验仓库链接与填好目标的提示词；现场提交和推送分开授权。
 

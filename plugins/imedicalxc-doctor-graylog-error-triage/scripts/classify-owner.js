@@ -7,11 +7,11 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadConfig, resolvePath, pluginPath } = require('./config-env');
+const { loadConfig, resolvePath, pluginPath, REPO_ROOT } = require('./config-env');
 const oi = require('./lib/owner-index');
 const {
   ignoreIncludes, isIgnoredItem, buildClusters, groupClusters,
-} = require('../../graylog-toolkit/lib/classify');
+} = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/classify');
 
 const BOOLEAN_FLAGS = new Set(['calibrate', 'latest', 'help']);
 
@@ -101,8 +101,11 @@ function mergePendingQueue(cfg, clusters, nowIso) {
     // 本组自身 / 待定 必入队；本组调用他组的报错簇也入队——分析轮要判定被调方与
     // 原始错误、本组是否只需容错，而不是把根因写进本组代码。他组自身/基础设施/
     // 无关簇只走通知。慢请求的跨组簇由被调方优化，不进本组分析队列。
-    const queueable = c.ownerKind === 'self' || c.ownerKind === 'unknown'
-      || (c.kind !== 'slow' && (c.origin === 'self-calls-external' || c.origin === 'self'));
+    // URL 前缀判不了的簇（url-prefix-missing/unresolved）一律归「无法认定组」人工校准：
+    // 没有入口 URL 就定不了责，排进分析队列只会每轮空转占预算。
+    const urlUndetermined = String(c.rule || '').startsWith('url-prefix');
+    const queueable = !urlUndetermined && (c.ownerKind === 'self' || c.ownerKind === 'unknown'
+      || (c.kind !== 'slow' && (c.origin === 'self-calls-external' || c.origin === 'self')));
     if (!queueable) {
       const prev = byHash.get(c.errorHash);
       if (prev && (prev.status || 'pending') === 'analyzed') {
@@ -197,13 +200,25 @@ function main() {
   }
 
   if (args.calibrate) {
-    console.log(JSON.stringify(oi.calibrate(cfg), null, 2));
+    console.log(JSON.stringify(oi.calibrate(cfg, { repoRoot: REPO_ROOT }), null, 2));
     process.exit(0);
   }
 
-  const index = oi.buildIndex(cfg);
+  const index = oi.buildIndex(cfg, { repoRoot: REPO_ROOT });
   const summary = oi.summarize(index);
   console.log(`[INFO] 归属索引：前缀 ${summary.prefixes} 个（self ${summary.byKind.self} / infra ${summary.byKind.infra} / external ${summary.byKind.external}），扫描 ${summary.scannedRepos} 仓 ${summary.scanDurationMs}ms`);
+  const um = index.urlPrefixMap || {};
+  if (um.enabled) {
+    console.log(`[INFO] URL 前缀归属表：${um.prefixes.length} 条前缀（${um.source === 'runtime' ? '运行时缓存' : '随包基线'}快照 ${um.fetchedDate || '-'}${um.stale ? '，非当日' : ''}）`);
+  } else {
+    const why = um.reason === 'missing'
+      ? '基线与运行时快照均不存在'
+      : (um.reason === 'empty' ? '快照中没有有效前缀' : 'urlPrefixMap.enabled=false');
+    console.warn(`[WARN] URL 前缀归属未启用：${why}；本轮退回堆栈/应用名/logger 传统规则`);
+    if (um.reason === 'missing' || um.reason === 'empty') {
+      console.warn('       修复：执行 node scripts/sync-url-prefix.js --force 拉取腾讯文档，或确认随包基线 references/microservice-url-prefixes.json 已分发');
+    }
+  }
 
   let sourceFile = '';
   if (typeof args.file === 'string') sourceFile = path.resolve(args.file);
@@ -261,6 +276,18 @@ function main() {
       scannedRepos: summary.scannedRepos,
       ambiguous: summary.ambiguous,
     },
+    urlPrefixMap: {
+      enabled: Boolean(um.enabled),
+      file: um.file ? path.relative(REPO_ROOT, um.file).replace(/\\/g, '/') : '',
+      source: um.source || '',
+      reason: um.reason || '',
+      fetchedDate: um.fetchedDate || '',
+      stale: Boolean(um.stale),
+      prefixCount: (um.prefixes || []).length,
+      unmatchedPolicy: um.unmatchedPolicy || '',
+      label: um.undeterminedLabel || '无法认定组',
+      docUrl: um.docUrl || '',
+    },
     stats: {
       items: items.length,
       filteredNoise,
@@ -273,6 +300,7 @@ function main() {
       self: groups.self.clusters.length,
       selfModuleFrame: groups.self.clusters.filter((c) => c.kind !== 'slow' && c.evidenceLevel === 'module-frame').length,
       selfAppOnly: groups.self.clusters.filter((c) => c.kind !== 'slow' && c.evidenceLevel === 'app-only').length,
+      selfUrlPrefix: groups.self.clusters.filter((c) => c.kind !== 'slow' && c.evidenceLevel === 'url-prefix').length,
       selfSlow: groups.self.clusters.filter((c) => c.kind === 'slow').length,
       infra: groups.infra.clusters.length,
       externalGroups: groups.external.length,
@@ -282,6 +310,7 @@ function main() {
       unrelatedItems: groups.unrelated.count,
       promotedUnrelated: groups.external.reduce((s, g) => s + (g.fromUnrelated || 0), 0),
       unknown: groups.unknown.clusters.length,
+      urlUnresolved: groups.unknown.clusters.filter((c) => String(c.rule || '').startsWith('url-prefix')).length,
       mixedClusters: clusters.filter((c) => c.mixed).length,
       originSelf: clusters.filter((c) => c.origin === 'self').length,
       originSelfCallsExternal: clusters.filter((c) => c.origin === 'self-calls-external').length,
@@ -304,11 +333,15 @@ function main() {
   }
 
   const s = result.stats;
-  // 本组拆三档打进单行摘要：只看终端就能分辨「有本组帧」「仅应用名」「慢请求」，避免把 app-only 当强证据
-  const selfSplit = s.selfModuleFrame + s.selfAppOnly + s.selfSlow === s.self
-    ? `（有本组帧 ${s.selfModuleFrame} / 仅应用名 ${s.selfAppOnly}${s.selfSlow > 0 ? ` / 慢请求 ${s.selfSlow}` : ''}）`
+  // 本组拆四档打进单行摘要：只看终端就能分辨「有本组帧」「URL 入口」「仅应用名」「慢请求」
+  const urlN = s.selfUrlPrefix || 0;
+  const selfSplit = s.selfModuleFrame + s.selfAppOnly + s.selfSlow + urlN === s.self
+    ? `（有本组帧 ${s.selfModuleFrame}${urlN > 0 ? ` / URL 入口 ${urlN}` : ''} / 仅应用名 ${s.selfAppOnly}${s.selfSlow > 0 ? ` / 慢请求 ${s.selfSlow}` : ''}）`
     : '';
   console.log(`[OK] 簇 ${s.clusters} 个 → 本组 ${s.self}${selfSplit} / 基础设施 ${s.infra} / 他组 ${s.externalGroups} 组共 ${s.externalClusters}${s.promotedUnrelated > 0 ? `（含无关提升 ${s.promotedUnrelated}）` : ''} / 无关 ${s.unrelated} / 待定 ${s.unknown}${s.mixedClusters > 0 ? `（跨归属混合 ${s.mixedClusters}）` : ''}`);
+  if (s.urlUnresolved > 0) {
+    console.log(`[INFO] 无法认定组：${s.urlUnresolved} 簇（URL 前缀未匹配或 trace 内无请求 URL），详见 无法认定组-*.md`);
+  }
   console.log(`[INFO] 严重度初判：P0 ${s.p0} 簇 / P1 ${s.p1} 簇；慢请求 ${s.slowClusters} 簇 ${s.slowItems} 条（报错 ${s.errorItems} 条）`);
   console.log(`[INFO] 来源：本组自身 ${s.originSelf} / 本组调用他组 ${s.originSelfCallsExternal} / 他组自身 ${s.originExternal} / 基础设施 ${s.originInfra} / 待定 ${s.originUnknown}${s.originMixed > 0 ? `（簇内来源混合 ${s.originMixed}）` : ''}`);
   if (s.unrelatedGroups > 0) {

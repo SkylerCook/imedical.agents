@@ -11,6 +11,8 @@ description: Use after standard or project changes are implemented and verified.
 
 适用于采用本技能 standard/project 提交格式的项目，默认使用数字需求号；project 暂无编号时可显式使用 `--no-id`。项目提交规范与本格式冲突时先按项目规范处理，不强套此格式；不需要 IRIS、BOS 连接或领域初始化。新入口按项目 plugin profile 接入 demand-delivery-plugin；旧入口已移除，已部署项目由更新器迁移。
 
+HIS 业务改动沿用原任务基线和独立 Review 结论。`apply` 在创建第一个 commit 前逐仓预检实际计划文件，再检查真实暂存内容。`HIS-MENU-AUTH` 命中时按文件和行号修正菜单导致的额外拒绝条件，保留原有平台授权及业务校验，重新 plan/apply。此门禁不替代通用兼容用例。
+
 连续人工验收、多条交付排队或批次恢复时，由 [demand-acceptance](../demand-acceptance/SKILL.md) 接收结论与协调；本技能仍独立执行单个需求的计划与提交。
 
 ## 使用时机
@@ -125,12 +127,25 @@ project 显式使用 `--no-id` 时省略需求号括号，保留两行：
 
 用户指定的 `type` 优先；否则按实际变更选择：新增能力用 `feat`，修复缺陷用 `fix`，无行为变化的结构调整用 `refactor`，纯文档用 `docs`，构建或配置维护用 `chore`。一个计划只处理一个需求号或一项明确无编号的 project 改动；独立需求不得合并提交。已确认主子需求的共享代码按[代码归属协议](../../../../docs/demand-code-ownership.md)唯一绑定主需求号，子需求引用该结果；不为子项重复提交或改写阶段历史。
 
+### 仓库级标版提交检查
+
+Git 2.54 或更新版的标版仓库可按需启用仓库本地命名 `commit-msg`。对明确指定的每个 Git 仓库根目录执行一次，前后端子仓分别配置。启用和停用在仓库主工作树执行，关联 worktree 共用同一仓库配置。已有 `core.hooksPath` 和其他钩子继续生效。普通 commit 和 amend 执行三行格式校验，Git 处于 merge、cherry-pick、revert 时保留其维护消息。仅对采用标版格式的仓库启用。
+
+```powershell
+node .agents/plugins/demand-delivery-plugin/scripts/commit-demand.js hook enable --repo <Git仓库根目录>
+node .agents/plugins/demand-delivery-plugin/scripts/commit-demand.js hook status --repo <Git仓库根目录>
+node .agents/plugins/demand-delivery-plugin/scripts/commit-demand.js hook disable --repo <Git仓库根目录>
+```
+
+本地 hook 记录运行命令的 Node.js 与脚本路径。升级或移动两者后再运行 `hook enable` 刷新。框架推送前核验独立于本地 hook，仅使用已确认的仓库、完整 SHA 和需求号，包括仍使用旧 Git 的项目。检查历史内容时使用 `%B` 读取全文，`--oneline` 仅显示首行。
+
 ## 仓库与文件边界
 
 - 以本次需求明确修改的文件为输入，通过文件路径解析 GitRoot。
 - 可处理 WorkspaceRoot 内的根仓、初始化 submodule，以及 workspace-overlay manifest 明确声明的 GitRoot。
 - 不扫描父目录或无关 sibling 仓库。
 - 同一仓库只提交本次需求的精确路径；同一文件混有其它需求修改时停止，不能按整文件提交。
+- Windows 目录名或文件名仅改大小写时，按实际拼写分别传入旧路径和新路径。该仓暂存区可包含计划内改动，工具会核对完整范围再提交。
 - 保留所有计划外 staged、unstaged 和 untracked 修改，不使用 `reset` 或隐式清理。
 
 ## 三阶段流程

@@ -14,9 +14,10 @@
         "agent-framework-evolution",
         "bos-plugin",
         "codegraph-query",
+        "demand-clarification-plugin",
         "demand-delivery-plugin",
+        "document-generation-plugin",
         "extract-doc",
-        "graylog-toolkit",
         "mobile-dev"
       ]
     },
@@ -239,7 +240,7 @@
       "directory": "bos-plugin",
       "manifest": {
         "name": "bos-plugin",
-        "version": "0.19.0",
+        "version": "0.20.0",
         "displayName": "BOS Demand Plugin",
         "description": "跨技术栈的 BOS 只读查询、需求处理、标版补录、代码更新日志与通用提交衔接。",
         "entry": "AGENTS.md",
@@ -324,7 +325,7 @@
           }
         ]
       },
-      "manifestHash": "9c1a84a00ce8abf3d8edb634cfd66a4c95e6cd575bebf8f5a4a7600e0810fcf2"
+      "manifestHash": "eac662b6176ac9993eb6229bb710a5c21b398d096b6a9f414763558dc403e946"
     },
     {
       "directory": "codegraph-query",
@@ -364,7 +365,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.34.12",
+        "version": "0.35.5",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -550,13 +551,26 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "3d25bcecad0a4bc12a5a5991b6b0ffcc27a097bd811c9abd1c0720968acec319"
+      "manifestHash": "9023ca292c0402294650a1653b88397d0282c37209b2bc799ab85ad0d06892da"
+    },
+    {
+      "directory": "demand-clarification-plugin",
+      "manifest": {
+        "name": "demand-clarification-plugin",
+        "version": "0.1.0",
+        "displayName": "需求澄清",
+        "description": "复用需求基线澄清业务变更并支持受管派发。",
+        "entry": "AGENTS.md",
+        "skills": "skills/",
+        "dependencies": []
+      },
+      "manifestHash": "264cc3a18fce0dcefa2737ced01d0c830caa068f9718514ea263e54ad9d784ad"
     },
     {
       "directory": "demand-delivery-plugin",
       "manifest": {
         "name": "demand-delivery-plugin",
-        "version": "0.10.1",
+        "version": "0.12.0",
         "displayName": "Demand Delivery Plugin",
         "description": "跨技术栈的需求提交，支持 project 显式无编号提交，以及连续人工验收、逐号交付恢复。",
         "entry": "AGENTS.md",
@@ -591,7 +605,28 @@
           }
         ]
       },
-      "manifestHash": "076011ec64ee24c0c1459f208e98db588e05f6961f679a7637dfa0091ed36698"
+      "manifestHash": "8c996136c376547253afb6d4c9e684d2f05ed3109993dfa32a9c0ddc2ca31205"
+    },
+    {
+      "directory": "document-generation-plugin",
+      "manifest": {
+        "name": "document-generation-plugin",
+        "version": "0.2.0",
+        "displayName": "业务文档生成",
+        "description": "根据代码、截图、文字和已有文档套用模板，生成配置菜单介绍、纳标材料及其他业务文档。",
+        "entry": "AGENTS.md",
+        "skills": "skills/",
+        "references": "references/",
+        "dependencies": [],
+        "runtimeResources": [
+          "vendor/word-templates"
+        ],
+        "defaultPrompt": [
+          "按附件模板，用这次的代码和截图写配置菜单功能介绍",
+          "根据原需求、已确认的范围和验收记录，按给定模板生成纳标材料"
+        ]
+      },
+      "manifestHash": "cf041ce1752bd60cc73a6266f447f689806f9e10fd27564850edb259960ff655"
     },
     {
       "directory": "extract-doc",
@@ -636,25 +671,6 @@
       "manifestHash": "1adee6a8e448038d7affa127e05a753b5482f36ad88bbfcf1ccb6ea117afb6ba"
     },
     {
-      "directory": "graylog-toolkit",
-      "manifest": {
-        "name": "graylog-toolkit",
-        "version": "0.1.0",
-        "displayName": "Graylog Toolkit",
-        "description": "可复用的 Graylog 查询、日志解析、归属与处置判定库及薄 CLI（零依赖）。供其他智能体插件以库或 JSON 文件方式复用两路并集查询、簇键、归属规则与日志语句定位。",
-        "entry": "AGENTS.md",
-        "scripts": "bin/",
-        "initSkill": "",
-        "requiresProjectFiles": [],
-        "defaultPrompt": [
-          "Graylog 查询复用",
-          "日志归属判定",
-          "日志语句定位"
-        ]
-      },
-      "manifestHash": "f475d71d391c62c8f610801c9d3359ef5257fabc2da6e5027065e217f2420a7c"
-    },
-    {
       "directory": "i18n-iris-plugin",
       "manifest": {
         "name": "i18n-iris-plugin",
@@ -664,7 +680,7 @@
             "script": "scripts/migrate-runtime-settings.ps1"
           }
         ],
-        "version": "0.3.18",
+        "version": "0.3.20",
         "displayName": "IRIS I18N Plugin",
         "description": "Reusable i18n agent workflows for IRIS/ObjectScript/CSP/HISUI projects.",
         "entry": "AGENTS.md",
@@ -684,7 +700,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.11.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -772,13 +788,13 @@
           "vendor/hisui"
         ]
       },
-      "manifestHash": "99e37f598f1496c45989b20593de1c8e2cb767168009800de62743def4b54815"
+      "manifestHash": "0642705c102e358ccb4d39478d73d0ddbd25f0361c03f318fedc9ae8d9092693"
     },
     {
       "directory": "imedical-ui",
       "manifest": {
         "name": "imedical-ui",
-        "version": "0.3.0",
+        "version": "0.4.2",
         "displayName": "iMedical UI 规范与评审",
         "description": "公司 BS 端 IHOS 海蓝、PURE 天蓝及手机端活力蓝的规范、原型标注与截图/浏览器评审，适用于不同技术栈。",
         "entry": "AGENTS.md",
@@ -808,7 +824,7 @@
           "vendor/imedical-ui-standards"
         ]
       },
-      "manifestHash": "c7b04317d5739ba24d114999a775f107d1bb94ca5370d4e0cd5981fcd0dec910"
+      "manifestHash": "ac9bcda5d287a50c60ebf48b3264bf94b5b6df99d6dc42374f0d1da56f3770be"
     },
     {
       "directory": "imedicalxc-doctor-card-reader",
@@ -952,7 +968,7 @@
       "directory": "imedicalxc-doctor-extend-engineer",
       "manifest": {
         "name": "imedicalxc-doctor-extend-engineer",
-        "version": "1.0.6",
+        "version": "1.0.8",
         "displayName": "iMedicalXC Doctor Extend Engineer",
         "description": "HIS doctor workstation third-party system integration workflow orchestrator, covering brainstorming, design, implementation, testing, HIS validation, and CI/CD delivery.",
         "entry": "AGENTS.md",
@@ -1021,13 +1037,13 @@
           "vendor/word-reader"
         ]
       },
-      "manifestHash": "e2c26cca34f7871597d29c212111dcb135a08cb90e9f80b733deb401d4059305"
+      "manifestHash": "4bfbfbc948ee8e52defc76e4c64ecdbeb9ffa3b958e4972adecff3875f869407"
     },
     {
       "directory": "imedicalxc-doctor-graylog-error-triage",
       "manifest": {
         "name": "imedicalxc-doctor-graylog-error-triage",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "displayName": "iMedicalXC Doctor Graylog Error Triage",
         "description": "HIS 医生站 Graylog 报错巡检：30 分钟水位线增量采集 ERROR 日志，按堆栈自校准归属（本组/基础设施/他组/待定），前端界面操作穿透，生成本组修正清单与他组通知文档，并按 errorHash 去重推送 QQ 群。",
         "entry": "AGENTS.md",
@@ -1092,7 +1108,7 @@
           }
         ]
       },
-      "manifestHash": "b9a45a0d88d351d4380fbcfce1ef7c1830fc8f4fcff06f80dc96a1a6962bd508"
+      "manifestHash": "a6a3a4d7314c6d35dd2e2b7a58645b69873e55b0a711684385618cf05fbef376"
     },
     {
       "directory": "imedicalxc-doctor-perf-analysis-engineer",
@@ -1140,9 +1156,9 @@
       "directory": "imedicalxc-doctor-print-template-design",
       "manifest": {
         "name": "imedicalxc-doctor-print-template-design",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "displayName": "HIS Print Template Design Plugin",
-        "description": "HIS打印模板设计和生成技能。覆盖从Word/docx参考文档到可导入.xlsx模板文件的完整流程，包括主模板+扩展模板双生成、UUID全量重生成、Sheet4返回参数字段修正。",
+        "description": "HIS打印模板设计与改造技能。新建场景从docx/图片/既有xlsx生成可导入的主模板与扩展模板；改造场景支持补齐字段、按接口返回值重构返回参数、编码与主键回退到既有模板以覆盖更新、布局微调。",
         "entry": "AGENTS.md",
         "skills": "skills/",
         "scripts": "scripts/",
@@ -1157,17 +1173,20 @@
           "住院证打印",
           "修改打印模板",
           "打印模板适配",
+          "模板编码回退",
+          "返回参数重构",
+          "打印空白",
           "生成.xlsx模板",
           "导出模板"
         ]
       },
-      "manifestHash": "9b5f4cca21a971aaa2fa719565e62f36ac9e64845bfef2f2bbb82511735beac6"
+      "manifestHash": "2c444bae4e7058ef8f966ee381c2ba8face1a50be59f7424cac5f6d6e560daf2"
     },
     {
       "directory": "iris-codegraph",
       "manifest": {
         "name": "iris-codegraph",
-        "version": "0.1.33",
+        "version": "0.1.34",
         "displayName": "IRIS CodeGraph Plugin",
         "description": "Build and query a local SQLite graph for IRIS/ObjectScript classes, methods, properties, parameters, inheritance, and static ##class calls.",
         "entry": "AGENTS.md",
@@ -1182,7 +1201,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.3.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1196,7 +1215,7 @@
           "Estimate impact for changing an ObjectScript class"
         ]
       },
-      "manifestHash": "b83ca6fd378e65dc0534e32896d1ebc339b1324d04a0fa2ab92c23a34248de77"
+      "manifestHash": "1cd58c61a86e4f97f987f11146ffac059b2a8c9164c911505a029c699b6babee"
     },
     {
       "directory": "iris-cure-form-dev",
@@ -1208,7 +1227,7 @@
             "script": "scripts/migrate-runtime-settings.ps1"
           }
         ],
-        "version": "0.9.0",
+        "version": "0.9.1",
         "displayName": "IRIS Cure Form Dev Plugin",
         "description": "CA/CR treatment form ingestion, multi-template generation, responsive migration, review, deployment planning, verification, and rollback orchestration.",
         "entry": "AGENTS.md",
@@ -1234,7 +1253,7 @@
           },
           "coding-iris-plugin": {
             "minVersion": "0.3.1",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1296,13 +1315,13 @@
           "vendor/hisui"
         ]
       },
-      "manifestHash": "d457c8d1ba777253ef99045e10439ed2112388b447821411dc9cbd3337962f39"
+      "manifestHash": "e525ebf84ad599e3c9598c59a5a5e86e2a541528c70e1c666aecaee9356449ce"
     },
     {
       "directory": "iris-external-reg",
       "manifest": {
         "name": "iris-external-reg",
-        "version": "0.1.33",
+        "version": "0.1.34",
         "displayName": "IRIS External Registration",
         "description": "Workflow and reference pack for developing third-party appointment registration integrations on IRIS, including document handoff through extract-doc, implementation planning, ObjectScript development guidance, RegInterface mapping, and verification.",
         "entry": "AGENTS.md",
@@ -1322,7 +1341,7 @@
           },
           "coding-iris-plugin": {
             "minVersion": "0.3.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1336,13 +1355,13 @@
           "Review this external registration implementation against RegInterface rules"
         ]
       },
-      "manifestHash": "4c146f67e6db494af125909f14cae4a448316ec77fa3a238cba4e291f733bc58"
+      "manifestHash": "2559c5f562cb5d9a2dffd679d030532a6e996ed2352eac53c02688f7846d4684"
     },
     {
       "directory": "iris-imedical-doctor-ai",
       "manifest": {
         "name": "iris-imedical-doctor-ai",
-        "version": "0.4.15",
+        "version": "0.4.16",
         "displayName": "IRIS iMedical Doctor AI",
         "description": "面向 IRIS imedical 医生站的 AI 集成开发。用于嵌入式助手、外挂或旁路 AI 接入，以及诊断推荐与采纳、交互卡片、流式对话、病历联动和诊疗数据衔接；复用既有业务服务并验证集成链路。",
         "entry": "AGENTS.md",
@@ -1362,7 +1381,7 @@
         "dependencyVersions": {
           "coding-iris-plugin": {
             "minVersion": "0.13.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1394,13 +1413,13 @@
           }
         ]
       },
-      "manifestHash": "df21944312fa66c31e950a31658ffdc2564489149d7a827c9c0872a162c64eaa"
+      "manifestHash": "8f47bc69dcaa00c9de27e5b13f61ad92374d0bf7bce9f7464f9e53667774eb6b"
     },
     {
       "directory": "iris-interface-dev",
       "manifest": {
         "name": "iris-interface-dev",
-        "version": "0.3.15",
+        "version": "0.3.16",
         "displayName": "IRIS Interface Dev Plugin",
         "description": "Document-first IRIS interface workflow covering parsed document handoff, field matching, implementation planning, local ObjectScript/JavaScript implementation, offline review.",
         "entry": "AGENTS.md",
@@ -1436,7 +1455,7 @@
           },
           "coding-iris-plugin": {
             "minVersion": "0.3.0",
-            "maxVersionExclusive": "0.35.0"
+            "maxVersionExclusive": "0.36.0"
           }
         },
         "requiresProjectFiles": [
@@ -1452,13 +1471,13 @@
           "Review generated interface artifacts for field coverage and dot-loop risks"
         ]
       },
-      "manifestHash": "2acff8c1a851cc60ac68e0900a844937bf03bb38f083d7bf600a2ba59d58ee1a"
+      "manifestHash": "ddab30368d670731f74bb3df4bbe8238a91e75e6ef91175938abaace497ea8b1"
     },
     {
       "directory": "iris-ui",
       "manifest": {
         "name": "iris-ui",
-        "version": "0.3.18",
+        "version": "0.5.1",
         "displayName": "IRIS CSP＋HISUI 适配",
         "description": "将 imedical-ui 公司规范落实到 IRIS CSP＋HISUI，核对公共接入、布局与初始化、多主题及技术证据；复用既有编码和部署能力。",
         "entry": "AGENTS.md",
@@ -1479,12 +1498,12 @@
         ],
         "dependencyVersions": {
           "coding-iris-plugin": {
-            "minVersion": "0.20.7",
-            "maxVersionExclusive": "0.35.0"
+            "minVersion": "0.35.4",
+            "maxVersionExclusive": "0.36.0"
           },
           "imedical-ui": {
-            "minVersion": "0.2.2",
-            "maxVersionExclusive": "0.4.0"
+            "minVersion": "0.4.0",
+            "maxVersionExclusive": "0.5.0"
           }
         },
         "availableDependencies": [
@@ -1507,15 +1526,15 @@
           "核对多主题适配并记录技术验证与人工验收缺口"
         ]
       },
-      "manifestHash": "157628abbe2304e9bc7286579a8ff27cce53e27d4c8fb97027f494009c4fa265"
+      "manifestHash": "943a2dd8c3e6d747fdbbf0adff3625892c14b9393ad9fdbd1945288ae2096e03"
     },
     {
       "directory": "mobile-dev",
       "manifest": {
         "name": "mobile-dev",
-        "version": "0.1.2",
+        "version": "0.2.0",
         "displayName": "移动端开发",
-        "description": "Android 项目开发与日志优先排障，复用项目工具链和设备证据。",
+        "description": "Android 项目开发、日志优先排障和配套 PC 源码交付。",
         "entry": "AGENTS.md",
         "rules": "rules/",
         "references": "references/",
@@ -1537,7 +1556,7 @@
           "为现场旧版移动端建私有仓，并给现场 AI 源码纳管提交提示词"
         ]
       },
-      "manifestHash": "c5c73203db5a9eda1faf73d6e8de702260a46a4a65b02ffa682a7b35fc417344"
+      "manifestHash": "7c46d99e6456a8b18d1b107fe5fa0b2fad06985f8d88a5321fe2a38e033ab97e"
     }
   ]
 }

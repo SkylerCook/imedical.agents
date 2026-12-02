@@ -1,5 +1,7 @@
 # AGENTS.md
 
+HISUI 2026-12-01 固定快照的新增 API、默认行内距及主题/locale 兼容边界见控件与样式参考；已有项目按正常能力包更新成套取得，不改预览配置、不自动部署 HIS 资源。
+
 连接、会话、菜单和目录编码迁移见[工程配置迁移](../../docs/update-agents.md#工程配置迁移)。新增读取者使用共享配置入口，核对旧来源与本地宿主的有效值。
 
 会话错误按[统一会话指南](../../docs/guides/iris-managed-sessions.md#诊断与自动恢复证据0290)读取当前阻断、失败归因与恢复缺口，复用原授权核实写结果并使用自动本地退出证据。编码确认可附带本地文件提前核实目标可表示性。
@@ -76,6 +78,7 @@ Agent 编写或 Review `.cls` 时遵循 [CLS 命名与格式规范](references/c
 - 前端 CSP/JS/HISUI 编码：`skills/iris-frontend-coding/SKILL.md`；编码与 Review 的 UI 条件读取统一按[前端规则门禁](rules/iris_coding_frontend.md#ui-条件门禁)，包括只从 rule 进入的审查。
 - 历史前端 GB2312 转换后替换源文件：`skills/iris-frontend-gb2312-promote/SKILL.md`
 - IRIS 远端部署编排：`skills/iris-deploy/SKILL.md`
+- 模块首包、增量或跨版本离线部署包准备：[iris-deploy-package](skills/iris-deploy-package/SKILL.md)。
 - 已确认范围的 XML 部署包导出：`skills/iris-xml-export/SKILL.md`；两条自有通道、任务文件与完整性契约归 `references/iris-xml-export.md`。
 - 本地 XML 转源码（`--xtoc`）、版本清单维护、当前源码采集及基线恢复：`skills/iris-code-baseline/SKILL.md`。本地转换见[离线协议](references/iris-offline-development.md#xml-转独立源码目录)，采集见[基线协议](references/iris-code-baseline.md)。
 - 带回实际源码或完整 XML 后由本地 AI 修改：同一离线协议复用编码、Review 和交付。源码助手唯一实现为 `scripts/iris-tools/source-delivery.ps1`，框架薄入口校验 SourceRoot/GitRoot、批次与冻结范围；人工 ZIP 从同一脚本构建，无需 Node 或框架。XML 保留对象结构，不手工降级 UDL；可编辑对象进入源码 Git，冻结原件在私有任务区。Pack 只含本需求实际修改，独立 Verify 后停在 acceptance-pending；不宣称医院导入、编译或业务验收完成。

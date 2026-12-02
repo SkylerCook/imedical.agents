@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>常用控件</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="examples.css">
+<script src="../../../../vendor/hisui/dist/js/jquery-1.11.3.min.js"></script>
+<script src="../../../../vendor/hisui/dist/js/jquery.hisui.js"></script>
+<script src="../../../../vendor/hisui/dist/js/locale/hisui-lang-zh_CN.js"></script>
+<script src="examples.js"></script>
+</head>
+<body>
+<script>document.body.dataset.theme = window.HISUITheme;</script>
+<main class="frame">
+    <section class="hisui-accordion" data-options="fit:false,border:true" style="max-width:760px">
+        <div title="日期与进度" data-options="selected:true,iconCls:'icon-panel-brand'">
+            <div class="form-stack">
+                <label>日期<input class="hisui-datebox" data-options="width:180,editable:false"></label>
+                <label>完成度<input id="amount" class="hisui-numberspinner" data-options="min:0,max:100,value:40,width:120"></label>
+                <div id="progress"></div>
+            </div>
+        </div>
+        <div title="分类目录" data-options="iconCls:'icon-panel-brand'"><ul id="tree"></ul></div>
+    </section>
+</main>
+<script>
+$(function () {
+
+    var progress = $("#progress").progressbar({value:40});
+    $("#amount").numberspinner({onChange:function (value) { progress.progressbar("setValue",Number(value) || 0); }});
+    $("#tree").tree({checkbox:true,data:[{text:"分类",children:[{text:"常规"},{text:"复核"}]}]});
+});
+</script>
+</body></html>

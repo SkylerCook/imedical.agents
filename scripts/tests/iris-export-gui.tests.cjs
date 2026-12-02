@@ -2,6 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'../../tools/iris-code-export');
+const certificateSources=[path.join(root,'AtelierCertificateTrust.cs'),path.resolve(root,'../ai-dev-offline/HospitalCertificate.cs')];
+const certificateReferences=['/r:System.Net.Http.dll','/r:System.Net.Http.WebRequest.dll'];
 for(const invalid of [false,true])test('encoded Web chunks preserve bytes and reject invalid base64: '+invalid,{skip:process.platform!=='win32'},async t=>{
  const chunks=[Buffer.from('<html>\r\n'),Buffer.from([0xd6,0xd0,0xce,0xc4]),Buffer.from('\r\n</html>')];
  const f=await fixture(t,{documentResult:name=>({name,enc:true,content:invalid?['!not-base64!']:chunks.map(x=>x.toString('base64'))})});
@@ -16,10 +18,10 @@ for(const invalid of [false,true])test('encoded Web chunks preserve bytes and re
   f.send({op:'run',job,user:'test',password:'not-a-secret',resume:true});await f.wait('result');assert.equal(f.stats().reads,1);
  }
 });
-async function fixture(t,{idle=120,failLogout=false,failAt=0,dropAt=0,rotateAt=0,refreshAt=0,rejectAt=0,rejectionCookie=false,delay=40,documentResult=null,documentStatus=null,catalog=null}={}){
+async function fixture(t,{idle=120,failLogout=false,failAt=0,dropAt=0,rotateAt=0,refreshAt=0,rejectAt=0,rejectionCookie=false,delay=40,documentResult=null,documentStatus=null,catalog=null,workerRuntime=root}={}){
  const parent=path.join(os.tmpdir(),'Codex');fs.mkdirSync(parent,{recursive:true});
  const dir=fs.mkdtempSync(path.join(parent,'iris-gui-test-'));let auth=0,reads=0,active=0,peak=0,exits=0;const cookies=new Set(),starts=[],requests=[];
- const server=http.createServer(async (req,res)=>{
+ const handleRequest=async (req,res)=>{
   if(req.method==='HEAD'){exits++; if(!failLogout)cookies.delete(req.headers.cookie);res.writeHead(failLogout?500:401);res.end();return;}
   requests.push(req.url);starts.push(Date.now());reads++;const requestNumber=reads;active++;peak=Math.max(active,peak);let cookie=req.headers.cookie;
   if(req.headers.authorization){auth++;if(requestNumber===rejectAt&&!rejectionCookie){res.writeHead(401);res.end();active--;return;}cookie='CSPSESSIONID='+(refreshAt?'00000000ABCD'+String(auth).padStart(10,'0')+'M'.repeat(28):auth);cookies.add(cookie);res.setHeader('Set-Cookie',cookie+'; Path=/api/atelier/');if(requestNumber===rejectAt){res.writeHead(401);res.end();active--;return;}}
@@ -57,10 +59,10 @@ async function fixture(t,{idle=120,failLogout=false,failAt=0,dropAt=0,rotateAt=0
   }
   const name=decodeURIComponent(requestUrl.pathname.split('/doc/')[1]);
   setTimeout(()=>{if(documentStatus&&documentStatus(name)===404){res.writeHead(404);res.end();active--;return;}if(requestNumber===failAt){res.writeHead(503);res.end();active--;return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({status:{errors:[]},result:documentResult?documentResult(name):{name,content:['Class '+name.slice(0,-4)+' Extends %RegisteredObject','{','}']}}));active--;},delay);
- });await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ };const server=http.createServer(handleRequest);await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let child,buffer='',errors='',events=[],waiting=[];
  function launch(){
-  child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'gui-worker.ps1'),'-StateDirectory',path.join(dir,'state'),'-IdleSeconds',String(idle)],{windowsHide:true});
+  child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(workerRuntime,'gui-worker.ps1'),'-StateDirectory',path.join(dir,'state'),'-IdleSeconds',String(idle)],{windowsHide:true});
   child.stderr.on('data',b=>errors+=b);
   child.stdout.on('data',b=>{buffer+=b;let i;while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i).trim();buffer=buffer.slice(i+1);if(!line)continue;try{const e=JSON.parse(line);events.push(e);for(const w of [...waiting])if(w.kind===e.kind){waiting.splice(waiting.indexOf(w),1);clearTimeout(w.timer);w.resolve(e);break;}}catch{errors+=line;}}});
  }
@@ -70,8 +72,246 @@ async function fixture(t,{idle=120,failLogout=false,failAt=0,dropAt=0,rotateAt=0
  function send(data){child.stdin.write(JSON.stringify(data)+'\n');}
  function job(name,sessions=1,count=2){const batch=path.join(dir,name);fs.mkdirSync(batch);fs.writeFileSync(path.join(batch,'files.txt'),Array.from({length:count},(_,i)=>'Demo.C'+i+'.cls').join('\n'));return {batch,url:'http://127.0.0.1:'+server.address().port+'/api/atelier/',ns:'TEST',sessions,interval:50};}
  t.after(async()=>{for(const w of waiting)clearTimeout(w.timer);if(child.exitCode===null){send({op:'quit'});await new Promise(resolve=>{const timer=setTimeout(()=>{child.kill();resolve()},3000);child.once('exit',()=>{clearTimeout(timer);resolve()});});}await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
- await wait('ready');return {send,wait,job,dir,restart,starts,requests,recoverTransport:()=>{dropAt=0;},stats:()=>({auth,reads,active,peak,exits}),errors:()=>errors};
+ await wait('ready');return {send,wait,job,dir,restart,starts,requests,handleRequest,recoverTransport:()=>{dropAt=0;},stats:()=>({auth,reads,active,peak,exits}),errors:()=>errors};
 }
+function createLoopbackCertificate(){
+ const {spawnSync}=require('node:child_process');
+ const script=`
+$ErrorActionPreference = 'Stop'
+$key = [Security.Cryptography.RSA]::Create(2048)
+try {
+    $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
+        'CN=127.0.0.1', $key, [Security.Cryptography.HashAlgorithmName]::SHA256,
+        [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    $names = [Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
+    $names.AddIpAddress([Net.IPAddress]::Loopback)
+    [void]$request.CertificateExtensions.Add($names.Build())
+    $now = [DateTimeOffset]::UtcNow
+    $certificate = $request.CreateSelfSigned($now.AddDays(-1), $now.AddDays(1))
+    try {
+        $parts = $key.ExportParameters($true)
+        $jwk = @{ kty = 'RSA' }
+        $fields = @{ n = 'Modulus'; e = 'Exponent'; d = 'D'; p = 'P'; q = 'Q'; dp = 'DP'; dq = 'DQ'; qi = 'InverseQ' }
+        foreach ($name in $fields.Keys) {
+            $field = $fields[$name]
+            $jwk[$name] = [Convert]::ToBase64String($parts.$field).TrimEnd('=').Replace('+','-').Replace('/','_')
+        }
+        @{ cert = [Convert]::ToBase64String($certificate.RawData); key = $jwk } | ConvertTo-Json -Compress
+    } finally { $certificate.Dispose() }
+} finally { $key.Dispose() }
+`;
+ const generated=spawnSync('powershell.exe',['-NoProfile','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,encoding:'utf8',timeout:20000});
+ assert.equal(generated.status,0,generated.stderr);
+ const {cert,key}=JSON.parse(generated.stdout);
+ const {createHash,createPrivateKey}=require('node:crypto');
+ return {
+  cert:'-----BEGIN CERTIFICATE-----\n'+cert.match(/.{1,64}/g).join('\n')+'\n-----END CERTIFICATE-----\n',
+  key:createPrivateKey({key,format:'jwk'}).export({type:'pkcs8',format:'pem'}),
+  fingerprint:createHash('sha256').update(Buffer.from(cert,'base64')).digest('hex'),
+ };
+}
+test('GUI HTTPS uses pinned or deployed trust for connectivity checks, reading and logout',{skip:process.platform!=='win32'},async t=>{
+ const {createTempDirectory,ownsTempDirectory}=require('./fixtures/temp-directory');
+ const runtime=createTempDirectory('iris-gui-certificate-');
+ const removeRuntime=()=>{if(ownsTempDirectory(runtime))fs.rmSync(runtime,{recursive:true,force:true});};
+ let workerStarted=false;
+ t.after(()=>{if(!workerStarted)removeRuntime();});
+ const compiler=path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
+ const compiled=require('node:child_process').spawnSync(compiler,['/nologo','/target:library','/codepage:65001',
+  '/out:'+path.join(runtime,'IRISSourceExporter.exe'),'/r:System.Windows.Forms.dll','/r:System.Security.dll',...certificateReferences,...certificateSources],
+  {windowsHide:true,encoding:'utf8',timeout:20000});
+ assert.equal(compiled.status,0,compiled.stdout+compiled.stderr);
+ for(const name of ['gui-worker.ps1','export-iris-code.ps1','export-version-baseline.ps1'])fs.copyFileSync(path.join(root,name),path.join(runtime,name));
+ const f=await fixture(t,{workerRuntime:runtime});
+ workerStarted=true;
+ t.after(removeRuntime);
+ let tlsConnections=0,requests=0,checkStatus=401,scopeStatus=200;
+ const checkCalls=[],scopeChecks=[],checkLogouts=[],checkCookies=new Set();
+ const {cert,key,fingerprint}=createLoopbackCertificate();
+ const server=require('node:https').createServer({cert,key},(request,response)=>{
+  if(request.method==='HEAD'&&request.url==='/api/atelier/?CacheLogout=end'&&checkCookies.has(request.headers.cookie)){
+   checkLogouts.push(request.headers.cookie);
+   checkCookies.delete(request.headers.cookie);
+   response.writeHead(401);
+   response.end();
+   return;
+  }
+  if(request.url==='/api/atelier/'&&request.method==='GET'){
+   checkCalls.push({authorization:request.headers.authorization,cookie:request.headers.cookie});
+   if(checkStatus===302)response.setHeader('Location','/api/atelier/redirect-destination');
+   if(request.headers.authorization&&(checkStatus===200||checkStatus===401)){
+    const cookie='CSPSESSIONID=connectivity-check-'+checkCalls.length;
+    checkCookies.add(cookie);
+    response.writeHead(checkStatus,{'Content-Type':'application/json','Set-Cookie':cookie+'; Path=/api/atelier/'});
+    response.end(checkStatus===200?JSON.stringify({status:{errors:[],summary:''},result:{content:{version:'IRIS',api:2,namespaces:['TEST']}}}):'');
+   }else{
+    if(!request.headers.authorization)response.setHeader('Set-Cookie','CSPSESSIONID=anonymous-check; Path=/api/atelier/');
+    response.writeHead(checkStatus);
+    response.end();
+   }
+   return;
+  }
+  const checkedUrl=new URL(request.url,'https://127.0.0.1');
+  if(request.method==='GET'&&decodeURIComponent(checkedUrl.pathname)==='/api/atelier/v1/TEST/docnames/CLS/*'&&checkCookies.has(request.headers.cookie)){
+   scopeChecks.push({authorization:request.headers.authorization,cookie:request.headers.cookie,filter:checkedUrl.searchParams.get('filter')});
+   response.writeHead(scopeStatus,{'Content-Type':'application/json'});
+   response.end(scopeStatus===200?JSON.stringify({status:{errors:[],summary:''},result:{content:[]}}):'');
+   return;
+  }
+  requests++;
+  return f.handleRequest(request,response);
+ });
+ server.on('connection',()=>tlsConnections++);
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ server.unref();
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const port=server.address().port;
+ const job={...f.job('certificate-preview'),url:'https://127.0.0.1:'+port+'/api/atelier/',expandScope:true};
+ fs.writeFileSync(path.join(job.batch,'scope.txt'),'Demo.Care');
+ async function previewRejects(reason, previewJob=job){
+  const requestsBefore=requests;
+  f.send({op:'run',job:previewJob,plan:true,user:'test',password:'not-a-secret'});
+  const rejected=(await f.wait('error')).data;
+  assert.equal(rejected.reason,reason,f.errors());
+  assert.equal(rejected.blocked,false);
+  assert.equal(requests,requestsBefore,'rejecting certificate trust never authenticates to the server');
+ }
+ await previewRejects('atelier-certificate-untrusted');
+ f.send({op:'browse',job:{...job,certificateSha256:'0'.repeat(64)},user:'test',password:'not-a-secret'});
+ const wrongPin=(await f.wait('browse')).data;
+ assert.equal(wrongPin.exitCode,1);
+ assert.equal(wrongPin.output,'atelier-certificate-pin-mismatch',f.errors());
+ assert.equal(wrongPin.blocked,false);
+ assert.ok(tlsConnections>=2,'both jobs reached the TLS server');
+ assert.equal(requests,0,'TLS setup must not authenticate or send an HTTP request to an endpoint with untrusted identity');
+ assert.equal(fs.existsSync(path.join(job.batch,'export')),false);
+ const journal=path.join(f.dir,'state','session-state.json');
+ if(fs.existsSync(journal))assert.equal(JSON.parse(fs.readFileSync(journal,'utf8')).blocked,false);
+ async function readAndLogout(readJob){
+  const operationCount=f.stats().auth+1;
+  f.send({op:'run',job:readJob,user:'test',password:'not-a-secret'});
+  const recovered=(await f.wait('result')).data;
+  assert.equal(recovered.exitCode,2,recovered.output+f.errors());
+  assert.equal(recovered.retained,true);
+  assert.equal(JSON.parse(recovered.output).fetched,1);
+  assert.equal(f.stats().auth,operationCount);
+  f.send({op:'close'});
+  assert.equal((await f.wait('closed')).data.cleanupVerified,true,f.errors());
+  assert.equal(f.stats().exits,operationCount);
+  assert.equal(requests,operationCount*2,'HTTPS carried each requested source read and logout');
+  const receipt=JSON.parse(fs.readFileSync(path.join(readJob.batch,'export','baseline-state.json'),'utf8'));
+  assert.equal(receipt.state,'complete');
+  assert.equal(receipt.logoutVerified,true);
+ }
+ await readAndLogout({...f.job('from-pin',1,1),url:job.url,certificateSha256:fingerprint});
+ const certificates=path.join(runtime,'certificates');
+ fs.mkdirSync(certificates);
+ const otherPort=port===65535?port-1:port+1;
+ fs.writeFileSync(path.join(certificates,'127.0.0.1-'+otherPort+'.sha256'),fingerprint+'\n');
+ await previewRejects('atelier-certificate-untrusted');
+ const selectedFingerprint=path.join(certificates,'127.0.0.1-'+port+'.sha256');
+ fs.writeFileSync(selectedFingerprint,'invalid fingerprint\n');
+ await previewRejects('atelier-certificate-deployment-source-invalid');
+ fs.writeFileSync(selectedFingerprint,'0'.repeat(64)+'\n');
+ await previewRejects('atelier-certificate-pin-mismatch');
+ fs.writeFileSync(selectedFingerprint,fingerprint+'\n');
+ await previewRejects('atelier-certificate-pin-mismatch',{...job,certificateSha256:'0'.repeat(64)});
+ async function checkConnection(checkJob,{blocked=false,credentials=false}={}){
+  const journalBefore=fs.readFileSync(journal);
+  const statsBefore=f.stats();
+  const requestsBefore=requests;
+  const message={op:'checkConnection',job:checkJob};
+  if(credentials)Object.assign(message,{user:'test',password:'not-a-secret'});
+  f.send(message);
+  const result=(await f.wait('connectionCheck')).data;
+  assert.equal(result.blocked,blocked);
+  if(!credentials||blocked){
+   assert.deepEqual(fs.readFileSync(journal),journalBefore,'anonymous or blocked checks do not change the session journal');
+  }else{
+   assert.notEqual(result.httpStatus,0,JSON.stringify(result)+f.errors());
+   assert.equal((await f.wait('closed')).data.cleanupVerified,true,f.errors());
+   const journalAfter=JSON.parse(fs.readFileSync(journal,'utf8'));
+   assert.equal(journalAfter.active,false);
+   assert.equal(journalAfter.blocked,false);
+  }
+  assert.deepEqual(f.stats(),statsBefore,'connectivity check does not create or close an Atelier session');
+  assert.equal(requests,requestsBefore,'connectivity check never follows the redirect or attempts an export');
+  return result;
+ }
+ for(const status of [401,404,302]){
+  checkStatus=status;
+  const checked=await checkConnection(job);
+  assert.equal(checked.httpStatus,status,f.errors());
+  assert.equal(checked.exitCode,status===401?0:1);
+  assert.equal(checked.certificateCode,'atelier-certificate-prepared');
+  if(status!==401)assert.equal(checked.reason,'atelier-connection-http-'+status);
+ }
+ const mismatched=await checkConnection({...job,certificateSha256:'0'.repeat(64)});
+ assert.equal(mismatched.exitCode,1);
+ assert.equal(mismatched.reason,'atelier-certificate-pin-mismatch');
+ assert.equal(mismatched.httpStatus,0,'failed TLS preflight does not obtain an HTTP response');
+ assert.equal(checkCalls.length,3);
+ for(const call of checkCalls)assert.deepEqual(call,{authorization:undefined,cookie:undefined});
+ checkStatus=200;
+ const authenticated=await checkConnection(job,{credentials:true});
+ assert.equal(authenticated.exitCode,0,f.errors());
+ assert.equal(authenticated.authenticated,true);
+ assert.equal(authenticated.httpStatus,200);
+ assert.equal(authenticated.logoutVerified,true);
+ assert.equal(checkLogouts.length,1);
+ assert.equal(scopeChecks.length,1,'validated settings also verify permission to list classes');
+ const wrongNamespace=await checkConnection({...job,ns:'UNAVAILABLE'},{credentials:true});
+ assert.equal(wrongNamespace.exitCode,1);
+ assert.equal(wrongNamespace.reason,'atelier-connection-namespace-unavailable');
+ assert.equal(wrongNamespace.logoutVerified,true);
+ assert.equal(scopeChecks.length,1,'an absent namespace stops before the class listing');
+ scopeStatus=403;
+ const scopeDenied=await checkConnection(job,{credentials:true});
+ assert.equal(scopeDenied.exitCode,1);
+ assert.equal(scopeDenied.httpStatus,403);
+ assert.equal(scopeDenied.reason,'atelier-connection-http-403');
+ assert.equal(scopeDenied.logoutVerified,true);
+ scopeStatus=200;
+ checkStatus=401;
+ const denied=await checkConnection(job,{credentials:true});
+ assert.equal(denied.exitCode,1);
+ assert.equal(denied.authenticated,false);
+ assert.equal(denied.httpStatus,401);
+ assert.equal(denied.reason,'atelier-connection-http-401');
+ assert.equal(denied.logoutVerified,true);
+ const expectedAuthorization='Basic '+Buffer.from('test:not-a-secret').toString('base64');
+ assert.deepEqual(checkCalls.slice(3),Array.from({length:4},()=>({authorization:expectedAuthorization,cookie:undefined})));
+ assert.equal(checkLogouts.length,4,'all authenticated checks clean up their own session, including failed checks');
+ assert.deepEqual(scopeChecks.map(call=>call.cookie),[checkLogouts[0],checkLogouts[2]]);
+ for(const call of scopeChecks){
+  assert.equal(call.authorization,undefined,'class listing uses the verified cookie without reauthenticating');
+  assert.match(call.filter,/^[^%]+%$/);
+ }
+ assert.equal(checkCookies.size,0);
+ assert.equal(fs.existsSync(path.join(job.batch,'export')),false);
+ await readAndLogout({...f.job('from-deployment',1,1),url:job.url});
+ const pending=JSON.parse(fs.readFileSync(journal,'utf8'));
+ fs.writeFileSync(journal,JSON.stringify({...pending,blocked:true,reason:'fixture-previous-session'}));
+ assert.equal((await f.restart()).data.blocked,true);
+ checkStatus=401;
+ const blockedCredentials=await checkConnection(job,{blocked:true,credentials:true});
+ assert.equal(blockedCredentials.exitCode,1);
+ assert.equal(blockedCredentials.authenticated,false);
+ assert.equal(blockedCredentials.reason,'previous-session-unresolved-inspect-before-reconcile');
+ assert.equal(blockedCredentials.httpStatus,0);
+ assert.equal(checkCalls.length,7);
+ const whileBlocked=await checkConnection(job,{blocked:true});
+ assert.equal(whileBlocked.httpStatus,401);
+ assert.equal(whileBlocked.exitCode,0);
+ assert.equal(checkCalls.length,8);
+ assert.deepEqual(checkCalls[7],{authorization:undefined,cookie:undefined});
+ fs.unlinkSync(selectedFingerprint);
+ const removedPin=await checkConnection(job,{blocked:true});
+ assert.equal(removedPin.reason,'atelier-certificate-untrusted');
+ assert.equal(removedPin.httpStatus,0);
+ assert.equal(checkCalls.length,8);
+ assert.equal(requests,4,'using deployed trust does not confer Windows-wide trust');
+});
 test('scope preview expands mixed rules, then exact-file GUI reads retain the session and preserve assets',{skip:process.platform!=='win32'},async t=>{
  const documents={
   CLS:['Demo.Care.A.cls','Demo.Care.Inner.B.cls','Demo.CareOther.C.cls','User.CareNew.cls'],
@@ -312,7 +552,7 @@ test('native GUI validates import, copy, summaries, confirmations and responsive
  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
  const compiler=path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'),exe=path.join(dir,'exporter.exe');
  async function run(file,args){const child=spawn(file,args,{windowsHide:true});let output='';child.stdout.on('data',x=>output+=x);child.stderr.on('data',x=>output+=x);const code=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve)});return {code,output};}
- const compiled=await run(compiler,['/nologo','/codepage:65001','/target:winexe','/platform:anycpu','/out:'+exe,'/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Xml.dll',path.join(root,'ExporterForm.cs'),path.join(root,'ExporterWorkflow.cs'),path.join(root,'ExporterWorkbench.cs'),path.join(root,'ProjectBaseline.cs')]);assert.equal(compiled.code,0,compiled.output);
+ const compiled=await run(compiler,['/nologo','/codepage:65001','/target:winexe','/platform:anycpu','/out:'+exe,'/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.Xml.dll',...certificateReferences,path.join(root,'ExporterForm.cs'),path.join(root,'ExporterWorkflow.cs'),path.join(root,'ExporterWorkbench.cs'),path.join(root,'ProjectBaseline.cs'),...certificateSources]);assert.equal(compiled.code,0,compiled.output);
  const state=path.join(dir,'state'),checked=await run(exe,['--self-test',state]);assert.equal(checked.code,0,fs.existsSync(path.join(state,'failed.txt'))?fs.readFileSync(path.join(state,'failed.txt'),'utf8'):checked.output);
  assert.equal(fs.existsSync(path.join(state,'layout-1.5.png')),true);
 });

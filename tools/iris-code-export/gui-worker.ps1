@@ -33,6 +33,53 @@ function Save-MissingList($receipt,$receiptFile) {
     return $file
 }
 function Journal($active,$reason) { Save-Json $journal @{schema='iris-export-gui-session/v1';active=$active;blocked=$script:blocked;reason=$reason;at=[DateTime]::UtcNow.ToString('o')} }
+function Get-HttpsCertificate($job) {
+    if (([uri]$job.url).Scheme -ne 'https') { return }
+    try {
+        if (-not ('AtelierCertificateTrust' -as [type])) {
+            $assembly = Join-Path $PSScriptRoot 'IRISSourceExporter.exe'
+            [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($assembly))
+        }
+        $trust = [AtelierCertificateTrust]::Ensure([string]$job.url, [string]$job.certificateUrl, [string]$job.certificateSha256, 15, $PSScriptRoot)
+    } catch { throw 'atelier-certificate-check-failed' }
+    if (-not $trust.Success) { throw $trust.Code }
+    $trust
+}
+function Prepare-HttpsCertificate($job) {
+    $pool.certificateTrust = $null
+    $trust = Get-HttpsCertificate $job
+    $pool.certificateTrust = $trust.Validator
+    if ($trust.Prepared) { Emit 'certificate' @{code=$trust.Code} }
+}
+function Test-AtelierConnection($job) {
+    $address = $null
+    if (-not [uri]::TryCreate([string]$job.url, [UriKind]::Absolute, [ref]$address) -or
+        $address.Scheme -notin @('http', 'https') -or $address.UserInfo -or $address.Query -or $address.Fragment -or
+        $address.AbsolutePath -notmatch '/api/atelier/$') { throw 'invalid-atelier-target' }
+    $trust = Get-HttpsCertificate $job
+    Add-Type -AssemblyName System.Net.Http
+    $handler = if ($trust.Validator) { $trust.Validator.CreateHandler() } else { New-Object Net.Http.HttpClientHandler }
+    try {
+        $handler.AllowAutoRedirect = $false
+        $handler.UseProxy = $false
+        $handler.UseCookies = $false
+        $handler.UseDefaultCredentials = $false
+        $client = New-Object Net.Http.HttpClient($handler)
+        try {
+            $client.Timeout = [TimeSpan]::FromSeconds(10)
+            $response = $client.GetAsync($address, [Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+            try { $status = [int]$response.StatusCode } finally { $response.Dispose() }
+        } finally { $client.Dispose() }
+    } catch {
+        $reason = 'atelier-connection-transport'
+        for ($cause = $_.Exception; $cause; $cause = $cause.InnerException) {
+            if ($cause -is [OperationCanceledException] -or $cause -is [TimeoutException]) { $reason = 'atelier-connection-timeout'; break }
+        }
+        return @{exitCode=1;reason=$reason;httpStatus=0;certificateCode=$trust.Code;blocked=$blocked}
+    } finally { $handler.Dispose() }
+    $reachable = ($status -eq 401 -or ($status -ge 200 -and $status -lt 300))
+    @{exitCode=[int](-not $reachable);reason=if(-not $reachable){'atelier-connection-http-'+$status};httpStatus=$status;certificateCode=$trust.Code;blocked=$blocked}
+}
 function Close-Pool {
     if(-not $pool.workers){Emit 'closed' @{cleanupVerified=$script:lastCleanupVerified;licenseReleaseVerified=$false;results=@();blocked=$script:blocked};return}
     $results=@(); $requests=0
@@ -57,6 +104,35 @@ function Close-Pool {
     Journal $false $(if($verified){'closed'}else{'exit-unverified'})
     Emit 'closed' @{cleanupVerified=$verified;licenseReleaseVerified=$false;results=$results;blocked=$script:blocked}
 }
+function Test-AuthenticatedAtelierConnection($message) {
+    $job = $message.job
+    $trust = Get-HttpsCertificate $job
+    if ($blocked) { throw 'previous-session-unresolved-inspect-before-reconcile' }
+    if ($pool.workers) {
+        Close-Pool
+        if ($blocked) { throw 'previous-session-unresolved-inspect-before-reconcile' }
+    }
+    $pool.certificateTrust = $trust.Validator
+    $pool.lastError = $null
+    $pool.checkHttpStatus = 0
+    $secret = ConvertTo-SecureString $message.password -AsPlainText -Force
+    $credential = New-Object Management.Automation.PSCredential($message.user, $secret)
+    $message.password = $null
+    Journal $true 'active'
+    try {
+        $exporter = Join-Path $PSScriptRoot 'export-iris-code.ps1'
+        & $exporter -AtelierUrl $job.url -Namespace $job.ns -Credential $credential -SessionContext $pool -OutputDirectory $StateDirectory -TimeoutSec 10 -CheckConnection | Out-Null
+        $authenticated = $LASTEXITCODE -eq 0
+        $status = [int]$pool.checkHttpStatus
+        $reason = if (-not $authenticated) { [string]$pool.lastError }
+    } finally {
+        $hadSessionPool = [bool]$pool.workers
+        if ($hadSessionPool) { Close-Pool }
+        else { $pool.Clear(); if (-not $blocked) { Journal $false 'idle' } }
+    }
+    if ($authenticated -and $blocked) { $reason = 'atelier-logout-unverified' }
+    @{exitCode=[int](-not $authenticated -or $blocked);reason=$reason;httpStatus=$status;certificateCode=$trust.Code;authenticated=$authenticated;logoutVerified=($hadSessionPool -and $lastCleanupVerified);blocked=$blocked}
+}
 $owner=New-Object Threading.Mutex($false,'Local\ImedicalSourceExporterGui')
 $owned=$false
 try {
@@ -77,6 +153,11 @@ try {
             $message=$line|ConvertFrom-Json
             if($message.op -eq 'quit'){Close-Pool;$stop=$true;continue}
             if($message.op -eq 'close'){Close-Pool;continue}
+            if($message.op -eq 'checkConnection'){
+                $result = if ($message.user -and $message.password) { Test-AuthenticatedAtelierConnection $message } else { Test-AtelierConnection $message.job }
+                Emit 'connectionCheck' $result
+                continue
+            }
             if($message.op -eq 'reconcile'){
                 if($pool.workers -or -not $message.confirm -or -not $message.evidence -or ([string]$message.evidence).Trim().Length -lt 10){throw 'onsite-cleanup-evidence-required'}
                 Save-Json (Join-Path $StateDirectory ('reconciliation-'+[guid]::NewGuid().ToString('N')+'.json')) @{at=[DateTime]::UtcNow.ToString('o');evidence=$message.evidence;licenseReleaseVerified=$false}
@@ -92,8 +173,9 @@ try {
             $sessions=[int]$job.sessions
             if($sessions -lt 1 -or $sessions -gt 10){throw 'sessions-must-be-1-through-10'}
             if($online -and (-not $message.user -or -not $message.password)){throw 'username-and-password-required'}
-            $identity=(@($job.url,$job.ns,$message.user,$message.password,$sessions)|ConvertTo-Json -Compress)
+            $identity=(@($job.url,$job.ns,$message.user,$message.password,$sessions,[string]$job.certificateUrl,[string]$job.certificateSha256)|ConvertTo-Json -Compress)
             if($online -and $pool.workers -and $pool.requestIdentity -cne $identity){Close-Pool;if($blocked){throw 'previous-session-unresolved'}}
+            if($online -and -not $pool.workers){Prepare-HttpsCertificate $job}
             $arguments=@{OutputDirectory=(Join-Path $job.batch 'export');AtelierUrl=$job.url;Namespace=$job.ns;IntervalMs=[int]$job.interval;Sessions=$sessions;CancelFile=(Join-Path $job.batch 'stop.request');PlanOnly=$plan;Resume=[bool]$message.resume;SessionTrial=[bool]$message.trial;ConfirmedSessionBudget=[bool]$message.confirmed}
             if ([int]$message.maxFiles -gt 0) { $arguments.MaxFilesPerRun = [int]$message.maxFiles }
             if (-not $plan -and [int]$message.sampleLimit -gt 0) { $arguments.SampleLimit = [int]$message.sampleLimit }
@@ -118,6 +200,7 @@ try {
             $output=@(& $scriptFile @arguments 6>&1)|Out-String
             $code=$LASTEXITCODE
             $operationError=if($code -eq 1){$pool.lastError}else{$null}
+            if($plan -and $operationError){$output=$operationError}
             $receiptFile=Join-Path $job.batch 'export/baseline-state.json'
             $receipt=$null
             if(-not $plan -and (Test-Path -LiteralPath $receiptFile)){$receipt=[IO.File]::ReadAllText($receiptFile,$utf8)|ConvertFrom-Json}
@@ -126,7 +209,7 @@ try {
                 # explicit attempt; a service/transport failure is not evidence of a leaked session.
                 Close-Pool
             }
-            if($online -and -not $pool.workers){Journal $false $(if($blocked){'blocked'}else{'idle'})}
+            if($online -and -not $pool.workers -and -not $blocked){Journal $false 'idle'}
             if(-not $plan -and (Test-Path -LiteralPath $receiptFile)){
                 # Report the finalized receipt after cleanup, not the core's earlier snapshot.
                 $receipt=[IO.File]::ReadAllText($receiptFile,$utf8)|ConvertFrom-Json
@@ -137,7 +220,8 @@ try {
             }
             Emit $(if($browse){'browse'}else{'result'}) @{exitCode=$code;plan=$plan;output=$output;batch=$job.batch;retained=[bool]$pool.workers;blocked=$blocked}
         } catch {
-            if($message.op -eq 'browse'){Emit 'browse' @{exitCode=1;output=$_.Exception.Message;blocked=$blocked}}
+            if($message.op -eq 'checkConnection'){Emit 'connectionCheck' @{exitCode=1;reason=$_.Exception.Message;httpStatus=0;certificateCode=$null;authenticated=$false;blocked=$blocked}}
+            elseif($message.op -eq 'browse'){Emit 'browse' @{exitCode=1;output=$_.Exception.Message;blocked=$blocked}}
             else{Emit 'error' @{reason=$_.Exception.Message;blocked=$blocked}}
         }
         finally {$pending=$reader.ReadLineAsync()}

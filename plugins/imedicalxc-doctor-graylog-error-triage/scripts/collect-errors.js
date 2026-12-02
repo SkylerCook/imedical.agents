@@ -8,10 +8,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   loadConfig, resolvePath, pluginPath, resolveConnection, describeConnection,
+  resolveMcpConfigPath, REPO_ROOT,
 } = require('./config-env');
 const { normalizeMessage } = require('./lib/log-parse');
-const { fetchWindow, enrichTracePeers, computeWindow } = require('../../graylog-toolkit/lib/graylog-client');
-const { buildItem, pruneDedupe, pruneRawFiles } = require('../../graylog-toolkit/lib/items');
+const { fetchWindow, enrichTracePeers, computeWindow } = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/graylog-client');
+const { buildItem, pruneDedupe, pruneRawFiles } = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/items');
+const { ensureDailySnapshot } = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/url-prefix-map');
+const { sanitize: sanitizePii } = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/pii');
+const piiCfg = (cfg) => (cfg || {}).pii;
 
 const BOOLEAN_FLAGS = new Set(['check', 'dry-run', 'help']);
 
@@ -84,6 +88,37 @@ function saveState(cfg, state, envId) {
   fs.writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
 }
 
+async function refreshUrlPrefixMap(cfg, args) {
+  const mapCfg = cfg.urlPrefixMap || {};
+  if (mapCfg.enabled === false || mapCfg.refresh === 'off') return;
+  const mcpFile = resolveMcpConfigPath(cfg, args['mcp-config']);
+  const r = await ensureDailySnapshot(cfg, { repoRoot: REPO_ROOT, mcpFile });
+  if (r.status === 'ok') {
+    console.log(`[OK] URL 前缀归属表已更新：${r.prefixCount} 条前缀 / ${r.ruleCount} 行（${r.fetchedDate}）`);
+    if (r.skipped > 0) console.log(`[INFO] 跳过 ${r.skipped} 个前缀（无责任组或配置排除）`);
+    if (r.conflicts > 0) console.warn(`[WARN] ${r.conflicts} 个前缀重复且责任组不一致，已保留首条`);
+  } else if (r.status === 'skip') {
+    console.log(`[INFO] URL 前缀归属表当日已更新（${r.fetchedDate || ''}），跳过`);
+  } else if (r.status === 'stale') {
+    console.warn(`[WARN] URL 前缀归属表刷新失败，沿用${r.source === 'baseline' ? '随包基线' : '运行时'}快照 ${r.fetchedDate || '-'}（${r.prefixCount || 0} 条）: ${r.error}`);
+  } else {
+    console.warn(`[WARN] URL 前缀归属表不可用，本轮归属将退回传统规则: ${r.error}`);
+    console.warn('       处理：执行 node scripts/sync-url-prefix.js --force（需 tencent-docs 凭据），或恢复随包基线 references/microservice-url-prefixes.json');
+  }
+}
+
+// URL 前缀归属依赖 trace 内的请求 URL；traceLookup 关闭时整条 URL 规则静默失效，这里显式拦一下。
+function checkUrlMapConfig(cfg) {
+  const mapCfg = cfg.urlPrefixMap || {};
+  if (mapCfg.enabled === false || mapCfg.refresh === 'off') return;
+  const q = cfg.query || {};
+  if (q.traceLookup === false) {
+    console.warn('[WARN] urlPrefixMap 已启用，但 query.traceLookup=false：取不到 trace 请求 URL，URL 前缀归属将全部落空');
+  } else if (!(Number(q.maxTraceLookups) > 0)) {
+    console.warn('[WARN] urlPrefixMap 已启用，但 query.maxTraceLookups<=0：不会做 trace 查询，URL 前缀归属将全部落空');
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const cfg = loadConfig();
@@ -115,6 +150,10 @@ async function main() {
     console.error('        先完成 IDE mcp.json 的 graylog-<env> 注册，或设置 GRAYLOG_<env>_URL / _TOKEN 环境变量');
     process.exit(2);
   }
+
+  // 每天第一次采集时刷新 URL 前缀归属表；失败保留可用快照，不阻断采集
+  checkUrlMapConfig(cfg);
+  if (!args['dry-run']) await refreshUrlPrefixMap(cfg, args);
 
   const now = Date.now();
   const state = loadState(cfg, envId);
@@ -163,7 +202,18 @@ async function main() {
       if (ignoreList.some((s) => text.includes(s))) { noiseCount += 1; return; }
     }
     const item = buildItem(raw, cfg, { kind });
-    if (item.traceId && peerMap.has(item.traceId)) item.tracePeers = peerMap.get(item.traceId);
+    const traceInfo = item.traceId ? peerMap.get(item.traceId) : null;
+    if (traceInfo && Array.isArray(traceInfo.peers)) item.tracePeers = traceInfo.peers;
+    if (traceInfo && traceInfo.firstUrl && traceInfo.firstUrl.url) {
+      // trace 邻域 URL 来自原始日志，未经 buildItem 脱敏，query 里常带就诊号/患者号
+      item.firstUrl = sanitizePii(traceInfo.firstUrl.url, piiCfg(cfg));
+      item.firstUrlTs = traceInfo.firstUrl.ts || '';
+      item.firstUrlSource = 'trace';
+    } else if (Array.isArray(item.urls) && item.urls.length > 0) {
+      // trace 内没抓到入口 URL 时退回本条日志自带的第一个 URL
+      item.firstUrl = item.urls[0];
+      item.firstUrlSource = 'self';
+    }
     if (item.id && state.dedupe[item.id]) { duplicateCount += 1; return; }
     items.push(item);
     if (item.id) state.dedupe[item.id] = now;

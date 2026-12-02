@@ -114,7 +114,7 @@ test("frontend UI instruction gate covers rule-only review, both checkpoints and
     assert.match(gate, /只从本 rule 进入/);
     assert.match(gate, /修改前与最终 diff 后各判断一次/);
     assert.match(gate, /当前 Context/);
-    for (const trigger of ["标注/原型还原", "布局/滚动/尺寸", "操作图标", "按主题切换控件", "弹窗适配", "主题条件变更"]) {
+    for (const trigger of ["新增可见业务页面或弹窗", "新增工作清单", "标注/原型还原", "布局/滚动/尺寸", "操作图标", "按主题切换控件", "弹窗适配", "主题条件变更"]) {
         assert.ok(gate.includes(trigger), trigger);
     }
     const rows = gate.split(/\r?\n/).filter(line => line.startsWith("|"));

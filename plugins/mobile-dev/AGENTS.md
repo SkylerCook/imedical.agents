@@ -10,6 +10,6 @@
 
 工程身份、定制归属、依赖版本、签名和连接配置以目标项目为准；本插件不保存业务私有事实。无子代理、无 skill 加载能力时，直接读取上述 Markdown 串行执行。
 
-场景路由统一维护在 [mobile-dev](skills/mobile-dev/SKILL.md#按任务加载)：工程检查、页面、接口、WebView/PDA、功能移植与验证交付按需加载。首版为执行流程骨架，尚无专用检查脚本或真机验收结果。
+场景路由统一维护在 [mobile-dev](skills/mobile-dev/SKILL.md#按任务加载)：离线源码基线、工程检查、页面、接口、WebView/PDA、功能移植与验证交付按需加载。首版为执行流程骨架，尚无专用检查脚本或真机验收结果。
 
 - 项目建仓、现场旧工程纳管及现场 AI 交接：[mobile-project-repo](skills/mobile-project-repo/SKILL.md)。默认复用项目约定，建空仓不以未知历史为前置；建完必交付现场提交提示词。

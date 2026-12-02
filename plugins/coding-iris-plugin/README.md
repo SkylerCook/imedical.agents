@@ -1,5 +1,9 @@
 # coding-iris-plugin
 
+HISUI 2026-12-01 固定快照的新增 API、默认行内距及主题/locale 兼容边界见控件与样式参考；已有项目按正常能力包更新成套取得，不改预览配置、不自动部署 HIS 资源。
+
+显式 SQL Storage 支持部署独立分支上的单个新增索引，适用条件和历史数据验证见[部署契约](references/deployment-protection.md#显式-sql-storage-新增字段)。
+
 Windows x64 的 CLS Review 检查新增声明的有效 ProcedureBlock，受管源码 Pack 以冻结原件再次检查 OS002。两处同时检查新增 ObjectScript 方法的点号块缩进（OS003）以及变更行直接读取登录科室或用户的调用（OS004）。
 
 标版业务数据与业务配置的新增存储按 [OS005](rules/iris_coding_backend.md#标版业务数据与业务配置存储os005) 使用有结构的表；后端 Review 根据实际用途判定。
@@ -55,6 +59,8 @@ IRIS 初始化与部署连接缺省 `tlsVerify=false`（MCP 为 `IRIS_TLS_VERIFY
 
 0.22.1 部署失败按[失败恢复与授权](references/deployment-protection.md#失败恢复与授权)先诊断，在原授权内完成有上限的安全恢复；明确编译错误返回诊断，未知写入与编译继续保护。逐文件入口记录 `recovery`；旧 SFTP 批量 worker 不自动重放。正常完整能力包更新取得，无配置迁移或旧文件清理；旧 unknown 会话仍按原协议核实，业务副本和真实服务另行验证。
 
+模块首装、跨版本与增量交付使用 [iris-deploy-package](skills/iris-deploy-package/SKILL.md) 核对对象、前端落点和初始化数据，生成包与现场清单。
+
 0.22.0 新增 [iris-xml-export](skills/iris-xml-export/SKILL.md) 与 [iris-code-baseline](skills/iris-code-baseline/SKILL.md)。前者按确认范围导出指定环境当前对象的 XML，支持专用类及无预部署类的系统执行通道；后者维护版本清单并采集当前实例代码，图片在请求前排除并统计，初始缺失保留 partial。两者复用 workspace、私有连接与受管资源；只有取得目标资格才启用只读多会话，版本 TXT 清单 不表示历史源码。
 
 按正常能力包更新并刷新 enabled 索引取得两个入口；Overlay 先更新共享 capability，再逐模块 `-NoPull` 刷新。可选 `DHCDoc.Util.XmlPackage` 需单独准备和授权部署，类缺失不阻断其它 coding 能力，普通更新不覆盖服务器类、创建 Git 或登记资格。基线状态归 ContextRoot/work/source-sync/baselines，XML 正式交付和恢复目录由 manifest `projectDirectories` 声明。旧全局技能按明确范围单列迁移；详细步骤见[更新说明](../../docs/update-agents.md#iris-xml-导出与代码基线coding-022)，实际项目、服务端和跨平台结果分别核实。
@@ -108,8 +114,8 @@ CSP、HTML、JS、CSS 编码与 Review 共用[前端规范](references/frontend-
 
   已审阅并登记的全量来源由 `refresh-menu.js` 固定完成启用组动态采集、完整性检查、断点恢复和异常差异停止，可由宿主月度调用；无变化不通知。0.20.6 补齐既有采集流程的可重复入口，正常更新能力包后按协议登记，不迁移或清理旧快照，不自动部署服务端。
 
-- ObjectScript 后端编码规则：BLH/DATA/SQL 分层、SQL 返回约定、ObjectScript 语法风格、Broker 接口习惯。
-- CSP/JavaScript/HISUI 前端编码规则：框架页/内容页拆分、HISUI 控件及原生视觉状态优先（含悬浮/焦点/禁用/等待）、JS 组织方式、前端数据回显。
+- ObjectScript 后端编码规则：BLH/DATA/SQL 分层及[类名后缀大小写（OS011）](references/cls-coding-format.md#分层类名后缀os011)、SQL 返回约定、ObjectScript 语法风格、Broker 接口习惯。
+- CSP/JavaScript/HISUI 前端编码规则：框架页/内容页拆分、HISUI 控件及原生视觉状态优先（含悬浮/焦点/禁用/等待）、JS 组织方式、前端数据回显及[业务失败提示](rules/iris_coding_frontend.md#业务失败提示)。
 - 工作流规则：本地优先；导出、编译、Broker 调试和配置同步优先使用 IRIS 开发主力脚本；MCP 作为辅助能力补上下文、只读验证或覆盖脚本未覆盖场景。
 - 部署编排：`skills/iris-deploy/SKILL.md` 负责远端部署入口、清单生成、确认门禁和验证编排，上传、编译、部署和远端验证按 `rules/iris_deploy_checklist.md` 逐项执行。
 - 项目开发：[source-sync 协议](references/project-demand-development.md)管理测试默认、正式显式授权、按需导出及双环境独立本地 Git；已有需求历史追加 export/需求层，不重写提交。
@@ -310,7 +316,7 @@ MCP helper 的 `tools` / `call` 已包含配置检查，已知参数可直接调
 本插件不保存服务器地址、namespace、账号、密码、token、远程路径、业务页面清单、业务类名前缀或项目专属基类。这些内容只能存在于目标工程 `.agents/config/iris_project_profile.md` 或 `.mcp.json`。
 ## 部署可靠性要点
 
-- 已有显式 SQL Storage 类新增持久化字段时，受管部署可上传追加的 `^` 分段映射，并在编译后核对既有和新增的字段位置。已有工程按正常能力包更新取得，无需迁移配置。适用布局与阻断条件见[显式 SQL Storage 新增字段](references/deployment-protection.md#显式-sql-storage-新增字段)。
+- 已有显式 SQL Storage 类使用 `^` 分段时，新增持久化字段须同步填写 `SQLMap` 的新段位，受管部署在编译后核对既有和新增的字段位置。遇到 `storage-review-required`，按提示核对远端基线或修正待上传映射。已有工程正常更新即可取得。 [显式 SQL Storage 新增字段](references/deployment-protection.md#显式-sql-storage-新增字段)
 - 类文件部署先整组上传依赖切片，再按依赖顺序编译；不要边上传边逐个编译。
 - 前端部署自动按服务器目标编码转换，严格回读上传字节，源码保持原样。
 - Legacy GB2312 转换只用于用户明确指定的历史工程；临时件远端文件名仍映射回原始目标文件名，不能据此推断当前标版仍使用 GB2312。

@@ -2,11 +2,11 @@
 
 此目录仅维护能力包快照，不随业务项目 sparse checkout 部署。安装器/更新器继续分发完整 `vendor/`，不安装 npm 依赖，也不在业务项目构建 HISUI。
 
-上游生成文件不进 Git，直接同步 dist 会缺少主 JS/CSS。采用 [HISUI gulpfile](https://gitee.com/wanghc123/hisui/blob/4c09319c2daa09a25813c6e6af349e2791d79944/gulpfile.js) 的组件顺序、Less 列表、`compress:false` / `ie8:true` 选项；用固定版本 [Less](https://github.com/less/less.js)、[UglifyJS](https://github.com/mishoo/UglifyJS) 和 [CleanCSS](https://github.com/clean-css/clean-css) 直接生成，不引入完整旧 Gulp 链。依赖及传递依赖的完整性摘要由 package-lock.json 锁定，安装禁用生命周期脚本。jsdom 仅服务合成 DOM 回归。
+上游生成文件不进 Git，直接同步 dist 会缺少主 JS/CSS。采用 [HISUI gulpfile](https://gitee.com/wanghc123/hisui/blob/8fe1070c0aa169595ce9de906686274f4a0505b5/gulpfile.js) 的组件顺序、Less 列表、`compress:false` / `ie8:true` 选项；用固定版本 [Less](https://github.com/less/less.js)、[UglifyJS](https://github.com/mishoo/UglifyJS) 和 [CleanCSS](https://github.com/clean-css/clean-css) 直接生成，不引入完整旧 Gulp 链。依赖及传递依赖的完整性摘要由 package-lock.json 锁定，安装禁用生命周期脚本。jsdom 仅服务合成 DOM 回归。
 
-缺失的 `lib/json2.js` 使用同一 HISUI commit 根目录 json2.js；缺失的 Bootstrap Switch 输入采用 [上游 v1.8.0](https://github.com/Bttstrp/bootstrap-switch/tree/b85606b3e4389276ab7818184a22ff3dd87a3892) 原文，许可证原样保留。其它库仍取 HISUI 固定提交。构建源码不改控件行为，不从旧 vendor 拼接新旧 HISUI 实现。
+优先使用固定提交已跟踪的 `lib/json2.js` 和 Bootstrap Switch 输入；只有旧提交缺失时，JSON2 回退同一提交根目录 json2.js，Bootstrap Switch 回退 [上游 v1.8.0](https://github.com/Bttstrp/bootstrap-switch/tree/b85606b3e4389276ab7818184a22ff3dd87a3892) 原文，许可证原样保留。其它库仍取 HISUI 固定提交。构建源码不改控件行为，不从旧 vendor 拼接新旧 HISUI 实现。
 
-上游 Less 列表包含未跟踪的 combogrid/numberspinner/timespinner 条目及部分主题的 input.hover，使用已存在的基础组件样式，不生成占位文件；本轮逐项核实并记录在 upstream.json，其它缺项停止。图标别名使用源码已有的内联字符串 split/join，构建需启用 Less JavaScript；升级前继续审查选定提交。CSS 的 14 个生效资源目标未提供，known-resource-gaps.json 是本轮核实的明确例外，完整引用报告进入 vendor/resource-warnings.json；注释不算请求，不自动扩大例外，新缺项停止。
+上游 Less 列表包含未跟踪的 combogrid/numberspinner/timespinner 条目及部分主题的 input.hover，使用已存在的基础组件样式，不生成占位文件；本轮逐项核实并记录在 upstream.json，其它缺项停止。图标别名使用源码已有的内联字符串 split/join，构建需启用 Less JavaScript；升级前继续审查选定提交。当前 CSS 的 12 个生效资源目标未提供（known-resource-gaps.json 同时保留旧快照的 2 个历史缺项以支持旧输入），known-resource-gaps.json 是本轮核实的明确例外，完整引用报告进入 vendor/resource-warnings.json；注释不算请求，不自动扩大例外，新缺项停止。
 
 分发参考：HISUI 0.1.0 打包目录的主 JS 文件时间为 2026-09-22，比本轮 Git 固定提交早；不覆盖较新的主库。仅补充 Git 不包含的 26 个分发文件，清单及摘要在 distribution-assets.json，涵盖 Font Awesome/webfonts、历史 pure CSS 和图片。构建时同路径 Git 文件优先，否则从当前 vendor 读取已固定的输入并严格比对哈希；不是任意保留旧文件。这样可从受版本控制的 vendor 重复生成完整分发快照，无需保留使用者下载目录。新打包来源或摘要变化必须另行核查后更新该清单。
 

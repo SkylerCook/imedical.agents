@@ -44,6 +44,13 @@ const REQUIRED_FILES = [
   [4, `skills/${SKILL_NAME}/references/frontend-penetration.md`],
   [4, `skills/${SKILL_NAME}/references/notification-and-schedule.md`],
   [4, `skills/${SKILL_NAME}/references/acceptance-checklist.md`],
+  // 内嵌 toolkit skill（原独立库插件已并入）
+  [4, 'skills/imedicalxc-doctor-graylog-tool-kit/SKILL.md'],
+  [4, 'skills/imedicalxc-doctor-graylog-tool-kit/lib/index.js'],
+  [4, 'skills/imedicalxc-doctor-graylog-tool-kit/lib/pii.js'],
+  [4, 'skills/imedicalxc-doctor-graylog-tool-kit/bin/imedicalxc-doctor-graylog-tool-kit.js'],
+  // 随包基线快照：保证无腾讯文档凭据的部署也能做 URL 前缀归属
+  [4, 'references/microservice-url-prefixes.json'],
 ];
 
 const results = [];
@@ -121,7 +128,7 @@ function checkConfig() {
   let cfg;
   try { cfg = loadConfig(); } catch (err) { fail('主配置解析', err.message); return; }
   pass('主配置解析', 'graylog-triage.json 可解析');
-  const sections = ['environments', 'query', 'classify', 'ownerGroups', 'frontend', 'output', 'analysis', 'notify', 'schedule', 'state'];
+  const sections = ['environments', 'query', 'classify', 'ownerGroups', 'frontend', 'output', 'pii', 'analysis', 'notify', 'schedule', 'state'];
   const absent = sections.filter((k) => !cfg[k]);
   if (absent.length) fail('配置段完整性', `缺失: ${absent.join(', ')}`);
   else pass('配置段完整性', `${sections.length} 个必需段齐全`);
@@ -148,6 +155,41 @@ function checkConfig() {
   else pass('基础设施推送', 'infra.notify=false，仅汇总提示');
   if (!(cfg.ownerGroups || {}).external || !((cfg.ownerGroups.external || {}).appGroups)) {
     fail('他组映射', 'ownerGroups.external.appGroups 缺失');
+  }
+}
+
+// URL 前缀归属的两个前提：随包基线可用 + trace 查询未被关闭。缺任一项都会静默退化成传统规则。
+function checkUrlPrefixMap(cfg) {
+  const mapCfg = (cfg || {}).urlPrefixMap || {};
+  if (mapCfg.enabled === false) {
+    pass('URL 前缀归属', 'urlPrefixMap.enabled=false，按配置关闭');
+    return;
+  }
+  const baseline = mapCfg.referenceFile
+    ? path.resolve(REPO_ROOT, mapCfg.referenceFile)
+    : '';
+  let snap = null;
+  if (!baseline || !fs.existsSync(baseline)) {
+    fail('URL 前缀归属', `随包基线快照缺失: ${mapCfg.referenceFile || '(未配置 referenceFile)'}`);
+  } else {
+    try {
+      snap = JSON.parse(fs.readFileSync(baseline, 'utf8').replace(/^\uFEFF/, ''));
+    } catch (err) {
+      fail('URL 前缀归属', `基线快照解析失败: ${err.message}`);
+    }
+  }
+  if (snap) {
+    const n = Array.isArray(snap.prefixes) ? snap.prefixes.length : 0;
+    if (n === 0) fail('URL 前缀归属', '基线快照没有有效前缀');
+    else pass('URL 前缀归属', `基线快照 ${snap.fetchedDate || '-'}，${n} 条前缀`);
+  }
+  const q = cfg.query || {};
+  if (q.traceLookup === false) {
+    fail('URL 前缀归属·trace', 'query.traceLookup=false：取不到 trace 请求 URL，URL 规则必然落空');
+  } else if (!(Number(q.maxTraceLookups) > 0)) {
+    fail('URL 前缀归属·trace', `query.maxTraceLookups=${q.maxTraceLookups}：不会查询 trace，URL 规则必然落空`);
+  } else {
+    pass('URL 前缀归属·trace', `traceLookup=true，maxTraceLookups=${q.maxTraceLookups}`);
   }
 }
 
@@ -191,6 +233,42 @@ function checkSecrets() {
   const tail = skipped.length ? `；跳过运行态 ${skipped.length} 个` : '';
   if (hits.length === 0) pass('配置凭据扫描', `入库配置未含 IP/认证串/令牌字面值${tail}`);
   else fail('配置凭据扫描', hits.join(', ') + tail);
+}
+
+function checkPii() {
+  let pii;
+  try { pii = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/pii'); }
+  catch (err) { fail('PII 脱敏模块', '无法加载: ' + err.message); return; }
+  const cfg = {};
+  const masking = [
+    ['患者张三入院', '张三'],
+    ['医师：王五', '王五'],
+    ['住院号：123456', '123456'],
+    ['身份 11010519491231002X', '11010519491231002X'],
+    ['电话 13800138000', '13800138000'],
+    ['{"patientName":"张三","inpatientNo":"123456"}', '张三'],
+    ['/api?patientId=123', '123'],
+    ['OrderItemCacheAdmDTO(patientId=1, patName=毛莲, bedCode=5床)', '毛莲'],
+    ['OrderItemCacheAdmDTO(patientId=1, patName=毛莲, bedCode=5床)', '5床'],
+    ['loginUserInfo=LoginUserInfo(userId=1, userCode=10273, userName=林芬)', '10273'],
+    ['loginUserInfo=LoginUserInfo(userId=1, userCode=10273, userName=林芬)', '林芬'],
+    ['createUserDr=d00afaff6d1c19a5cacef3a737552831', 'd00afaff'],
+    ['/getLastItemValue?episodeId=786&signCode=pulse', '786'],
+    ['SessionInfo={\\"LOGON.USERCODE\\":\\"20141\\"}', '20141'],
+  ];
+  const leaked = masking.filter(([input, needle]) => pii.sanitize(input, cfg).includes(needle));
+  if (leaked.length) fail('PII 脱敏替换', '未替换：' + leaked.map(([i]) => i).join('；'));
+  else pass('PII 脱敏替换', masking.length + ' 类姓名/号码样例均替换');
+
+  const keeping = ['患者信息查询失败', '患者已出院', '患者家属陪同', 'traceId 294312345678901234', 'errorHash c19178663874ebd4'];
+  const broken = keeping.filter((text) => pii.sanitize(text, cfg) !== text);
+  if (broken.length) fail('PII 误伤检查', '误替换：' + broken.join('；'));
+  else pass('PII 误伤检查', keeping.length + ' 类普通文本与 traceId 保持不变');
+
+  const clean = pii.sanitize('患者张三，住院号：123456，医师：王五，电话13800138000', cfg);
+  const residual = pii.detect(clean, cfg);
+  if (residual.length) fail('PII 残留闸门', clean + ' 仍命中 ' + residual.join('、'));
+  else pass('PII 残留闸门', '脱敏后二次检测为空');
 }
 
 function checkGitIgnore() {
@@ -345,7 +423,9 @@ function main() {
   checkManifest();
   checkAvailability(capabilityRoot);
   checkConfig();
+  try { checkUrlPrefixMap(loadConfig()); } catch (err) { warn('URL 前缀归属', '跳过: ' + err.message); }
   checkSecrets();
+  checkPii();
   checkGitIgnore();
   try { checkFrontendIndex(loadConfig()); } catch (err) { warn('前端索引检查', '跳过: ' + err.message); }
   checkRegistration(capabilityRoot, contextRoot);

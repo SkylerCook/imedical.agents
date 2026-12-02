@@ -1,3 +1,4 @@
 logs/
 config/logs/
+# config/.cache 存每日刷新的 URL 前缀运行时快照；随包基线在 references/ 下，正常入库
 config/.cache/

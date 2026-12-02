@@ -14,7 +14,7 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 
 面向使用者的插件、skill 与 rule 清单。先读[使用指南](capability-guide.md)，或按下面的插件定位具体入口。
 
-范围：当前非 `imedicalxc-*` 插件，共 **16 个插件、61 个 skill、38 个 rule**；skill 数包含初始化和兼容入口，不包含 vendor skills、Agent 生成入口或源仓维护 skill。xc 本轮未编入，后续单独补齐。清单按当前文件快照核对；版本和依赖范围以各插件 manifest 为准。
+范围：当前非 `imedicalxc-*` 插件，共 **18 个插件、66 个 skill、38 个 rule**；skill 数包含初始化和兼容入口，不包含 vendor skills、Agent 生成入口或源仓维护 skill。xc 本轮未编入，后续单独补齐。清单按当前文件快照核对；版本和依赖范围以各插件 manifest 为准。
 
 共享测试能力见 [测试运行时](../testing-runtime.md)：项目适配的会话检查/心跳、实际加载版本和资源收尾，不新增插件或日常 skill。
 
@@ -24,11 +24,13 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 
 | 插件 | 用途 | 接入入口 | 直接依赖 |
 |---|---|---|---|
+| [demand-clarification-plugin](#demand-clarification-plugin) | 开工前澄清需求范围和验收条件 | [demand-clarify](../../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) | 无插件依赖 |
 | [demand-delivery-plugin](#demand-delivery-plugin) | 需求提交（project 支持显式无编号）与连续人工验收 | demand-commit、demand-acceptance；无专用初始化 | 核心无依赖，BOS 阶段条件使用 bos-plugin |
 | [bos-plugin](#bos-plugin) | BOS 查询与跨技术栈需求处理 | [bos-init](../../plugins/bos-plugin/skills/bos-init/SKILL.md) | 无插件依赖 |
 | [agent-context-kit](#agent-context-kit) | 项目上下文、宿主技能接入、需求交接 | [project-context-maintenance](../../plugins/agent-context-kit/skills/project-context-maintenance/SKILL.md) | 无插件依赖 |
 | [agent-framework-evolution](#agent-framework-evolution) | 已验收业务需求反馈与通用能力打包 | [agent-framework-evolution-init](../../plugins/agent-framework-evolution/skills/agent-framework-evolution-init/SKILL.md) | 无插件依赖 |
 | [coding-iris-plugin](#coding-iris-plugin) | IRIS 前后端开发、知识查询、DEV→PRD 需求移植与部署 | [coding-iris-init](../../plugins/coding-iris-plugin/skills/coding-iris-init/SKILL.md) | 无插件依赖 |
+| [document-generation-plugin](#document-generation-plugin) | 按模板和素材生成业务文档 | [generate-document](../../plugins/document-generation-plugin/skills/generate-document/SKILL.md)；无专用初始化 | 无插件依赖 |
 | [extract-doc](#extract-doc) | 文档解析和结构化落盘 | [extract-doc-ingest](../../plugins/extract-doc/skills/extract-doc-ingest/SKILL.md) | 无插件依赖 |
 | [i18n-iris-plugin](#i18n-iris-plugin) | IRIS 页面、字典与打印国际化 | [i18n-project-init](../../plugins/i18n-iris-plugin/skills/i18n-project-init/SKILL.md) | coding-iris-plugin |
 | [iris-codegraph](#iris-codegraph) | IRIS/ObjectScript 图谱构建与查询 | [iris-codegraph](../../plugins/iris-codegraph/skills/iris-codegraph/SKILL.md) | coding-iris-plugin |
@@ -42,11 +44,15 @@ IRIS 初始化的配置补缺、诊断和受管索引生成由 [coding-iris-init
 
 接入入口不一定是纯初始化 skill：例如 project-context-maintenance、extract-doc-ingest 和两个图谱入口也承担日常任务。是否生成薄索引以 manifest 的 thinIndex.excludeSkills 为准；不能仅按 initSkill 字段排除。
 
+## demand-clarification-plugin
+
+直接开发、BOS 和受管开发共用同一份需求基线，在已有任务记录中写明交付目标、要保留的行为、用户已确认的变化和验收例。见[使用示例](capability-guide.md#demand-clarification-plugin)。
+
 ## demand-delivery-plugin
 
 | Skill | 用途 | 类型 |
 |---|---|---|
-| [demand-commit](../../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md) | standard/project 提交计划、本地提交与验证，project 可显式 --no-id，上游无交集时复核接续，无 IRIS 配置依赖 | 日常入口 |
+| [demand-commit](../../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md) | standard/project 提交计划、本地提交与验证，project 可显式 --no-id，上游无交集时复核接续 | 标版新提交推送前检查消息，Git 2.54+ 可按仓启用本地格式钩子 |
 | [demand-acceptance](../../plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md) | 连续人工验收、实仓提交推送后按需补标版 BOS、主子混合交付/无代码跳过、交付回执与编号汇总 | `--pass` 验收通过并交付，支持编号列表或多行编号＋标题。默认当前工作区来源，最终实仓目标单独核实。`--worktree [路径]` 指定来源 |
 
 接入与已删除旧入口的迁移见 [迁移说明](../demand-delivery-migration.md)。
@@ -65,7 +71,7 @@ BOS 与需求交付按 manifest 的阶段声明复用能力；缺失提示与调
 | [bos-demand-entry](../../plugins/bos-plugin/skills/bos-demand-entry/SKILL.md) | 从Git、主题/资料或工作记录生成需求、回填编号；代码可按主子归属衔接提交 | 日常入口；支持给其他组提需，--work 工作记录；名称按[标版标签规则](../../plugins/bos-plugin/skills/bos-demand-entry/SKILL.md#需求名称与标版标签各类来源共用)逐条判断 |
 | [bos-demand-query](../../plugins/bos-plugin/skills/bos-demand-query/SKILL.md) | 个人开发待办、工作量，或人员/组列表、详情和附件元数据 | 默认待办；`--todo [日期或范围]` / `--workload 日期或范围`，可叠加 `--proj` / `--dev`，支持 `--sort` / `--order` 日期排序，只读 |
 | [bos-demand-handle](../../plugins/bos-plugin/skills/bos-demand-handle/SKILL.md) | 需求实施验证、授权提交与标版提交后日志补录衔接 | 日常入口 |
-| [bos-code-update-log](../../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md) | 标版实仓commit的日志预览、主子共享映射与授权BOS补录（repo/ref/hash必填） | 日常入口 |
+| [bos-code-update-log](../../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md) | 标版实仓提交的日志预览、主子共享映射与授权补录 | 明确 repo/ref/完整 SHA。历史格式有误时可补经核实的日志字段 |
 
 无独立 rules；执行流程见 bos-demand workflow，配置与 CLI 见插件 references。示例与边界见 [使用指南](capability-guide.md#bos-plugin)。
 
@@ -122,6 +128,7 @@ IRIS 前后端开发、知识查询、XML 包、代码基线与部署，支持�
 | [iris-coding](../../plugins/coding-iris-plugin/skills/iris-coding/SKILL.md) | 路由混合或边界不明的 IRIS 开发 | 日常入口 |
 | [iris-demand-promote](../../plugins/coding-iris-plugin/skills/iris-demand-promote/SKILL.md) | 将 DEV 已提交需求移植到 PRD 本地仓库 | 日常入口 |
 | [iris-deploy](../../plugins/coding-iris-plugin/skills/iris-deploy/SKILL.md) | 规划和执行 IRIS 部署，原授权内诊断及有限安全恢复，编译后仅回填核对通过的 Storage | 日常入口 |
+| [iris-deploy-package](../../plugins/coding-iris-plugin/skills/iris-deploy-package/SKILL.md) | 准备模块离线部署首包或增量包，支持目标版本兼容核对 | 交付包与现场清单 |
 | [iris-xml-export](../../plugins/coding-iris-plugin/skills/iris-xml-export/SKILL.md) | 从确认环境导出准确对象范围的 XML 包，含图片，支持专用类／系统执行通道 | 日常入口；实际导出按目标和范围授权 |
 | [iris-code-baseline](../../plugins/coding-iris-plugin/skills/iris-code-baseline/SKILL.md) | `--xtoc` 将本地源码 XML 转为 Git 源码树；按版本清单、Web 目录、通配符或 IRIS 类包采集实例当前代码；带回 XML 按对象编辑、增量/回退与独立 Verify | `iris-code-baseline --` 查看命令；XML 转换无需连接 |
 | [iris-frontend-coding](../../plugins/coding-iris-plugin/skills/iris-frontend-coding/SKILL.md) | 按统一前端规范实现与复核 CSP、HTML、JavaScript、CSS、HISUI 前端 | 日常入口 |
@@ -146,6 +153,10 @@ IRIS 前后端开发、知识查询、XML 包、代码基线与部署，支持�
 | [sftp_server](../../plugins/coding-iris-plugin/rules/sftp_server.md) | 实际使用 SFTP 远端读取、上传、同步或命令执行时使用 |
 
 辅助资料：[references](../../plugins/coding-iris-plugin/references) · [templates](../../plugins/coding-iris-plugin/templates) · [scripts](../../plugins/coding-iris-plugin/scripts)。按 skill 的引用选择所需资料，不需要逐个加载或执行。
+
+## document-generation-plugin
+
+将代码、截图、文字及现有文档整理为配置菜单介绍、纳标材料或其他业务文件。详见[插件说明](../../plugins/document-generation-plugin/README.md)和[使用示例](capability-guide.md#document-generation-plugin)。
 
 ## extract-doc
 
@@ -391,7 +402,9 @@ Kotlin 业务需求由日常工作流自动加载 [Kotlin 开发规范](../../pl
 
 无插件依赖。初始化：[mobile-dev-init](../../plugins/mobile-dev/skills/mobile-dev-init/SKILL.md)；日常：[mobile-dev](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md)；规则：[mobile_dev](../../plugins/mobile-dev/rules/mobile_dev.md)。覆盖 Android 开发、构建和日志优先排障。
 
-建仓与现场交接：[mobile-project-repo](../../plugins/mobile-dev/skills/mobile-project-repo/SKILL.md)。
+配套 PC 源码更新包从 [`mobile-dev --pcp`](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md#pc-源码出包) 进入。
+
+建仓与现场交接：[mobile-project-repo](../../plugins/mobile-dev/skills/mobile-project-repo/SKILL.md)。收到现场源码后，两个入口共用[离线源码与 Git 基线](../../plugins/mobile-dev/references/offline-development.md)。
 
 前端修改、导出和部署的编码策略见[前端编码契约](../../plugins/coding-iris-plugin/references/frontend-encoding.md)。按需项目确认一次后复用配置，上传按服务器目标生成无损产物。
 

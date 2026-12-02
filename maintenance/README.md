@@ -4,6 +4,7 @@
 
 | 任务 | 入口 |
 |---|---|
+| 评估既有能力、复盘返工、决定是否升级、核对每次提交的实测 | [维护流程与实测记录写法](governance/framework-capability-review.md) |
 | 会话诊断减负、自动恢复与调度成本 | [实施、测量和试点记录](validation/iris-session-governance-2026-11-13.md) |
 | IRIS 统一会话候选与发布边界 | [本机验证及未完成项](validation/iris-managed-sessions-2026-10-30.md) |
 | IRIS XML 双通道导出、开发基线接入及实际项目升级 | [框架实施与部署计划](design/iris-xml-baseline-integration-plan.md)，本地实现已完成；[真实验收指南](../docs/guides/iris-xml-baseline-acceptance.md)，发布、实际项目更新和服务端部署未执行 |

@@ -6,7 +6,7 @@
       "script": "scripts/migrate-runtime-settings.ps1"
     }
   ],
-  "version": "0.3.18",
+  "version": "0.3.20",
   "displayName": "IRIS I18N Plugin",
   "description": "Reusable i18n agent workflows for IRIS/ObjectScript/CSP/HISUI projects.",
   "entry": "AGENTS.md",
@@ -26,7 +26,7 @@
   "dependencyVersions": {
     "coding-iris-plugin": {
       "minVersion": "0.11.0",
-      "maxVersionExclusive": "0.35.0"
+      "maxVersionExclusive": "0.36.0"
     }
   },
   "requiresProjectFiles": [

@@ -111,6 +111,8 @@ coding 0.28.3 与根更新器共同修复 profile 混合换行和重复 Pending 
 
 新项目默认按需落地业务插件与必需资源；普通更新保留当前部署方式和已安装范围，并补齐新增必需依赖，不会将旧全量项目自动迁移。新增能力通过 [plugin-management](../plugins/agent-context-kit/skills/plugin-management/SKILL.md) 补装、初始化并启用；迁移与清理见[插件与 vendor 按需部署](#插件与-vendor-按需部署)。
 
+已安装[文档生成插件](../plugins/document-generation-plugin/README.md)的项目通过普通更新取得公司公共 Word 模板。
+
 必要插件迁移的 `config-migration-failed` 或 `config-migration-conflict` 会返回非成功，摘要保留插件、阶段及已完成结果。解决具体原因后重跑原入口。可选 docs 维护警告沿原兼容行为报告。
 
 coding 0.28.2 初始化复用已知事实并集中报告缺项，受管薄索引在初始化授权内直接生成。配置生成保留其它 MCP、同名服务扩展字段和显式禁用，旧项目普通更新取得代码即可，无新增配置迁移。
@@ -169,6 +171,8 @@ offline 初始化不生成医院连接；既有连接只报告给授权维护。
 `coding-iris-plugin 0.23.0` 增加[现场完整 XML 带回后的本地 AI 修改流程](../plugins/coding-iris-plugin/references/iris-offline-development.md)，正常更新取得 `scripts/iris-tools/edit-export-xml.ps1` 与路由说明：Unpack 支持混合 Project/源码，Pack 用 NotesFile 生成增量 XML、对应回退包、说明及 manifest，Verify 独立回读。人工源码导出工具已独立至源仓 tools/iris-code-export/，交付 ZIP，不依赖框架或 skill，不随 .agents 的 sparse checkout 分发。未改安装/更新算法；无配置迁移或旧文件清理。
 
 **0.27.0 范围清单迁移**：正常更新取得 TXT 清单及新 reader，受 Git 管理的旧 doctor ProjectItem XML 随更新删除；项目私有 XML 清单须先导出对象列为 UTF-8 TXT，再供 build/compare/plan/source-sync 使用，不能只改扩展名。更新器不扫描或删除私有文件。人工工具重新解压新版 ZIP，使用 `-ListFile`，旧 `-Baseline` 已移除。已有批次/资格绑定旧范围或运行时摘要，不修改回执绕过校验；先用旧工具完成旧任务，或保留成果并新建任务、按原协议重新核验资格。源码 XML 包不迁移。
+
+已启用 coding-iris-plugin 的项目随常规更新及薄索引刷新获得 [模块离线部署包](../plugins/coding-iris-plugin/skills/iris-deploy-package/SKILL.md) 入口，无新增配置。
 
 `coding-iris-plugin 0.22.0` 新增 [iris-xml-export](../plugins/coding-iris-plugin/skills/iris-xml-export/SKILL.md) 与 [iris-code-baseline](../plugins/coding-iris-plugin/skills/iris-code-baseline/SKILL.md)。XML 从指定环境当前对象生成，支持图片；基线只采代码，图片预筛排除并统计，版本 TXT 清单 只表达范围。初始缺失保留完整 partial 报告；日常开发仍按需求刷新，项目分支继续使用 source-sync。
 
@@ -273,7 +277,9 @@ BOS 0.10.0 新增 Agent 层 `bos-demand-entry --split` 和 `--split --excel` 用
 
 ## HISUI 资产更新
 
-HISUI 快照通过既有 `/vendor/**` 分发，coding-iris-plugin 0.17.1 同步控件/样式参考。源仓的固定提交、构建工具和完整文件摘要见 [vendor 说明](../vendor/hisui/README.md)；维护区升级脚本不部署，不在业务项目安装 npm 或现场构建 HISUI。上游升级按 [维护入口](../vendor/hisui/AGENTS.md) 执行，普通安装/更新不访问 HISUI 上游。
+2026-12-01 快照包含 jQuery 定向补丁、控件与主题/locale 插画更新；JS、jQuery、CSS 和图片需随能力包成套更新。`nowrap:false` 表格在 pure/vben 默认增加行内距，原有紧凑布局按实际需要使用 `autoRowPadding:false`；确认框旧位置参数保持。现有预览路径与业务配置不迁移，真实 HIS 资源不自动发布。
+
+HISUI 快照通过既有 `/vendor/**` 分发，coding-iris-plugin 0.35.3 同步 `8fe1070` 的控件/样式参考。源仓的固定提交、构建工具和完整文件摘要见 [vendor 说明](../vendor/hisui/README.md)；维护区升级脚本不部署，不在业务项目安装 npm 或现场构建 HISUI。上游升级按 [维护入口](../vendor/hisui/AGENTS.md) 执行，普通安装/更新不访问 HISUI 上游。
 
 已部署项目沿本 runbook 正常更新能力包，再刷新 enabled 插件入口；Overlay 只更新共享 CapabilityRoot 一次。旧受管资产随能力包 Git 快进收敛，不自动删除项目自定义资产、改写 cure_form_profile.md 的显式预览路径或替换服务器文件。版本身份取 upstream.json，行号取 source-index.json；CSS 的已知缺项见 resource-warnings.json，真实 HIS 页面使用的主库/主题/locale/helper 需按任务核对。
 
@@ -580,7 +586,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/update-agent
 | `plugin-profile-name-migrated` | Write 已把旧插件名的状态迁移到 canonical 名称。 |
 | `generated` | dry-run 发现将生成 thin-index，或 write 已生成。 |
 | `unchanged` | 生成物内容已是最新，不需要写入。 |
-| `removed` | write 已清理 stale thin-index；清理阶段扫描所有指向已删除 `.agents/plugins/*/rules/*.md` 或 `.agents/plugins/*/skills/*/SKILL.md` 的受管入口，不受当前 `PluginPath` 限制。 |
+| `updated` | Write 已刷新受管 Agent 或插件 thin-index。 |
+| `removed` | Write 已清理确认归属的失效 thin-index，例如 canonical Agent 被删除后遗留的生成入口。 |
 |
 | `vendor-thin-index-generated` | vendor thin-index 已生成或 dry-run 报告将生成。 |
 | `vendor-thin-index-unchanged` | vendor thin-index 内容已是最新，不需要写入。 |
@@ -637,6 +644,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/update-agent
 | `workspace-context-resolver-restore-failed` | 停止。旧 sparse checkout 自动恢复失败；检查 `.agents` 是否为干净的独立 Git checkout、Git 版本和 sparse 状态。 |
 | `thin-index-script-missing` | 停止。报告插件缺少 thin-index 脚本。 |
 | `agent-thin-index-script-missing` | 停止。报告 `.agents/scripts/generate-agent-thin-index.ps1` 缺失；先更新 `.agents` 能力包。 |
+| `thin-index-stale` | DryRun 检出受管 Agent 或插件入口过期。Check 检出时以失败结束，应用普通 Write 后复查。 |
+| `thin-index-conflict` | 更新器以失败结束。冲突目标保留，按明细核对自定义内容、来源和链接。 |
 | `vendor-skill-sync-script-missing` | 停止。报告 `.agents/scripts/sync-vendor-skills.ps1` 缺失；先更新 `.agents` 能力包。 |
  | `vendor-thin-index-script-missing` | 停止。报告 `.agents/scripts/generate-vendor-thin-index.ps1` 缺失；先更新 `.agents` 能力包。 |
 | `sync-claudecode-skills-script-missing` | 停止。报告 `.agents/scripts/sync-claudecode-skills.ps1` 缺失；先更新 `.agents` 能力包。 |
@@ -697,7 +706,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/generate-age
 
 这些文件只做路由：要求继续读取 canonical `AGENT.md`（含 YAML frontmatter）、默认 workflow、agent registry 和 workflow registry。它们不是 Codex、Claude Code、OpenCode 或 CodeBuddy 的工具 adapter，也不复制插件规则全文。
 
-已部署项目不需要重新安装；常规 `update-agents.ps1 -Mode DryRun` 会报告缺失的 agent thin-index，确认无停止条件后执行 `-Mode Write` 即可补齐。若 canonical agent 被删除，脚本只清理带有 agent thin-index 标记且指向 `.agents/agents/*/AGENT.md` 的过期入口，不会删除插件 skill thin-index 或项目自定义 skill。
+普通 `Write` 会补齐缺失入口并刷新已过期的受管入口，分别报告 `generated` 和 `updated`。内容一致时报告 `unchanged`，保留现有文件。`DryRun` 和 `Check` 以只读方式检查本地索引，检出过期入口时报告 `thin-index-stale`，其中 `Check` 以失败结束。
+
+受管识别兼容 `bindings.yaml` 和 `plugin_profile.md` 时代的生成模板。与现有 canonical Agent 同名的自定义入口、未知来源及链接目标保留并报告 `thin-index-conflict`。`-ForceThinIndex` 在 `Write` 时可显式重写已识别的受管入口，仍执行相同的归属检查。
+
+已部署项目按普通更新取得新版脚本后执行 `Write`，再用 `Check` 复核。Overlay 先更新共享 CapabilityRoot，再逐 ContextRoot 执行 `Write -NoPull`。canonical Agent 已删除时，清理仅针对可识别的受管旧入口。
 
 ## Vendor skill 按依赖发现
 
@@ -723,9 +736,10 @@ Windows x64 安装或更新完成后，`scripts/prefer-vendor-iris-mcp.ps1` 优�
 
 - `.mcp.json` 已存在且能唯一识别 IRIS MCP server 时，只把该 server 的 `command` 改为上述项目相对路径；其它 server、`args` 和 `env` 原样保留。
 - `.agents/config/project-env.json` 已存在 `mcp` 配置时，同时收敛 `mcp.serverPath`，避免以后重新生成 `.mcp.json` 时回退到外部 exe。
-- 没有 `.mcp.json` 和 `project-env.json` 时报告 `mcp-vendor-command-not-configured`，不猜测或创建连接配置。
+- 项目配置优先读取旧版 `project-env.json`，缺少时读取 `project.jsonc`。两者均未提供适用的 `mcp` 设置且根目录也没有可识别的 IRIS MCP 服务时，报告 `mcp-vendor-command-not-configured`。仅有通用工程配置的按需安装无需补装 vendor。
 - DryRun/Check 报告 `mcp-vendor-command-planned` 但不写文件；Write 成功报告 `mcp-vendor-command-applied`；已经一致报告 `mcp-vendor-command-unchanged`。
 - Write 在返回 `mcp-vendor-command-applied` 前会重新读取并校验两份实际落盘文件；任一目标未写成预期路径时返回 `mcp-vendor-command-write-failed`，并尽力按原始字节回滚本轮涉及的配置文件。
+- 受管会话入口和自定义启动器保留原配置。仅对使用 vendor 或待迁移的 IRIS 可执行文件检查缺件。
 - vendor exe 缺失、JSON 无法解析或存在多个候选时保留原配置，并分别报告 `mcp-vendor-executable-missing`、`mcp-vendor-config-invalid` 或 `mcp-vendor-command-ambiguous` 作为停止条件。
 - 非 Windows 平台保留项目现有命令并报告 `mcp-vendor-command-skipped-platform`，因为当前内置二进制仅支持 Windows x64。
 
@@ -790,6 +804,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .agents/scripts/update-agent
 用户级历史副本可能被多个项目共享，更新器永不自动删除。项目 `AGENTS.md`、memory/rules、已有 config 值和工具配置也不因本迁移被覆盖。
 
 ## Git hook 可选启用
+
+标版提交消息检查随需求交付插件更新。在 Git 2.54+ 的选定标版业务仓，使用需求交付插件的仓库级命名钩子启停，现有共享钩子继续运行。框架推送新标版提交前仍会核对完整消息。下方的安装脚本负责提交前差异降噪。 [标版提交格式](../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
 
 `.agents` 会随安装或更新分发提交前差异降噪能力，但不会自动启用：
 
@@ -878,7 +894,7 @@ source: .agents/plugins/coding-iris-plugin/rules/iris_coding_frontend.md
 
 已启用插件的 skill/rule 薄索引在普通 `Write` 中自动刷新生成的元数据，无需 `-ForceThinIndex`。内容一致报告 `unchanged`，受管内容变化报告 `updated`；`DryRun` / `Check` 报告 `thin-index-stale` 且不写文件，其中 `Check` 以失败结束，需执行 `Write` 后重新验收。不存在的入口仍按原流程生成。
 
-受管识别要求来源、标记及生成正文匹配，且不存在额外 frontmatter 字段；只有生成字段（skill 的 `name` / `description`，rule 另含 `task-affinity` / `related`）允许变化。直接修改这些生成字段会在更新时被源文件覆盖；项目定制应放在项目独立规则或配置。正文定制、来源不符、未知结构及目标或父目录链接保留并报告 `thin-index-conflict`，更新器以失败结束。`-ForceThinIndex` 对插件索引保留参数兼容，但不再越过归属保护；agent/vendor 独立生成器的既有语义不变。历史 root skill 迁移继续允许已知原文哈希，迁移后的受管索引可正常刷新。
+受管识别要求来源、标记及生成正文匹配，且不存在额外 frontmatter 字段；只有生成字段（skill 的 `name` / `description`，rule 另含 `task-affinity` / `related`）允许变化。直接修改这些生成字段会在更新时被源文件覆盖；项目定制应放在项目独立规则或配置。正文定制、来源不符、未知结构及目标或父目录链接保留并报告 `thin-index-conflict`，更新器以失败结束。`-ForceThinIndex` 对插件索引保留参数兼容，仍执行归属检查。历史 root skill 迁移继续允许已知原文哈希，迁移后的受管索引可正常刷新。
 
 已部署工程先更新能力包，再执行原有 `Write` / `Check`；无需删除旧索引。Overlay 先更新共享 CapabilityRoot，再逐 ContextRoot 执行 `Write -NoPull`。本行为只覆盖插件 skill/rule 通用生成器，不自动同步用户级技能副本。历史无 frontmatter 的 rule 若内容完全一致仍保留，无法确认归属的差异须人工核对。
 
@@ -1084,7 +1100,7 @@ coding 0.27.4：整包更新根 scripts 与 coding 插件，结束旧管理会�
 
 ### Agent 元数据合并迁移
 
-元数据由 `bindings.yaml` 原样迁入同目录 `AGENT.md` 的 YAML frontmatter。正常 Git 更新移除旧受跟踪文件，随后重新生成 agent thin-index；无需重新安装。本地有修改时先处理更新冲突，不手工覆盖。自定义读取器改读头部；宿主 adapter 格式不变。
+元数据由 `bindings.yaml` 原样迁入同目录 `AGENT.md` 的 YAML frontmatter。正常 Git 更新移除旧受跟踪文件，随后按普通 `Write` 刷新引用旧绑定文件的受管入口。已存在的自定义入口按 [Agent thin-index 更新机制](#agent-thin-index)核对冲突。自定义读取器改读头部。
 
 Codex 原生 Agent：显式 `-RuntimeAdapter Codex -Agent` 首次生成项目 TOML，普通更新刷新已有受管文件；自定义内容保留。技能操作入口复用 coding-agent-adaptation，说明见 [宿主适配](coding-agent-adaptation.md#codex-原生-agent)。
 

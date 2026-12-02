@@ -143,7 +143,8 @@ standard 模式的更新器在 fetch 后比较本地 `HEAD` 与 upstream：一�
 - `-ExcludePlugin <name[]>`：跳过指定插件。
 - `-RuntimeAdapter <宿主>`：显式接入项目技能发现层，默认仅维护 `.agents/skills` 通用层，已有目录冲突保留。接入 skill 为 `coding-agent-adaptation`；先沿用用户明确的项目目录与项目已确认配置，未知机制再查 [source.md](plugins/agent-context-kit/skills/coding-agent-adaptation/references/source.md)。`WorkBuddy` 与 `WorkBuddyDonghua` 的项目 skills 共用 `.workbuddy/skills`，规则、记忆及用户级目录另行核对；命令与旧入口处理见 [技能适配](docs/coding-agent-adaptation.md)。
 - 已启用插件的受管 skill/rule thin-index 在普通 `Write` 自动刷新描述等生成字段；一致时不重写，`Check` 对过期索引失败。自定义正文、来源冲突及链接保留并阻断，升级无需删除旧索引，详见 [更新机制](docs/update-agents.md#skill-thin-index-description)。
-- `-ForceThinIndex`：兼容转发至生成器；插件索引不再依赖它刷新，也不允许用它绕过归属保护；agent/vendor 索引沿用各自语义。
+- 受管 Agent thin-index 在普通 `Write` 自动刷新，旧版生成入口直接迁移。`Check` 对过期索引失败，无法确认归属的入口保留并提示冲突。见 [Agent thin-index 更新机制](docs/update-agents.md#agent-thin-index)。
+- `-ForceThinIndex`：兼容转发至生成器。Agent 在 `Write` 时可显式重写已确认归属的入口，插件继续按受管字段刷新。
 - `-CleanupLegacyVendorSkills`：显式清理不再属于 enabled 插件 required 集合的受管 vendor thin-index；普通更新不清理。
 - `-Detailed`：输出明细；日常不加，只看摘要。
 
@@ -278,7 +279,7 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 - [bos-demand-query](plugins/bos-plugin/skills/bos-demand-query/SKILL.md)：默认个人待办，`--proj` 项目 / `--dev` 产品（非项目）可组合；`--todo [日期或范围]` 查个人开发待办（可不带日期，带日期按预计完成时间），`--workload 日期或范围` 查工作量（执行日期必填）；人员流转及状态组合见[个人查询口径](plugins/bos-plugin/references/usage.md#个人待办与工作量口径)。原人员/组、历史与编号详情查询继续可用；默认列表含创建时间，待办默认创建日期升序，可用 `--sort` / `--order` 指定其它日期及方向；必含需求号/标题，末尾默认追加发起人/发起组，可指定其它列或“只要需求串”，见[输出格式](plugins/bos-plugin/skills/bos-demand-query/SKILL.md#输出格式)。区分正文、图片和附件，不写回 BOS。
 - [bos-demand-entry](plugins/bos-plugin/skills/bos-demand-entry/SKILL.md)：从 Git、主题及资料或工作记录生成需求文本/Excel；名称按[标版标签规则](plugins/bos-plugin/skills/bos-demand-entry/SKILL.md#需求名称与标版标签各类来源共用)逐条判断；支持给其他组提需，回填编号后仅代码按需衔接提交；结合上下文判断完成状态，已完成条目追加备注；无需查询凭据。
 - [主子需求与代码归属](docs/demand-code-ownership.md)：业务按验收拆分，共享代码唯一归主需求，主子日志复用真实提交；明确无代码可跳过对应阶段。
-- [bos-code-update-log](plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)：仅为标版需求从已核验实仓 commit 生成预览并按授权补录 BOS 代码更新日志，worktree 先合入实仓；独立凭据与需求查询共用私有文件。
+- [bos-code-update-log](plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)：为标版需求从已核验实仓 commit 生成预览并按授权补录。历史提交的消息格式有误时可按原 SHA 补录，预览阶段会指出无可登记文件的提交。worktree 先合入实仓，日志与需求查询共用私有配置文件。
 - [bos-demand-handle](plugins/bos-plugin/skills/bos-demand-handle/SKILL.md)：处理已有需求号或充分正文，主动读取相关媒体并按技术栈实施、自查和验证；全部实仓提交校验成功后复用本次 repo/ref/hash 准备日志计划，再按明确 BOS 授权补录。IRIS 专项直达，正式协作按条件加载。
 
 0.4.0 统一按 skill 分段的私有配置，旧平铺文件须明确迁移，运行时不回退旧连接来源；见插件配置说明。插件默认 available。个人查询可使用用户级入口，不要求启用业务项目；项目使用按 profile 接入。普通更新不修改私有配置、用户级入口或客户端设置。首次使用与已有用户迁移见 [配置说明](plugins/bos-plugin/references/usage.md)和[接入说明](plugins/bos-plugin/references/adoption.md)，流程见 [bos-demand workflow](workflows/bos-demand.workflow.md)。
@@ -311,6 +312,8 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 
 日常交付回执把当前结论和待处理事项放在前面，按目标仓库列出提交和推送核验结果。 [交付回执示例](plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#交付回执)
 
+框架推送新标版提交前检查实际提交对象的完整消息。Git 2.54+ 可对选定的标版业务仓另行启用本地格式钩子，已有钩子继续运行。 [标版提交格式](plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
+
 ### coding-iris-plugin
 
 负责 IRIS/ObjectScript/CSP/JavaScript/HISUI 编码能力：
@@ -318,15 +321,16 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 - ObjectScript 后端编码规则。
 - 本地 [XML 转源码](plugins/coding-iris-plugin/references/iris-offline-development.md#xml-转独立源码目录)：用 `iris-code-baseline --xtoc` 将带回的 IRIS / Caché XML 整批转换为独立源码和可追溯清单。
 - 受管 [按范围采集源码](plugins/coding-iris-plugin/references/iris-code-baseline.md#按路径通配符和类包)支持 Web 目录、通配规则和 IRIS 类包，并固定匹配结果供采集和续采。
+- [模块离线部署包](plugins/coding-iris-plugin/skills/iris-deploy-package/SKILL.md)覆盖现场首装、跨版本交付与后续增量。
 - 准确对象范围的 [XML 双通道导出](plugins/coding-iris-plugin/references/iris-xml-export.md)与[代码基线采集](plugins/coding-iris-plugin/references/iris-code-baseline.md)：版本清单限定对象集合，内容取确认实例当前状态；XML 包可含图片，代码基线在请求前排除图片并统计，初始缺失明确 partial。纯采集不强制 project 或初始化 Git，项目开发仍按条件进入源同步与冻结发布；跨进程操作排他与单批内部已获资格的只读会话池分别管理，不能把 worker 数视为实际 License 用量。类源、安装 XML、服务器能力和资源资格分别验收，见[本地与真实验收步骤](docs/guides/iris-xml-baseline-acceptance.md)。
 - CSP、JavaScript、CSS、HISUI 前端统一使用 canonical `utf8`：标版、医院项目的源码、上传内容和服务器运行编码均为 UTF-8，实际文件字节检测是最终门禁；旧 GB2312 仅保留显式历史工程兼容，明确的 backend-only Overlay 则记录 `N/A (backend-only)`。
 - 前端任务按目标工程 `project.jsonc` 的 `plugins` 节 执行条件 i18n 门禁：只有 i18n 已启用且任务或 diff 命中翻译 helper、翻译 key 或用户可见文案时，才追加 i18n 规则与稳定 key 检查；普通前端需求不进入完整 i18n workflow。
 - 本地优先、按需上传/编译的工作流约束。后端编译后回读并仅回填 Storage，覆盖新增表和字段演进；失败区分远端已编译与本地未同步，受管夜跑保留源码冻结版本复审门禁，见 [部署契约](plugins/coding-iris-plugin/references/deployment-protection.md#编译后-storage-同步)。
-- 已有 SQL Storage 类可随新增持久化字段部署符合条件的 `^` 分段映射，编译后回读核对字段落位。见[显式 SQL Storage 新增字段](plugins/coding-iris-plugin/references/deployment-protection.md#显式-sql-storage-新增字段)。
+- 已有显式 SQL Storage 类使用 `^` 分段时，新增持久化字段须同步填写 `SQLMap` 的新段位，编译后回读核对字段落位。部署拦截会提示先核对远端基线或如何修正上传候选。 [显式 SQL Storage 新增字段](plugins/coding-iris-plugin/references/deployment-protection.md#显式-sql-storage-新增字段)
 - 当前前端 UTF-8 原样编辑、导出和上传流程，以及仅供显式历史工程使用的 legacy GB2312 promote 兼容流程。
 - HISUI 控件/API 按需读取 `references/hisui-widget-index.md`，主题 CSS、locale CSS、语义 class、图标和插图按需读取 `references/hisui-style-index.md`；弹窗内面板留白、裁切与滚动异常见[宽度排查指导](plugins/coding-iris-plugin/references/hisui-style-index.md#弹窗内面板的宽度留白与滚动)。
-- HISUI 资产固定到上游 `4c09319`（2026-10-12），从 Gitee 的 `wanghc123/hisui` 检查更新。来源、构建与文件 SHA-256 见 [vendor 说明](vendor/hisui/README.md)；源仓具备只读检查、固定提交重建、校验与失败回滚入口，coding-iris-plugin 0.17.1 同步源码索引。沿正常能力包更新分发，不改已有项目预览路径；上游已知资源缺项与实际 HIS 应用 helper 分开核对。
-- iris-agentic-dev MCP server Windows x64 可执行文件（当前 **v1.7.1**）内置在 `.agents/vendor/iris-agentic-dev/`；Windows 安装/更新在 vendor exe 存在时只把既有 IRIS MCP `command` / `mcp.serverPath` 收敛到该项目相对路径，目标工程 `.mcp.json` 仍保存实际连接事实，其它连接字段和 MCP server 不变。Write 只有在重新读取并确认 `.mcp.json` 与既有 `project-env.json` 均已落盘后才报告成功；历史更新器的确定性两阶段兼容命令见更新 runbook。
+- HISUI 资产固定到上游 `8fe1070`（2026-12-01），从 Gitee 的 `wanghc123/hisui` 检查更新。来源、构建与文件 SHA-256 见 [vendor 说明](vendor/hisui/README.md)；源仓具备只读检查、固定提交重建、校验与失败回滚入口，coding-iris-plugin 0.35.3 同步源码索引与新增 API/主题兼容说明。沿正常能力包更新分发，不改已有项目预览路径；上游已知资源缺项与实际 HIS 应用 helper 分开核对。
+- iris-agentic-dev MCP server Windows x64 可执行文件（当前 **v1.7.1**）内置在 `.agents/vendor/iris-agentic-dev/`；Windows 安装/更新先识别适用的 IRIS MCP 配置，再检查 vendor exe；仅有通用工程配置时跳过。有可用 vendor 时只把既有 IRIS MCP `command` / `mcp.serverPath` 收敛到该项目相对路径，目标工程 `.mcp.json` 仍保存实际连接事实，其它连接字段和 MCP server 不变。Write 只有在重新读取并确认 `.mcp.json` 与既有 `project-env.json` 均已落盘后才报告成功；历史更新器的确定性两阶段兼容命令见更新 runbook。
 - `iris-mcp-lookup` 统一查询当前实例类/方法签名、本地源码和 InterSystems 官方文档，并支持已知官方 URL 的 Fetch/WebFetch/Open 等价能力。
 - 无原生 MCP 入口时，现有 `iris-mcp.js` 支持 `tools --names <工具名列表> --schema --json` 按需返回参数；`tools` / `call` 内置配置检查，使用方式见 [MCP 诊断规则](plugins/coding-iris-plugin/rules/iris_agentic_dev.md#诊断)。已部署项目正常更新，无配置迁移或兼容清理。
 - `iris-demand-promote` 将已提交的 DEV 需求补丁移植到独立 PRD 按需导出仓库：PRD 服务器导出是目标基线，计划、确认、本地提交和验证分阶段执行，不授权上传、编译或生产部署。
@@ -539,10 +543,11 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 
 ### imedicalxc-doctor-print-template-design
 
-负责 HIS 打印模板设计和生成：
+负责 HIS 打印模板设计和改造：
 
-- 从 Word/docx 参考文档生成可导入 `.xlsx` 模板文件。
-- 覆盖主模板、扩展模板、UUID 重生成和 Sheet4 返回参数字段修正。
+- 路径 A：从 Word/docx 或图片生成可导入 `.xlsx` 模板，覆盖主模板、扩展模板、UUID 重生成和 Sheet4 返回参数字段修正。
+- 路径 B：在既有模板上补齐字段、按接口返回值重构返回参数、把编码与主键回退到目标模板以覆盖更新，并支持布局微调。
+- 参考 `plugins/imedicalxc-doctor-print-template-design/skills/imedicalxc-doctor-print-template-design/references/xlsx-template-anatomy.md` 获取包结构、Sheet 列语义、元素 JSON 与校验清单。
 - thin-index wrapper 暴露 `imedicalxc-doctor-print-template-design` 入口。
 
 常用 skill：
@@ -694,6 +699,8 @@ guidanceMode（auto/concise/assisted）、executionPath 和 orchestrationMode �
 ### mobile-dev
 
 [移动端开发](plugins/mobile-dev/README.md)：Android Java/Kotlin 开发与日志优先排障，运行故障先主动读取设备日志。通过 mobile-dev-init 显式接入；不自动升级项目工具链或部署应用。
+
+配套 PC 源码用 [`$mobile-dev --pcp`](plugins/mobile-dev/skills/mobile-dev/SKILL.md#pc-源码出包) 出更新包。
 
 mobile-dev 提供 mobile-project-repo 建仓入口：复用项目既有约定创建空私有仓，建完交付现场 AI 提交提示词，支持现场旧源码历史未知的纳管分支。
 

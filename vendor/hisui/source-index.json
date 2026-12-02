@@ -1,7 +1,7 @@
 {
   "schema": "imedical-hisui-source-index/v1",
   "file": "dist/js/jquery.hisui.js",
-  "lineCount": 26630,
+  "lineCount": 26884,
   "widgets": {
     "_outerWidth": {
       "definition": 970,
@@ -60,196 +60,196 @@
       "defaults": 4773
     },
     "window": {
-      "definition": 5211,
-      "defaults": 5288
+      "definition": 5231,
+      "defaults": 5308
     },
     "dialog": {
-      "definition": 5421,
-      "defaults": 5469
+      "definition": 5441,
+      "defaults": 5489
     },
     "accordion": {
-      "definition": 6298,
-      "defaults": 6375
+      "definition": 6337,
+      "defaults": 6414
     },
     "tabs": {
-      "definition": 7277,
-      "defaults": 7419
+      "definition": 7321,
+      "defaults": 7463
     },
     "layout": {
-      "definition": 8096,
-      "defaults": 8163
+      "definition": 8141,
+      "defaults": 8208
     },
     "menu": {
-      "definition": 8591,
-      "defaults": 8698
+      "definition": 8636,
+      "defaults": 8743
     },
     "menubutton": {
-      "definition": 8808,
-      "defaults": 8874
+      "definition": 8853,
+      "defaults": 8919
     },
     "splitbutton": {
-      "definition": 8895,
-      "defaults": 8937
+      "definition": 8940,
+      "defaults": 8982
     },
     "searchbox": {
-      "definition": 9111,
-      "defaults": 9212
+      "definition": 9156,
+      "defaults": 9257
     },
     "validatebox": {
-      "definition": 9412,
-      "defaults": 9481
+      "definition": 9457,
+      "defaults": 9526
     },
     "form": {
-      "definition": 9887,
-      "defaults": 9937
+      "definition": 9932,
+      "defaults": 9982
     },
     "numberbox": {
-      "definition": 10048,
-      "defaults": 10144
+      "definition": 10093,
+      "defaults": 10189
     },
     "calendar": {
-      "definition": 10620,
-      "defaults": 10679
+      "definition": 10665,
+      "defaults": 10724
     },
     "spinner": {
-      "definition": 10810,
-      "defaults": 10917
+      "definition": 10855,
+      "defaults": 10962
     },
     "numberspinner": {
-      "definition": 10960,
-      "defaults": 11014
+      "definition": 11005,
+      "defaults": 11059
     },
     "timespinner": {
-      "definition": 11220,
-      "defaults": 11291
+      "definition": 11299,
+      "defaults": 11370
     },
     "datagrid": {
-      "definition": 13661,
-      "defaults": 15045
+      "definition": 13743,
+      "defaults": 15127
     },
     "propertygrid": {
-      "definition": 15316,
-      "defaults": 15506
+      "definition": 15399,
+      "defaults": 15589
     },
     "treegrid": {
-      "definition": 16302,
-      "defaults": 16969
+      "definition": 16385,
+      "defaults": 17052
     },
     "combo": {
-      "definition": 17506,
-      "defaults": 17649
+      "definition": 17589,
+      "defaults": 17732
     },
     "comboboxAddClass": {
-      "definition": 17685,
+      "definition": 17768,
       "defaults": null
     },
     "comboboxRemoveClass": {
-      "definition": 17698,
+      "definition": 17781,
       "defaults": null
     },
     "combobox": {
-      "definition": 18182,
-      "defaults": 18316
+      "definition": 18267,
+      "defaults": 18401
     },
     "combotree": {
-      "definition": 18511,
-      "defaults": 18600
+      "definition": 18596,
+      "defaults": 18685
     },
     "combogrid": {
-      "definition": 18851,
-      "defaults": 18926
+      "definition": 18936,
+      "defaults": 19011
     },
     "DropDropRadio": {
-      "definition": 19106,
+      "definition": 19191,
       "defaults": null
     },
     "datebox": {
-      "definition": 19334,
-      "defaults": 19383
+      "definition": 19419,
+      "defaults": 19468
     },
     "datetimebox": {
-      "definition": 19666,
-      "defaults": 19718
+      "definition": 19751,
+      "defaults": 19803
     },
     "slider": {
-      "definition": 20003,
-      "defaults": 20092
+      "definition": 20129,
+      "defaults": 20218
     },
     "switchbox": {
-      "definition": 21049,
-      "defaults": 21135
+      "definition": 21171,
+      "defaults": 21257
     },
     "checkbox": {
-      "definition": 21324,
-      "defaults": 21459
+      "definition": 21446,
+      "defaults": 21581
     },
     "radio": {
-      "definition": 21682,
-      "defaults": 21824
+      "definition": 21804,
+      "defaults": 21946
     },
     "filebox": {
-      "definition": 21954,
-      "defaults": 22034
+      "definition": 22076,
+      "defaults": 22156
     },
     "popover": {
-      "definition": 22077,
-      "defaults": 22142
+      "definition": 22199,
+      "defaults": 22264
     },
     "comboq": {
-      "definition": 22415,
-      "defaults": 22569
+      "definition": 22537,
+      "defaults": 22691
     },
     "lookup": {
-      "definition": 22989,
-      "defaults": 23036
+      "definition": 23114,
+      "defaults": 23161
     },
     "keywords": {
-      "definition": 23174,
-      "defaults": 23252
+      "definition": 23303,
+      "defaults": 23382
     },
     "triggerbox": {
-      "definition": 23361,
-      "defaults": 23454
+      "definition": 23491,
+      "defaults": 23584
     },
     "dateboxq": {
-      "definition": 24063,
-      "defaults": 24120
+      "definition": 24193,
+      "defaults": 24250
     },
     "datetimeboxq": {
-      "definition": 24246,
-      "defaults": 24309
+      "definition": 24376,
+      "defaults": 24439
     },
     "hstep": {
-      "definition": 24460,
-      "defaults": 24508
-    },
-    "vstep": {
       "definition": 24605,
       "defaults": 24653
     },
+    "vstep": {
+      "definition": 24777,
+      "defaults": 24825
+    },
     "timeboxq": {
-      "definition": 24693,
-      "defaults": 24851
+      "definition": 24941,
+      "defaults": 25105
     },
     "imedisabled": {
-      "definition": 24950,
-      "defaults": 24979
+      "definition": 25204,
+      "defaults": 25233
     },
     "menutree": {
-      "definition": 25707,
-      "defaults": 25769
+      "definition": 25961,
+      "defaults": 26023
     },
     "inputclearbtn": {
-      "definition": 25894,
-      "defaults": 25934
+      "definition": 26148,
+      "defaults": 26188
     },
     "label": {
-      "definition": 25958,
-      "defaults": 25984
+      "definition": 26212,
+      "defaults": 26238
     },
     "combogridmult": {
-      "definition": 26196,
-      "defaults": 26264
+      "definition": 26450,
+      "defaults": 26518
     }
   },
   "note": "Line numbers apply only to this snapshot. Target HIS scripts may include separate application helpers."

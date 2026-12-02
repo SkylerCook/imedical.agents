@@ -232,3 +232,74 @@ for (const filename of ['jquery.hisui.js', 'jquery.hisui.min.js']) {
     });
   }
 }
+
+test('build inputs prefer tracked lib files and retain legacy snapshot fallbacks', () => temporary(root => {
+  const json = path.join(root, 'lib/json2.js');
+  const bootstrap = path.join(root, 'lib/bootstrap-switch-1.8.0/static/js/bootstrap-switch.js');
+  fs.writeFileSync(path.join(root, 'json2.js'), 'legacy JSON input');
+  assert.equal(updater.buildInputPath(root, 'lib/json2.js'), path.join(root, 'json2.js'));
+  assert.equal(updater.buildInputPath(root, 'lib/bootstrap-switch-1.8.0/static/js/bootstrap-switch.js'), path.join(repo, 'maintenance/hisui-build/bootstrap-switch.js'));
+  fs.mkdirSync(path.dirname(bootstrap), { recursive: true });
+  fs.writeFileSync(json, 'new upstream JSON input'); fs.writeFileSync(bootstrap, 'new upstream switch input');
+  assert.equal(updater.buildInputPath(root, 'lib/json2.js'), json);
+  assert.equal(updater.buildInputPath(root, 'lib/bootstrap-switch-1.8.0/static/js/bootstrap-switch.js'), bootstrap);
+}));
+
+for (const filename of ['jquery.hisui.js', 'jquery.hisui.min.js']) {
+  test(`real ${filename} preserves new options, legacy confirm calls and disabled values`, { skip: !process.env.HISUI_BUILD_TOOLS }, async () => {
+    const req = createRequire(path.join(path.resolve(process.env.HISUI_BUILD_TOOLS), 'package.json'));
+    const { JSDOM, VirtualConsole } = req('jsdom'), errors = [];
+    const virtualConsole = new VirtualConsole(); virtualConsole.on('jsdomError', e => errors.push(e.message));
+    const dom = new JSDOM('<!doctype html><html><body><div id="tabs"></div><table id="rows"></table><table id="compact"></table><input id="slider"></body></html>',
+      { url: 'http://127.0.0.1/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole });
+    try {
+      dom.window.HISUIStyleCode = 'pure';
+      dom.window.eval(fs.readFileSync(path.join(vendor, 'dist/js/jquery-1.11.3.min.js'), 'utf8'));
+      dom.window.eval(fs.readFileSync(path.join(vendor, 'dist/js', filename), 'utf8'));
+      const $ = dom.window.jQuery;
+      const payload = dom.window.JSON.parse('{"__proto__":{"hisuiPolluted":true}}');
+      const extended = $.extend(true, {}, payload);
+      assert.equal(extended.hisuiPolluted, undefined);
+      assert.equal(dom.window.Object.prototype.hisuiPolluted, undefined);
+      assert.equal($.fn.jquery, '1.11.3');
+      assert.equal($.fn.tabs.defaults.notTrans, false);
+      $('#tabs').tabs({ notTrans: true });
+      $('#tabs').tabs('add', { title: 'Original' });
+      $('#tabs').tabs('update', { tab: $('#tabs').tabs('getTab', 0), options: { title: 'Updated original' } });
+      assert.equal($('#tabs .tabs-title').text(), 'Updated original');
+      const gridOptions = { width: 300, height: 140, nowrap: false, columns: [[{ field: 'text', title: 'Text', width: 120 }]], data: [{ text: 'Long row' }] };
+      $('#rows').datagrid(gridOptions);
+      assert.equal($('#rows').datagrid('getPanel').hasClass('datagrid-body-padding7'), true);
+      $('#compact').datagrid({ ...gridOptions, autoRowPadding: false });
+      assert.equal($('#compact').datagrid('getPanel').hasClass('datagrid-body-padding7'), false);
+      $('#slider').slider({ width: 160, min: 0, max: 100, value: 30, disabled: true });
+      $.data($('#slider')[0], 'slider').slider.find('.slider-inner').trigger($.Event('mousedown', { pageX: 130, pageY: 0, which: 1 }));
+      assert.equal($('#slider').slider('getValue'), 30);
+      assert.equal($.fn.hstep.defaults.direction, 'ltr');
+      assert.equal($.fn.vstep.defaults.direction, 'ttb');
+      let confirmed;
+      const modern = $.messager.confirm({ title: 'Modern', msg: 'Message', width: 420, icon: 'warning', fn: value => { confirmed = value; } });
+      assert.equal(modern.window('options').width, 420);
+      assert.equal(modern.window('options').height, 'auto');
+      modern.children('.messager-button').children('a').filter((_, a) => $(a).text().trim() === $.messager.defaults.ok).trigger('click');
+      assert.equal(confirmed, true);
+      const legacy = $.messager.confirm('Legacy', 'Message', value => { confirmed = value; });
+      legacy.children('.messager-button').children('a').filter((_, a) => $(a).text().trim() === $.messager.defaults.cancel).trigger('click');
+      assert.equal(confirmed, false);
+      await new Promise(resolve => dom.window.setTimeout(resolve, 120));
+      assert.deepEqual(errors, []);
+    } finally { dom.window.close(); }
+  });
+}
+
+test('style reference anchors resolve real selectors including descendant rules', () => {
+  const reference = fs.readFileSync(path.join(repo, 'plugins/coding-iris-plugin/references/hisui-style-index.md'), 'utf8');
+  const rows = [...reference.matchAll(/^\| `(\.[\w-]+)` \| (\d+|未发现) \| (\d+|未发现) \| (\d+|未发现) \| (\d+|未发现) \|/gm)];
+  assert.equal(rows.length, 3);
+  for (const row of rows) for (const [index, theme] of ['', 'lite', 'lightblue', 'pure'].entries()) {
+    const css = fs.readFileSync(path.join(vendor, 'dist/css', 'hisui' + (theme ? '.' + theme : '') + '.css'), 'utf8');
+    const matches = [...css.matchAll(new RegExp('^' + row[1].replace('.', '\\.') + '(?![\\w-])', 'gm'))];
+    if (row[index + 2] === '未发现') assert.equal(matches.length, 0, theme + row[1]);
+    else assert.equal(css.slice(0, matches[0].index).split('\n').length, Number(row[index + 2]), theme + row[1]);
+  }
+});

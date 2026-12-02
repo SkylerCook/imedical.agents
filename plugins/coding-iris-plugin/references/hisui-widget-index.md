@@ -8,7 +8,7 @@ related:
   - ../rules/iris_coding_frontend.md
   - hisui-style-index.md
 createdAt: 2026-04-24
-updatedAt: 2026-10-23
+updatedAt: 2026-12-01
 ---
 
 # HISUI 前端编码参考与源码索引
@@ -19,7 +19,7 @@ updatedAt: 2026-10-23
 |---|---|
 | **源码文件** | `.agents/vendor/hisui/dist/js/jquery.hisui.js` |
 | **快速跳转** | 读取源码时按行号 slice，通常 `limit=100~200` |
-| **校验日期** | 2026-10-14；固定提交 `4c09319c2daa09a25813c6e6af349e2791d79944` |
+| **校验日期** | 2026-12-01；固定提交 `8fe1070c0aa169595ce9de906686274f4a0505b5` |
 | **当前版本与行号** | `.agents/vendor/hisui/upstream.json`、`.agents/vendor/hisui/source-index.json` |
 
 > 搜索时优先用 `.fn.控件名`、`.messager` 等稳定入口；jQuery 局部别名和行号随构建变化。表中行号只适用于上述提交，快照升级后以 source-index.json 与实际源码重新定位。
@@ -35,6 +35,15 @@ updatedAt: 2026-10-23
 - 普通按钮使用 `linkbutton`；下拉菜单按钮使用 `menubutton` / `splitbutton`；右键或下拉菜单使用 `menu`。
 - 表单输入按控件体系选型：校验用 `validatebox`，数字用 `numberbox` / `numberspinner`，日期时间用 `datebox` / `dateboxq` / `timeboxq`，文件用 `filebox`，布尔值用 `checkbox` / `radio` / `switchbox`。
 - 不确定参数、事件名或返回值时，以本地 HISUI 源码为准，不按 EasyUI 文档或记忆推断。
+
+## 2026-12-01 快照变化
+
+- DataGrid 的 `autoRowPadding` 默认 `true`；`nowrap:false` 时自动添加 `datagrid-body-padding7`，pure/vben 增加单元格上下内距。需要保持原行高时先核对目标样式，再按实际需求设置 `autoRowPadding:false`。
+- `$.messager.confirm` 支持 `{title,msg,icon,width,fn}` 对象参数；既有位置参数仍可用，长内容窗口按内容高度显示。
+- `hstep` / `vstep` 新增 `direction`（水平 `ltr/rtl`、垂直 `ttb/btt`）与 `onBeforeSelect`；返回 `false` 可阻止实际步骤切换。
+- `tabs.notTrans` 默认 `false`；设为 `true` 后标题更新保留原文。`timespinner` / `timeboxq` 调整左右方向键按时分秒段选中。
+- lookup 的 `toolbar/btoolbar` 与 `selectRowRender` 联用高度预算、slider 禁用滑槽操作和窗口拖拽边界有修复；升级时按目标页面组合回归。
+- 上游 jQuery 1.11.3 包保留版本标识并包含定向安全补丁；上游明确未修 CVE-2020-11022，不以版本字符串或快照通过认定全部漏洞已修复。
 
 ## 常见 API 陷阱
 
@@ -64,19 +73,19 @@ updatedAt: 2026-10-23
 | 控件 | 定义行 | defaults | 继承关系 | 编码用途 |
 |---|---:|---:|---|---|
 | **panel** | 4635 | 4773 | 基类 | 基础面板容器，大多数容器控件的父类 |
-| **window** | 5211 | 5288 | → panel | 浮动窗口 |
-| **dialog** | 5421 | 5469 | → window | 对话框，常用于业务表单和二级操作 |
-| **layout** | 8096 | 8163 | — | 五区布局（north/south/east/west/center） hisui-layout region 编写顺序必须是 north → south → east → west → center|
-| **accordion** | 6298 | 6375 | — | 折叠面板 / 手风琴 |
-| **tabs** | 7277 | 7419 | — | 标签页 / 选项卡 |
+| **window** | 5231 | 5308 | → panel | 浮动窗口 |
+| **dialog** | 5441 | 5489 | → window | 对话框，常用于业务表单和二级操作 |
+| **layout** | 8141 | 8208 | — | 五区布局（north/south/east/west/center） hisui-layout region 编写顺序必须是 north → south → east → west → center|
+| **accordion** | 6337 | 6414 | — | 折叠面板 / 手风琴 |
+| **tabs** | 7321 | 7463 | — | 标签页 / 选项卡 |
 
 ## 二、数据展示与表格
 
 | 控件 | 定义行 | defaults | 继承关系 | 编码用途 |
 |---|---:|---:|---|---|
-| **datagrid** | 13661 | 15045 | → panel | 核心表格控件，列表、维护页、统计页优先确认 |
-| **propertygrid** | 15316 | 15506 | → datagrid | 属性编辑表 |
-| **treegrid** | 16302 | 16969 | → datagrid | 树形表格 |
+| **datagrid** | 13743 | 15127 | → panel | 核心表格控件，列表、维护页、统计页优先确认 |
+| **propertygrid** | 15399 | 15589 | → datagrid | 属性编辑表 |
+| **treegrid** | 16385 | 17052 | → datagrid | 树形表格 |
 | **pagination** | 2229 | 2295 | — | 分页栏 |
 | **tree** | 3322 | 3619 | — | 树形控件 |
 
@@ -100,20 +109,20 @@ updatedAt: 2026-10-23
 | 控件 | 定义行 | defaults | 继承关系 | 编码用途 |
 |---|---:|---:|---|---|
 | **linkbutton** | 1926 | 1991 | — | 超链接按钮，支持图标和文本 |
-| **validatebox** | 9412 | 9481 | — | 验证输入框基础 |
-| **numberbox** | 10048 | 10144 | → validatebox | 数字输入框 |
-| **spinner** | 10810 | 10917 | → validatebox | 微调器基类 |
-| **numberspinner** | 10960 | 11014 | → spinner + numberbox | 数字微调器 |
-| **timespinner** | 11220 | 11291 | → spinner | 时间微调器 |
-| **searchbox** | 9111 | 9212 | — | 搜索输入框 |
-| **filebox** | 21954 | 22034 | — | 文件选择框 |
-| **switchbox** | 21049 | 21135 | — | 开关切换 |
-| **checkbox** | 21324 | 21459 | — | 复选框美化 |
-| **radio** | 21682 | 21824 | — | 单选框美化 |
-| **slider** | 20003 | 20092 | — | 滑块 / 滑动条 |
-| **triggerbox** | 23361 | 23454 | — | 触发按钮文本框 |
-| **imedisabled** | 24950 | 24979 | — | 禁用 IME 输入法 |
-| **label** | 25958 | 25984 | — | 表单标签增强 |
+| **validatebox** | 9457 | 9526 | — | 验证输入框基础 |
+| **numberbox** | 10093 | 10189 | → validatebox | 数字输入框 |
+| **spinner** | 10855 | 10962 | → validatebox | 微调器基类 |
+| **numberspinner** | 11005 | 11059 | → spinner + numberbox | 数字微调器 |
+| **timespinner** | 11299 | 11370 | → spinner | 时间微调器 |
+| **searchbox** | 9156 | 9257 | — | 搜索输入框 |
+| **filebox** | 22076 | 22156 | — | 文件选择框 |
+| **switchbox** | 21171 | 21257 | — | 开关切换 |
+| **checkbox** | 21446 | 21581 | — | 复选框美化 |
+| **radio** | 21804 | 21946 | — | 单选框美化 |
+| **slider** | 20129 | 20218 | — | 滑块 / 滑动条 |
+| **triggerbox** | 23491 | 23584 | — | 触发按钮文本框 |
+| **imedisabled** | 25204 | 25233 | — | 禁用 IME 输入法 |
+| **label** | 26212 | 26238 | — | 表单标签增强 |
 
 ## 四、下拉组合框族
 
@@ -121,18 +130,18 @@ updatedAt: 2026-10-23
 
 | 控件 | 定义行 | defaults | 继承关系 | 编码用途 |
 |---|---:|---:|---|---|
-| **combo** | 17506 | 17649 | — | 下拉组合框基类 |
-| **comboq** | 22415 | 22569 | — | HISUI 增强版 combo 基类 |
-| **combobox** | 18182 | 18316 | → combo | 下拉列表选择 |
-| **combotree** | 18511 | 18600 | → combo + tree | 树形下拉 |
-| **combogrid** | 18851 | 18926 | → combo + datagrid | 表格下拉 |
-| **combogridmult** | 26196 | 26264 | → combo + datagrid | 多选表格下拉 |
-| **datebox** | 19334 | 19383 | → combo | 日期选择 |
-| **datetimebox** | 19666 | 19718 | → datebox | 日期时间选择 |
-| **dateboxq** | 24063 | 24120 | — | HISUI 增强版日期选择 |
-| **timeboxq** | 24693 | 24851 | — | HISUI 增强版时间输入 |
-| **lookup** | 22989 | 23036 | → comboq + datagrid | 数据查找下拉 |
-| **keywords** | 23174 | 23252 | — | 关键词标签云选择 |
+| **combo** | 17589 | 17732 | — | 下拉组合框基类 |
+| **comboq** | 22537 | 22691 | — | HISUI 增强版 combo 基类 |
+| **combobox** | 18267 | 18401 | → combo | 下拉列表选择 |
+| **combotree** | 18596 | 18685 | → combo + tree | 树形下拉 |
+| **combogrid** | 18936 | 19011 | → combo + datagrid | 表格下拉 |
+| **combogridmult** | 26450 | 26518 | → combo + datagrid | 多选表格下拉 |
+| **datebox** | 19419 | 19468 | → combo | 日期选择 |
+| **datetimebox** | 19751 | 19803 | → datebox | 日期时间选择 |
+| **dateboxq** | 24193 | 24250 | — | HISUI 增强版日期选择 |
+| **timeboxq** | 24941 | 25105 | — | HISUI 增强版时间输入 |
+| **lookup** | 23114 | 23161 | → comboq + datagrid | 数据查找下拉 |
+| **keywords** | 23303 | 23382 | — | 关键词标签云选择 |
 
 ## 五、消息提示系统
 
@@ -169,10 +178,10 @@ $.messager.popover({
 
 | 控件 | 定义行 | defaults | 继承关系 | 编码用途 |
 |---|---:|---:|---|---|
-| **menu** | 8591 | 8698 | — | 右键菜单 / 下拉菜单 |
-| **menubutton** | 8808 | 8874 | → linkbutton | 下拉菜单按钮 |
-| **splitbutton** | 8895 | 8937 | → linkbutton | 分裂按钮 |
-| **menutree** | 25707 | 25769 | — | 菜单树导航，含搜索和折叠能力 |
+| **menu** | 8636 | 8743 | — | 右键菜单 / 下拉菜单 |
+| **menubutton** | 8853 | 8919 | → linkbutton | 下拉菜单按钮 |
+| **splitbutton** | 8940 | 8982 | → linkbutton | 分裂按钮 |
+| **menutree** | 25961 | 26023 | — | 菜单树导航，含搜索和折叠能力 |
 | **draggable** | 1342 | 1466 | — | 拖拽组件 |
 | **droppable** | 1502 | 1544 | — | 放置目标 |
 | **resizable** | 1555 | 1750 | — | 调整大小 |
@@ -183,11 +192,11 @@ $.messager.popover({
 |---|---:|---:|---|
 | **progressbar** | 3733 | 3792 | 进度条 |
 | **tooltip** | 3979 | 4050 | 工具提示 |
-| **popover** | 22077 | 22142 | 元素弹出提示，基于 `webuiPopover` |
-| **calendar** | 10620 | 10679 | 日历面板 |
-| **form** | 9887 | 9937 | 表单提交、加载、校验 |
-| **hstep** | 24460 | 24508 | 水平步骤条 |
-| **vstep** | 24605 | 24653 | 垂直步骤条 |
+| **popover** | 22199 | 22264 | 元素弹出提示，基于 `webuiPopover` |
+| **calendar** | 10665 | 10724 | 日历面板 |
+| **form** | 9932 | 9982 | 表单提交、加载、校验 |
+| **hstep** | 24605 | 24653 | 水平步骤条 |
+| **vstep** | 24777 | 24825 | 垂直步骤条 |
 
 ## 八、全局工具与框架入口
 
@@ -196,8 +205,8 @@ $.messager.popover({
 | `parser` | 868 | HTML 解析器，自动解析 `data-options` 等 |
 | `_remove` | 4071 | DOM 移除辅助 |
 | `$.hisui.styleCodeConfig` | 501 | 主题风格配置（default / pure / vben / lite / lightblue） |
-| `$URL` | 26388 | 默认 Broker URL：`websys.Broker.cls` |
-| `Level` | 26390 | 日志级别枚举（DEBUG / INFO / WARN / ERROR） |
+| `$URL` | 26642 | 默认 Broker URL：`websys.Broker.cls` |
+| `Level` | 26644 | 日志级别枚举（DEBUG / INFO / WARN / ERROR） |
 | `Logger` | 搜索定位 | 控制台日志封装，使用前按源码搜索确认 |
 
 ## 框架文本处理边界
@@ -213,12 +222,12 @@ $.messager.popover({
 ## 使用示例
 
 ```text
-查 dialog 参数：       offset=5421  limit=100
-查 datagrid 列定义：  offset=13661 limit=200
-查 messager.alert：   offset=5779  limit=80
-查 popover 实现：     offset=5922  limit=100
-查 lookup 默认参数：  offset=23036 limit=120
-查 menutree：         offset=25707 limit=120
+查 dialog 参数：       offset=5441  limit=100
+查 datagrid 列定义：  offset=13743 limit=200
+查 messager.alert：   offset=5803  limit=80
+查 popover 实现：     offset=5961  limit=100
+查 lookup 默认参数：  offset=23161 limit=120
+查 menutree：         offset=25961 limit=120
 ```
 
 ## 维护要求

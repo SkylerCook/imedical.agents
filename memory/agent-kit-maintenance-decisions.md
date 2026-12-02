@@ -2,6 +2,8 @@
 
 ## 框架维护优先目标
 
+既有能力的价值评估、候选取舍和每次框架提交的实测记录按[框架能力评估与升级](../maintenance/governance/framework-capability-review.md)执行。
+
 唯一原则入口为根 [AGENTS.md 的框架维护首要原则](../AGENTS.md#框架维护首要原则)。License 处理针对实际可能放大连接占用的批量操作；大量 SQL 插入、读写由工具复用连接、串行及退出处理。普通任务不要求资格登记、历史退出证明或 License 观测；已有文件导出治理保留，不为此次修复再造一套机制。
 
 
@@ -74,6 +76,7 @@
 - stale 清理只应删除由插件生成、且源文件已失效的 thin-index；不得删除业务项目自定义 `.agents/rules/`。
 - 独立分发单个插件时，若仍使用 `plugin-reference-thin-index`，必须同时带上根 canonical 脚本，否则选择 `copy` 或手工 thin-index。
 - Agent thin-index 不复用 `generate-plugin-thin-index.ps1`；由独立 `scripts/generate-agent-thin-index.ps1` 从 `agents/*/AGENT.md` 和 `AGENT.md` 的 YAML frontmatter 生成 `.agents/skills/<agent-name>/SKILL.md`，只做浅层 skill 路由。
+- 受管 Agent 入口包括可识别的历史生成模板。普通 Write 刷新内容差异，Check 报告过期并失败。自动刷新和显式 Force 均保护自定义内容、未知归属及链接。
 - 调度内核不硬编码产品 API；`serial`、`subagent`、`codex-session`、`human` 统一使用 action/result contract，由宿主 capability probe 后执行。工具原生配置生成仍不作为 canonical 来源，能力不可用时按 workflow 串行或人工降级。
 
 ## 组件版本治理
@@ -116,7 +119,7 @@
 - 根目录 `vendor/` 放第三方源码资产、共享运行时资产和 vendor skill fallback，随 `/vendor/**` 部署，但不是默认安装列表。插件以厂商无关 `skillDependencies` 声明 capability；更新器只为 enabled 插件的 required skill 生成 `.agents/skills/` 通用入口，optional 按任务触发。用户级运行时同步必须显式指定 skill/runtime，核心 manifest 和 resolver 不写工具目录或工具专属调用名。
 - Windows x64 安装/更新在已存在 IRIS MCP 配置且 vendor exe 可用时，默认把 `.mcp.json` 对应 server 的 `command` 和既有 `project-env.json` 的 `mcp.serverPath` 收敛到 `.agents/vendor/iris-agentic-dev/windows-x64/iris-agentic-dev.exe`。该迁移只允许修改可执行文件路径，不创建连接配置、不改其它 MCP server、args、env 或连接字段；Write 必须写后重读两份目标并在失败时按原始字节回滚，DryRun/Check 只报告，缺失、无效或歧义状态必须保留原配置并停止 Write 收敛。当前受支持更新器用自重启完成同轮升级；无法假定任意历史进程具备新逻辑，因此 runbook 保留两次 Write 的确定性兼容流程。
 - 第三方 vendor skill 快照必须记录上游仓库、固定 commit/version 和许可证；vendor 内的上游 `SKILL.md` 保持原文，工具名兼容映射、路由和本仓库安全约束放在插件自己的 rule/skill/reference 中。除非插件核心流程不可缺少，否则外部 skill 默认声明为 `optional`。
-- HISUI 上游未跟踪完整构建/分发产物：源仓按固定 Git 提交重建核心，Git 外分发文件另行固定输入摘要；核心与分发来源不能合并宣称为同一提交构建。维护区使用少量锁定 Less/UglifyJS/CleanCSS 复用上游配方，jsdom 只用于回归，均在任务临时目录安装，不扩大业务安装/更新依赖。理由、构建及已知资源缺项见 maintenance/hisui-build/README.md。
+- HISUI 上游未跟踪完整构建/分发产物：源仓按固定 Git 提交重建核心，Git 外分发文件另行固定输入摘要；核心与分发来源不能合并宣称为同一提交构建。维护区使用少量锁定 Less/UglifyJS/CleanCSS 复用上游配方，jsdom 只用于回归，均在任务临时目录安装，不扩大业务安装/更新依赖。构建输入优先固定提交已跟踪的 lib 文件，仅旧提交缺失时回退同提交根 JSON2 或已固定 Bootstrap Switch，并记录实际来源摘要。理由、构建及已知资源缺项见 maintenance/hisui-build/README.md。
 - 当底层 MCP 同时提供内置 skill/KB/学习工具，而本仓库已通过 vendor 和 manifest 治理同类能力时，新生成配置和 fallback helper 默认关闭底层 skill toolset；目标工程确有需要时只能通过本地配置显式开启，不能绕过本仓库远程动作和敏感信息门禁。
 - 已部署工程的 vendor 迁移默认非破坏：普通 Write 不清历史 thin-index，用户级副本永不自动删除；只有 profile 经确认后，显式 cleanup 才能删除可证明由 `.agents/vendor/` 生成且已不需要的项目 thin-index。
 

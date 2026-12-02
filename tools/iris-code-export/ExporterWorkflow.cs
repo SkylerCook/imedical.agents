@@ -85,8 +85,9 @@ public sealed partial class ExporterForm {
         start.Text = trial.Checked ? "按当前清单试读" : "按当前清单新建导出";
         workflowHint.Text = trial.Checked ? "下一步：预览后实际试读，每会话最多请求 1 项；预览本身不验证连接。" : speed.SelectedIndex > 0 && !budget.Checked ? "正式导出还缺：人工核实所选会话预算与资源回落，并勾选上方确认项。" : "下一步：新清单点“新建导出”；旧任务点“恢复已有批次”，使用旧范围与旧档位。";
     }
+    bool OperationIdle {get {return !busy && !closingPool && !closeRequested && !projectImporting && !connectionCheckPending;}}
     void UpdateButtons() {
-        bool idle = !busy && !closingPool && !closeRequested && !projectImporting;
+        bool idle = OperationIdle;
         foreach (Control c in new Control[] {profiles, url, ns, user, password, destination, version, speed, trial, budget, web, importList}) c.Enabled = idle;
         documents.Enabled = true; documents.ReadOnly = !idle;
         bool ready = idle && !blocked && worker != null && !worker.HasExited;
@@ -129,9 +130,7 @@ public sealed partial class ExporterForm {
         using (var sha = System.Security.Cryptography.SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(json.Serialize(new object[] {url.Text.Trim(), ns.Text.Trim(), user.Text, password.Text, sessions}))));
     }
     void BeginTask(bool continuing) {
-        if (String.IsNullOrWhiteSpace(password.Text) || String.IsNullOrWhiteSpace(user.Text)) throw new InvalidOperationException("请填写用户名和密码。");
-        Uri uri;
-        if (!Uri.TryCreate(url.Text.Trim(), UriKind.Absolute, out uri) || !(uri.Scheme == "http" || uri.Scheme == "https") || !uri.AbsolutePath.TrimEnd('/').EndsWith("/api/atelier", StringComparison.Ordinal) || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != "") throw new InvalidOperationException("请填写有效的 Atelier 根 URL，以 /api/atelier/ 结尾。");
+        ValidateConnection();
         if (continuing) {
             using (var d = new OpenFileDialog {Filter = "导出批次|job.json", Title = "恢复旧批次：使用该批次原范围和档位"}) { if (d.ShowDialog() != DialogResult.OK) return; LoadBatch(d.FileName); }
         } else {
@@ -165,6 +164,7 @@ public sealed partial class ExporterForm {
     void ContinueCurrent() {
         if (job == null || batch == null) throw new InvalidOperationException("请先选择或完成一个批次。");
         if (TextValue(job, "url") != url.Text.Trim() || TextValue(job, "ns") != ns.Text.Trim()) throw new InvalidOperationException("请切回当前批次的连接后继续。");
+        ValidateConnection();
         if (MessageBox.Show(this, "继续批次：" + Path.GetFileName(batch) + "\n使用原清单和原 " + Number(job, "sessions") + " 会话档位，处理剩余项；已确认不补取的 missing 会保留。\n上方新编辑的清单不会加入。", "继续当前批次", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
         if (Number(job, "sessions") != new[] {1, 4, 10}[speed.SelectedIndex]) budget.Checked = false;
         trial.Checked = false; DisplayJob(); PreviewJob(Directory.Exists(Path.Combine(batch, "export")));
@@ -231,6 +231,9 @@ public sealed partial class ExporterForm {
         markMissing.Visible = counts["missing"] > 0;
     }
     static string ExplainReason(string reason) {
+        const string certificateVerification = "atelier-certificate-verification-";
+        if (reason != null && reason.StartsWith(certificateVerification, StringComparison.Ordinal) && reason != certificateVerification + "failed")
+            reason = "atelier-certificate-" + reason.Substring(certificateVerification.Length);
         switch (reason) {
             case "atelier-http-401": return "认证失败（401）：请核对用户名、密码及接口认证配置。退出状态另见会话栏。";
             case "atelier-scope-http-401": return "查询范围时认证失败（401），请核对连接账号和密码。";
@@ -241,6 +244,29 @@ public sealed partial class ExporterForm {
             case "scope-backend-name-invalid": return "后端范围格式有误。请每行填写一个包名、通配规则或完整对象名，例如 Demo.Patient 或 Demo.Patient*。";
             case "atelier-http-503": return "服务器返回 503：请先核实服务与容量状态。";
             case "atelier-transport-or-timeout": return "连接失败或超时：请展开诊断详情查看网络、TLS 或超时分类。";
+            case "invalid-atelier-target": return "Atelier 地址格式无效，请核对连接设置。";
+            case "atelier-connection-transport": return "无法连接 Atelier，请核对地址和网络。";
+            case "atelier-connection-timeout": return "Atelier 地址验证超时，请核对地址和网络。";
+            case "atelier-connection-namespace-unavailable": return "服务器未返回所选命名空间，请核对名称和账号权限。";
+            case "atelier-connection-response-invalid": return "服务器返回的 Atelier 数据无法验证，请核对接口地址和网关路径。";
+            case "atelier-certificate-untrusted": return "Windows 未信任 Atelier 的 HTTPS 证书，当前环境也没有可用的部署证书。请用开发工具安装助手的“医院 HTTPS 证书”导入，或使用已配置证书的部署包，再保存设置。";
+            case "atelier-certificate-pin-mismatch": return "证书与连接设置中的 SHA-256 指纹不一致。请核对证书来源及服务器是否换证。";
+            case "atelier-certificate-name-mismatch": return "Atelier 地址与服务器证书中的名称不一致。请使用证书覆盖的主机名。";
+            case "atelier-certificate-expired": return "HTTPS 证书已过期。请核对服务器和可信来源的证书有效期。";
+            case "atelier-certificate-not-yet-valid": return "HTTPS 证书尚未生效。请核对证书有效期和本机时间。";
+            case "atelier-certificate-source-invalid": return "下载的 HTTPS 证书无效。请核对可信证书下载地址及文件。";
+            case "atelier-certificate-source-unreachable": return "无法连接可信证书下载地址。请核对网络和该地址的 HTTPS 信任。";
+            case "atelier-certificate-source-not-issuer": return "下载的证书无法验证 Atelier 服务器的证书链。请核对证书来源。";
+            case "atelier-certificate-deployment-source-invalid": return "部署包中的 Atelier 证书无法读取或核验。请使用完整的部署包。";
+            case "atelier-certificate-pin-invalid": return "证书 SHA-256 指纹格式有误。请在连接设置中填写 64 位十六进制字符。";
+            case "atelier-certificate-target-invalid": return "无法检查 Atelier 证书。请核对项目连接中的 HTTPS 地址。";
+            case "atelier-certificate-chain-invalid": return "Atelier 返回的 HTTPS 证书链无效。请核对服务器提供的证书链。";
+            case "atelier-certificate-dns-failed": return "无法解析 Atelier 主机名。请核对连接地址和 DNS。";
+            case "atelier-certificate-connection-failed": return "无法连接 Atelier 的 HTTPS 端口。请核对连接地址和网络。";
+            case "atelier-certificate-timeout": return "Atelier 的 HTTPS 证书检查超时。请核对连接地址和网络。";
+            case "atelier-certificate-probe-failed":
+            case "atelier-certificate-check-failed":
+            case "atelier-certificate-verification-failed": return "Atelier 的 HTTPS 证书验证未通过。请核对证书、可信来源及连接地址。";
             case "cancelled-by-user": return "读取已安全停止 · 已保存文件保留，可恢复同一批次。";
             case "resume-source-or-scope-mismatch": return "旧批次的清单、目标或运行时不匹配。请使用原工具恢复；新版范围请新建批次。";
             case "onsite-cleanup-evidence-required": return "请填写实际核查方式、结果，并明确确认现场已核实。";
@@ -248,9 +274,67 @@ public sealed partial class ExporterForm {
             default: return reason != null && reason.StartsWith("previous-session-unresolved", StringComparison.Ordinal) ? "上次会话待核查：点击“核查与解除阻断”查看步骤。" : "操作未完成：" + reason + "。请查看诊断详情。";
         }
     }
+    void StartConnectionCheck(Dictionary<string,object> checkJob, string checkNamespace, string checkUser, string checkPassword) {
+        connectionCheckAuthenticating = !String.IsNullOrWhiteSpace(checkUser) && !String.IsNullOrWhiteSpace(checkPassword);
+        connectionCheckPending = true;
+        status.Text = connectionCheckAuthenticating ? "配置已保存 · 正在验证 Atelier 账号和命名空间" : "配置已保存 · 正在验证 Atelier 地址";
+        UpdateButtons();
+        try {
+            if (connectionCheckAuthenticating) {
+                checkJob["ns"] = checkNamespace;
+                Send(new {op = "checkConnection", job = checkJob, user = checkUser, password = checkPassword});
+            } else Send(new {op = "checkConnection", job = checkJob});
+        }
+        catch { FinishConnectionCheck(1, 0, "connection-check-worker-unavailable", ""); }
+    }
+    void FinishConnectionCheck(int exitCode, int httpStatus, string reason, string certificateCode, bool authenticated = false, bool logoutVerified = false) {
+        bool checkedCredentials = connectionCheckAuthenticating;
+        connectionCheckPending = connectionCheckAuthenticating = false;
+        string outcome;
+        if (authenticated) outcome = "Atelier 账号认证和命名空间查询通过";
+        else if (reason.StartsWith("previous-session-unresolved", StringComparison.Ordinal)) outcome = "上次会话待核查，请在连接设置中打开“核查会话”后验证账号";
+        else if (reason == "atelier-connection-namespace-unavailable" || reason == "atelier-connection-response-invalid") outcome = ExplainReason(reason);
+        else if (checkedCredentials && httpStatus == 401) outcome = "Atelier 认证未通过（HTTP 401），请核对账号、密码和认证设置";
+        else if (exitCode == 0 && httpStatus == 200) outcome = "Atelier 地址可访问（HTTP 200），尚未验证账号";
+        else if (exitCode == 0 && httpStatus == 401) outcome = "Atelier 地址可访问（HTTP 401），尚未验证账号";
+        else if (httpStatus == 403) outcome = "Atelier 拒绝访问（HTTP 403），请核对账号权限或网关策略";
+        else if (httpStatus == 404) outcome = checkedCredentials ? "Atelier 请求返回 HTTP 404，请核对接口地址、网关和认证策略" : "Atelier 地址返回 HTTP 404，尚未验证账号";
+        else if (httpStatus >= 300 && httpStatus < 400) outcome = "Atelier 返回重定向（HTTP " + httpStatus + "），请填写实际接口地址";
+        else if (httpStatus > 0) outcome = "Atelier 返回 HTTP " + httpStatus + "，地址验证未通过";
+        else if (reason == "connection-check-worker-unavailable") outcome = "后台验证不可用，可重新打开工具后保存验证";
+        else outcome = ExplainReason(reason);
+        if (blocked && checkedCredentials && !logoutVerified && !reason.StartsWith("previous-session-unresolved", StringComparison.Ordinal))
+            outcome += " · 会话退出待核实";
+        status.Text = (exitCode == 0 && authenticated ? "配置可用 · " : "配置已保存 · ") + outcome;
+        Append(status.Text);
+        if (certificateCode == "atelier-certificate-prepared") Append("地址验证使用了当前连接的已核验证书。");
+        UpdateButtons();
+        if (exitCode != 0) {errorBanner.Text = "配置验证未通过 · " + outcome; errorBanner.Visible = true;}
+        else if (!blocked) errorBanner.Visible = false;
+    }
     void Receive(string line) {
         try {
             var envelope = json.Deserialize<Dictionary<string, object>>(line); string kind = TextValue(envelope, "kind"); var d = Value(envelope, "data") as Dictionary<string, object>;
+            if (kind == "connectionCheck") {
+                if (!connectionCheckPending) return;
+                string reason = TextValue(d, "reason");
+                if (connectionCheckAuthenticating && d.ContainsKey("blocked")) {
+                    bool wasBlocked = blocked;
+                    blocked = Flag(d, "blocked");
+                    if (!wasBlocked && blocked) {
+                        lastReason = reason;
+                        sessionStatus.Text = "服务器会话 · 本次验证的退出状态待核实";
+                    }
+                }
+                FinishConnectionCheck(Number(d, "exitCode"), Number(d, "httpStatus"), reason, TextValue(d, "certificateCode"), Flag(d, "authenticated"), Flag(d, "logoutVerified"));
+                if (closeRequested && !shuttingDown) StartClosing();
+                return;
+            }
+            if (connectionCheckPending && (kind == "error" || kind == "fatal")) {
+                FinishConnectionCheck(1, 0, TextValue(d, "reason"), "");
+                if (kind != "fatal" && closeRequested && !shuttingDown) StartClosing();
+                return;
+            }
             if (d.ContainsKey("blocked")) blocked = Flag(d, "blocked");
             if (kind == "browse") {
                 var show=scopeBrowse; scopeBrowse=null; busy=false; UpdateButtons();
@@ -260,13 +344,20 @@ public sealed partial class ExporterForm {
                 return;
             }
             if(kind=="result"&&IsProjectJob){ReceiveProjectResult(d);return;}
-            if (kind == "ready") { status.Text = blocked ? "上次会话待核查 · 在连接设置中打开“核查会话”" : "就绪 · 点增补源码补充范围，或检查更新"; sessionStatus.Text = blocked ? "服务器会话 · 上次状态未核实" : "服务器会话 · 当前无连接"; Append(status.Text);if(IsProjectJob&&!blocked){lastProjectReceipt=null;PaintProjectProgress();} }
+            if (kind == "ready") {
+                sessionStatus.Text = blocked ? "服务器会话 · 上次状态未核实" : "服务器会话 · 当前无连接";
+                if (!connectionCheckPending) {
+                    status.Text = blocked ? "上次会话待核查 · 在连接设置中打开“核查会话”" : "就绪 · 点增补源码补充范围，或检查更新";
+                    Append(status.Text);
+                    if (IsProjectJob && !blocked) {lastProjectReceipt = null; PaintProjectProgress();}
+                }
+            }
             else if (kind == "result") {
                 string output = TextValue(d, "output"); Append(output);
                 if (Flag(d, "plan")) {
                     if (closeRequested && !shuttingDown) { busy = false; StartClosing(); }
                     else if (Number(d, "exitCode") != 0) { busy = false; status.Text = ExplainReason(output.Trim()); }
-                    else if (MessageBox.Show(this, Preview(output) + "\n\n确认范围并开始实际读取？", "本地预览（尚未连接服务器）", MessageBoxButtons.OKCancel) == DialogResult.OK) { reading = true; runningTrial = trial.Checked; runClock.Restart(); UpdateElapsed(); status.Text = runningTrial ? "正在实际小批试读…" : "正在导出…"; Send(new {op = "run", job, user = user.Text, password = password.Text, resume = Flag(job, "resume"), trial = runningTrial, confirmed = budget.Checked}); }
+                    else if (MessageBox.Show(this, Preview(output) + "\n\n确认范围并开始实际读取？", "本地预览（尚未连接服务器）", MessageBoxButtons.OKCancel) == DialogResult.OK) { reading = true; runningTrial = trial.Checked; runClock.Restart(); UpdateElapsed(); status.Text = runningTrial ? "正在实际小批试读…" : "正在导出…"; Send(new {op = "run", job = JobWithCertificate(job), user = user.Text, password = password.Text, resume = Flag(job, "resume"), trial = runningTrial, confirmed = budget.Checked}); }
                     else { busy = false; status.Text = "已取消读取 · 未发送本轮服务器请求"; }
                 } else {
                     busy = false; reading = false; runClock.Stop(); UpdateElapsed(); displayedReceipt = null; RefreshReceipt();
@@ -286,12 +377,24 @@ public sealed partial class ExporterForm {
                     else closeRequested = false;
                 }
             } else if (kind == "reconciled") { status.Text = "现场核查依据已登记，可重试；原始退出未核实记录保留。"; sessionStatus.Text = "服务器会话 · 已登记人工核查，未改写为自动注销成功"; }
-            else if (kind == "error" || kind == "fatal") { busy = false; closingPool = false; reading = false; runClock.Stop(); SaveProjectElapsed(); UpdateElapsed(); lastReason = TextValue(d, "reason"); status.Text = ExplainReason(lastReason); ShowWorkbenchError(status.Text); if (closeRequested && !shuttingDown) StartClosing(); }
+            else if (kind == "certificate" && TextValue(d, "code") == "atelier-certificate-prepared") {
+                Append("已核验 HTTPS 证书并为当前连接启用信任。");
+            } else if (kind == "error" || kind == "fatal") {
+                lastReason = TextValue(d, "reason");
+                var description = ExplainReason(lastReason);
+                if (kind == "error" && lastReason.StartsWith("atelier-certificate-", StringComparison.Ordinal) && IsProjectJob && project.Index.activeRun == projectRun.id) {
+                    StopProjectAfterFailure(lastReason, description);
+                } else {
+                    busy = false; closingPool = false; reading = false; runClock.Stop(); SaveProjectElapsed(); UpdateElapsed();
+                    status.Text = description; ShowWorkbenchError(status.Text);
+                    if (closeRequested && !shuttingDown) StartClosing();
+                }
+            }
             UpdateButtons();
         } catch (Exception ex) { Append("后台消息处理失败：" + ex.Message); }
     }
     void RequestStop() { if (scopeBrowse == null && batch != null) File.WriteAllText(Path.Combine(batch, "stop.request"), "stop"); status.Text = "正在安全停止 · 等待在途请求和文件保存完成…"; }
-    void RequestClose() { if (shuttingDown) return; closeRequested = true; UpdateButtons(); if(projectImporting){status.Text="正在完成本地保存和核验，请稍候…";return;} if (busy) RequestStop(); else StartClosing(); }
+    void RequestClose() { if (shuttingDown) return; closeRequested = true; UpdateButtons(); if(projectImporting){status.Text="正在完成本地保存和核验，请稍候…";return;} if(connectionCheckPending){status.Text="正在完成 Atelier 地址验证，请稍候…";return;} if (busy) RequestStop(); else StartClosing(); }
     void StartClosing() { closingPool = true; sessionStatus.Text = "正在退出 · 注销服务器会话，请稍候…"; UpdateButtons(); Send(new {op = "close"}); }
     protected override void Dispose(bool disposing) { if (disposing) { timer.Stop(); timer.Dispose(); if(project!=null){project.Dispose();project=null;} connectionFields.Dispose(); } base.Dispose(disposing); }
     void Reconcile() {
@@ -342,6 +445,14 @@ public sealed partial class ExporterForm {
                 view.ShowInTaskbar = false; view.StartPosition = FormStartPosition.Manual; view.Location = new Point(-20000, -20000);
                 view.Font = new Font(view.Font.FontFamily, 9f * scale); view.Size = new Size(1000, 820); view.speed.SelectedIndex = 1; view.version.SelectedIndex = 3;
                 view.documents.Text = "Demo.First.cls\r\n/app/example.js"; view.Show(); Application.DoEvents(); view.PerformLayout();
+                if (scale == 1f) {
+                    view.connectionCheckAuthenticating = true;
+                    view.FinishConnectionCheck(1, 0, "atelier-certificate-untrusted", "");
+                    if (!view.errorBanner.Visible || !view.errorBanner.Text.Contains("未信任")) throw new Exception("save-certificate-error-not-visible");
+                    view.connectionCheckAuthenticating = true;
+                    view.FinishConnectionCheck(0, 200, "", "atelier-certificate-prepared", true, true);
+                    if (view.errorBanner.Visible || !view.status.Text.StartsWith("配置可用", StringComparison.Ordinal)) throw new Exception("save-connection-success-not-visible");
+                }
                 foreach (Control control in new Control[] {view.start, view.resume, view.continueCurrent, view.closePool, view.checkUpdates, view.results, view.progress}) {
                     if (!control.Visible) throw new Exception("required-action-hidden: " + control.Text);
                     if(control.Width<20||control.Height<5)throw new Exception("required-action-has-no-usable-space: "+control.Text);

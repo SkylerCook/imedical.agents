@@ -421,8 +421,8 @@ function formatThreeStar(item, memberMap, admins) {
 // ---------- 问题登记表（步骤 4.5：未标识处理结果提醒） ----------
 // 读取《信创版产品迭代每周问题登记》：复用本机 tencent-docs MCP 代理（settings.json 指向的
 // proxy.js 同目录 mcp-http-client.js，HTTP↔MCP 桥），配置与凭据运行时读取，不落盘。
-// 提醒范围 = 登记表内未标识行 + 本期周报低星但未登记行（初评阶段步骤 ⑥ 延后登记，
-// 只读表会让本段恒为 0），两类在消息里分开表述。
+// 提醒范围 = 登记表内未标识行 + 本期周报低星但未登记行（步骤 ⑥ 归档即登记，本类只在本期
+// 登记被跳过或写入失败时出现），两类在消息里分开表述。
 
 const ISSUE_SOURCE_PREFIX = '医生站信创产品迭代周报';
 const STATUS_TODO = '未完成';
@@ -629,7 +629,7 @@ function formatPendingReminder(pending, nameToMember, admins, sheetUrl) {
   if (pending.unregisteredTotal > 0) breakdown.push(`本期低星问题 ${pending.unregisteredTotal} 条尚未登记`);
   if (breakdown.length > 1) lines.push(`（${breakdown.join('，')}）`);
   if (pending.unregisteredTotal > 0) {
-    lines.push('未登记条目的影响范围星级为初评，回评定档后由周报自动登记；请先按周报「四、低星问题清单」核实。');
+    lines.push('未登记条目尚未落到登记表（本期登记跳过或写入失败），请先按周报「四、低星问题清单」核实。');
   }
   if (pending.registryReadFailed) {
     lines.push('（登记表本次读取失败，仅列出周报低星清单，已登记项未核对）');

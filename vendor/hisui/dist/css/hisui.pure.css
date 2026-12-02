@@ -6678,19 +6678,19 @@ tree-icon tree-file显示默认的文件图标
   height: 100%;
 }
 .pic-sysst-e403 {
-  background: url('icons/pure/sysst/e403.gif') no-repeat center center;
+  background: url('icons/pure/sysst/e403.png') no-repeat center center;
   background-size: contain;
   width: 100%;
   height: 100%;
 }
 .pic-sysst-e404 {
-  background: url('icons/pure/sysst/e404.gif') no-repeat center center;
+  background: url('icons/pure/sysst/e404.png') no-repeat center center;
   background-size: contain;
   width: 100%;
   height: 100%;
 }
 .pic-sysst-e500 {
-  background: url('icons/pure/sysst/e500.gif') no-repeat center center;
+  background: url('icons/pure/sysst/e500.png') no-repeat center center;
   background-size: contain;
   width: 100%;
   height: 100%;
@@ -6708,19 +6708,19 @@ tree-icon tree-file显示默认的文件图标
   height: 100%;
 }
 .pic-sysst-nodata-msg {
-  background: url('icons/pure/sysst/nodata_msg.gif') no-repeat center center;
+  background: url('icons/pure/sysst/nodata_msg.png') no-repeat center center;
   background-size: contain;
   width: 100%;
   height: 100%;
 }
 .pic-sysst-timeout-relogon {
-  background: url('icons/pure/sysst/timeout_relogon.gif') no-repeat center center;
+  background: url('icons/pure/sysst/timeout_relogon.png') no-repeat center center;
   background-size: contain;
   width: 100%;
   height: 100%;
 }
 .pic-sysst-welcome {
-  background: url('icons/pure/sysst/welcome.gif') no-repeat center center;
+  background: url('icons/pure/sysst/welcome.png') no-repeat center center;
   background-size: contain;
   width: 100%;
   height: 100%;
@@ -6769,6 +6769,14 @@ h2 {
   color: #FF4451;
   vertical-align: bottom;
   line-height: 100%;
+}
+/* 通用样式：标签单元格用于多行控件（如备注textarea）所在行，顶部对齐并下移12px与首行文字对齐 */
+body td.required-label,
+body div.required-label,
+body span.required-label,
+body label.required-label {
+  vertical-align: top;
+  padding-top: 10px;
 }
 a {
   color: #008fff;
@@ -7739,7 +7747,7 @@ textarea:-ms-input-placeholder {
 }
 /*新加样式*/
 .combo-invalid {
-  border-color: red;
+  border-color: #FC494F;
 }
 /*老项目可能有人手动清空validatebox-invalid样式, 样式最好在validatebox-invalid上修改, 尽量不在combo-invalid上写*/
 .validatebox-invalid + span .combo-arrow {
@@ -7881,6 +7889,12 @@ textarea:-ms-input-placeholder {
 .layout-expand-north .panel-header,
 .layout-expand-south .panel-header {
   background-color: #ffffff;
+  /* 需求7613859：纯净风格面板标题折叠状态下边两个直角改为圆角，与panel-header上边圆角保持一致 20261128 */
+  border-radius: 6px;
+}
+.layout-expand-north .layout-body,
+.layout-expand-south .layout-body {
+  background-color: transparent;
 }
 .layout-expand-north .panel-icon,
 .layout-expand-south .panel-icon {
@@ -11668,8 +11682,8 @@ input.numberbox.textbox {
   outline: none;
   width: 20px;
   height: 20px;
-  top: -7px;
-  margin-left: -10px;
+  top: -4px;
+  margin-left: -8px;
 }
 .slider-tip {
   position: absolute;
@@ -11743,6 +11757,9 @@ input.numberbox.textbox {
 }
 .slider-rulelabel span {
   color: #000000;
+}
+.slider-fill {
+  display: none;
 }
 .menu {
   position: absolute;
@@ -13028,7 +13045,7 @@ input.validatebox-invalid {
   background-image: url('images/pure/validatebox_warning.png');
   background-repeat: no-repeat;
   background-position: right center;
-  border-color: #ee0f0f;
+  border-color: #FC494F;
   background-color: #fff0f0;
   color: #fc494f;
 }

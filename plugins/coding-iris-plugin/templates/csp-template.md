@@ -71,6 +71,31 @@ HTML 文本、属性、JS 字符串和 URL 的转义不同；上例的 `EscapeHT
 
 ## 项目专属接入
 
+### 医生站框架页
+
+目标工程提供 `dhcdoc.code.template.csp` 时，以该文件为框架页骨架。页面从 `<!DOCTYPE html>` 开始，公共头放在 `<head>` 内，`<body>` 接收公共头生成的主题属性：
+
+```csp
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <DOC:HEAD></DOC:HEAD>
+</head>
+<body #($G(docBodyAttr))#>
+    <csp:Include Page="dhcdoc.template.show.csp">
+</body>
+</html>
+```
+
+将 Include 指向实际内容页。基础平台验证沿用公共头；新建页面及 Review 时，发现为调用 `websys.SessionEvents.SessionExpired()` 而额外声明的 `OnPreHTTP`，应去掉该重复方法。需要禁用 combobox、datagrid 等控件的默认请求 URL 时才使用 `<DOC:HEAD notdefurl="1"></DOC:HEAD>`。
+
+### 项目能力核对
+
+以功能名 `sample` 为例，入口都打开 `sample.hui.csp`（实际名称按工程 profile）：
+
+- 通常拆分为两页。在主页面的 `<body>` 内写 `<csp:Include Page="sample.show.csp">`，主体 DOM 写在 `sample.show.csp`。
+- 简单页面只建 `sample.hui.csp`，将上例的 Include 替换为主体 DOM，例如 `<div id="sampleList"></div>`。调用和 Review 见[前端规则的 CSP 结构](../rules/iris_coding_frontend.md#csp-结构)。
+
 页面 JS 的普通/闭包组织及初始化职责见[可选 JS 页面模板](javascript-page-template.md)；仅在目标项目具备其依赖和容器契约时采用。
 
 - 框架页与内容页的拆分、文件命名和存放位置以 profile 为准，不固定某个子系统前缀或源码目录。

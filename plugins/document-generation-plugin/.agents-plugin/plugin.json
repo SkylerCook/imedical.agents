@@ -1,0 +1,15 @@
+{
+  "name": "document-generation-plugin",
+  "version": "0.2.0",
+  "displayName": "业务文档生成",
+  "description": "根据代码、截图、文字和已有文档套用模板，生成配置菜单介绍、纳标材料及其他业务文档。",
+  "entry": "AGENTS.md",
+  "skills": "skills/",
+  "references": "references/",
+  "dependencies": [],
+  "runtimeResources": ["vendor/word-templates"],
+  "defaultPrompt": [
+    "按附件模板，用这次的代码和截图写配置菜单功能介绍",
+    "根据原需求、已确认的范围和验收记录，按给定模板生成纳标材料"
+  ]
+}

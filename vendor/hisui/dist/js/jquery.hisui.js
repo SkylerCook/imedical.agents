@@ -2696,7 +2696,7 @@ if (typeof JSON !== "object") {
             return;
         }
         var a = h(t);
-        if (Q(e, t)) {
+        if (F(e, t)) {
             var n = a.find(".tree-checkbox");
             if (n.length) {
                 if (n.hasClass("tree-checkbox1")) {
@@ -3026,7 +3026,7 @@ if (typeof JSON !== "object") {
         if (i.length == 0) {
             n = h(e);
         } else {
-            if (Q(e, i[0])) {
+            if (F(e, i[0])) {
                 var r = i.find("span.tree-icon");
                 r.removeClass("tree-file").addClass("tree-folder tree-folder-open");
                 var o = h('<span class="tree-hit tree-expanded"></span>').insertBefore(r);
@@ -3236,7 +3236,7 @@ if (typeof JSON !== "object") {
         h(t).addClass("tree-node-selected");
         i.onSelect.call(e, a);
     }
-    function Q(e, t) {
+    function F(e, t) {
         return h(t).children("span.tree-hit").length == 0;
     }
     function _(t, i) {
@@ -3261,7 +3261,7 @@ if (typeof JSON !== "object") {
             e.stopPropagation();
         }).bind("keydown", function(e) {
             if (e.keyCode == 13) {
-                F(t, i);
+                Q(t, i);
                 return false;
             } else {
                 if (e.keyCode == 27) {
@@ -3271,10 +3271,10 @@ if (typeof JSON !== "object") {
             }
         }).bind("blur", function(e) {
             e.stopPropagation();
-            F(t, i);
+            Q(t, i);
         });
     }
-    function F(e, t) {
+    function Q(e, t) {
         var i = h.data(e, "tree").options;
         h(t).css("position", "");
         var a = h(t).find("input.tree-editor");
@@ -3397,7 +3397,7 @@ if (typeof JSON !== "object") {
             return L(e[0]);
         },
         isLeaf: function(e, t) {
-            return Q(e[0], t);
+            return F(e[0], t);
         },
         find: function(e, t) {
             return H(e[0], t);
@@ -3494,7 +3494,7 @@ if (typeof JSON !== "object") {
         },
         endEdit: function(e, t) {
             return e.each(function() {
-                F(this, t);
+                Q(this, t);
             });
         },
         cancelEdit: function(e, t) {
@@ -5095,10 +5095,10 @@ if (typeof JSON !== "object") {
         };
     }
     function n(i) {
-        var a = d.data(i, "window");
-        a.window.draggable({
+        var s = d.data(i, "window");
+        s.window.draggable({
             handle: ">div.panel-header>div.panel-title",
-            disabled: a.options.draggable == false,
+            disabled: s.options.draggable == false,
             onStartDrag: function(e) {
                 t(e);
             },
@@ -5110,8 +5110,8 @@ if (typeof JSON !== "object") {
                 r(e, "move");
             }
         });
-        a.window.resizable({
-            disabled: a.options.resizable == false,
+        s.window.resizable({
+            disabled: s.options.resizable == false,
             onStartResize: function(e) {
                 try {
                     d("iframe").css("pointer-events", "none");
@@ -5129,58 +5129,78 @@ if (typeof JSON !== "object") {
                 } catch (e) {}
             }
         });
-        function t(e) {
-            if (a.pmask) {
-                a.pmask.remove();
+        function a(e) {
+            var t = e.data;
+            if (t.dir && t.dir.indexOf("n") != -1) {
+                var i = s.options.inline ? s.window.parent() : d(window);
+                var a = i.scrollTop();
+                if (t.top < a) {
+                    t.top = a;
+                    var n = d.data(s.window[0], "resizable");
+                    var r = n && n.options && n.options.minHeight ? n.options.minHeight : 10;
+                    var o = t.startTop + t.startHeight - a;
+                    if (o < r) {
+                        o = r;
+                        t.top = t.startTop + t.startHeight - o;
+                    }
+                    t.height = o;
+                }
             }
-            a.pmask = d('<div class="window-proxy-mask"></div>').insertAfter(a.window);
-            a.pmask.css({
+        }
+        function t(e) {
+            if (s.pmask) {
+                s.pmask.remove();
+            }
+            s.pmask = d('<div class="window-proxy-mask"></div>').insertAfter(s.window);
+            s.pmask.css({
                 display: "none",
                 zIndex: d.fn.window.defaults.zIndex++,
                 left: e.data.left,
                 top: e.data.top,
-                width: a.window._outerWidth(),
-                height: a.window._outerHeight()
+                width: s.window._outerWidth(),
+                height: s.window._outerHeight()
             });
-            if (a.proxy) {
-                a.proxy.remove();
+            if (s.proxy) {
+                s.proxy.remove();
             }
-            a.proxy = d('<div class="window-proxy"></div>').insertAfter(a.window);
-            a.proxy.css({
+            s.proxy = d('<div class="window-proxy"></div>').insertAfter(s.window);
+            s.proxy.css({
                 display: "none",
                 zIndex: d.fn.window.defaults.zIndex++,
                 left: e.data.left,
                 top: e.data.top
             });
-            a.proxy._outerWidth(e.data.width)._outerHeight(e.data.height);
-            a.proxy.hide();
+            s.proxy._outerWidth(e.data.width)._outerHeight(e.data.height);
+            s.proxy.hide();
             setTimeout(function() {
-                if (a.pmask) {
-                    a.pmask.show();
+                if (s.pmask) {
+                    s.pmask.show();
                 }
-                if (a.proxy) {
-                    a.proxy.show();
+                if (s.proxy) {
+                    s.proxy.show();
                 }
             }, 500);
         }
         function n(e) {
             d.extend(e.data, l.call(i, e.data.left, e.data.top, e.data.width, e.data.height));
-            a.pmask.show();
-            a.proxy.css({
+            a(e);
+            s.pmask.show();
+            s.proxy.css({
                 display: "block",
                 left: e.data.left,
                 top: e.data.top
             });
-            a.proxy._outerWidth(e.data.width);
-            a.proxy._outerHeight(e.data.height);
+            s.proxy._outerWidth(e.data.width);
+            s.proxy._outerHeight(e.data.height);
         }
         function r(e, t) {
             d.extend(e.data, l.call(i, e.data.left, e.data.top, e.data.width + .1, e.data.height + .1));
+            a(e);
             d(i).window(t, e.data);
-            a.pmask.remove();
-            a.pmask = null;
-            a.proxy.remove();
-            a.proxy = null;
+            s.pmask.remove();
+            s.pmask = null;
+            s.proxy.remove();
+            s.proxy = null;
         }
     }
     function c() {
@@ -5664,7 +5684,8 @@ if (typeof JSON !== "object") {
         win.children("div.messager-button").children("a:first").focus();
         return win;
     }
-    function _createMessageWindow(title, message, bbuttons, bbuttonsSort) {
+    function _createMessageWindow(title, message, bbuttons, bbuttonsSort, winOptions) {
+        winOptions = winOptions || {};
         var win = $('<div class="messager-body"></div>').appendTo("body");
         win.append(message);
         if (bbuttons) {
@@ -5728,7 +5749,7 @@ if (typeof JSON !== "object") {
             closable: false,
             title: title,
             noheader: title ? false : true,
-            width: Math.max(300, $.hisui.getStyleCodeConfigValue("messagerMinWidth")),
+            width: winOptions.width || Math.max(300, $.hisui.getStyleCodeConfigValue("messagerMinWidth")),
             height: "auto",
             modal: true,
             collapsible: false,
@@ -5742,6 +5763,9 @@ if (typeof JSON !== "object") {
             }
         });
         win.window("window").addClass("messager-window");
+        if (winOptions.icon) {
+            win.window("window").addClass("messager-window-" + winOptions.icon);
+        }
         win.window("center");
         var messagerFocusBtnIndex = $.hisui.getStyleCodeConfigValue("messagerFocusBtnIndex");
         win.children("div.messager-button").children("a").eq(messagerFocusBtnIndex).focus();
@@ -5760,7 +5784,7 @@ if (typeof JSON !== "object") {
             };
             var r = n.icon ? "messager-icon messager-" + n.icon : "";
             n = $.extend({}, $.messager.defaults, {
-                content: '<div class="' + r + '"></div>' + '<div style="margin-left:42px">' + n.msg + "</div>" + '<div style="clear:both;"/>',
+                content: '<div class="' + r + '"></div>' + '<div style="margin-left:42px">' + n.msg + "</div>" + '<div style="clear:both;"></div>',
                 bbuttons: {
                     ok: function(e) {
                         if (e && ("undefined" != typeof e.clientY && e.clientY < 0)) return false;
@@ -5787,33 +5811,48 @@ if (typeof JSON !== "object") {
             return $.messager.alertSrcMsg(n);
         },
         confirmSrcMsg: function(e, t, i) {
-            var a = '<div class="messager-icon messager-question"></div>' + '<div style="margin-left:42px;">' + t + "</div>" + '<div style="clear:both;"/>';
-            var n = {};
-            n["ok"] = function(e) {
+            var a = typeof e == "object" ? e : {
+                title: e,
+                msg: t,
+                fn: i
+            };
+            var n = a.icon || "question";
+            var r = '<div class="messager-icon messager-' + n + '"></div>' + '<div style="margin-left:42px;">' + a.msg + "</div>" + '<div style="clear:both;"></div>';
+            var o = {};
+            o["ok"] = function(e) {
                 if (e && ("undefined" != typeof e.clientY && e.clientY < 0)) return false;
                 if (e && ("undefined" != typeof e.clientX && e.clientX < 0)) return false;
-                o.window("close");
-                if (i) {
-                    i(true);
+                l.window("close");
+                if (a.fn) {
+                    a.fn(true);
                     return false;
                 }
             };
-            n["cancel"] = function() {
-                o.window("close");
-                if (i) {
-                    i(false);
+            o["cancel"] = function() {
+                l.window("close");
+                if (a.fn) {
+                    a.fn(false);
                     return false;
                 }
             };
-            var r = $.hisui.getStyleCodeConfigValue("messagerConfirmBtnIndex");
-            var o = _createMessageWindow(e, a, n, r);
-            return o;
+            var s = $.hisui.getStyleCodeConfigValue("messagerConfirmBtnIndex");
+            var l = _createMessageWindow(a.title, r, o, s, {
+                width: a.width,
+                icon: a.icon
+            });
+            return l;
         },
         confirm: function(e, t, i) {
-            return $.messager.confirmSrcMsg(e, $.hisui.getTrans(t), i);
+            var a = typeof e == "object" ? e : {
+                title: e,
+                msg: t,
+                fn: i
+            };
+            a.msg = $.hisui.getTrans(a.msg);
+            return $.messager.confirmSrcMsg(a);
         },
         confirm3SrcMsg: function(e, t, i) {
-            var a = '<div class="messager-icon messager-question"></div>' + '<div style="margin-left:42px;">' + t + "</div>" + '<div style="clear:both;"/>';
+            var a = '<div class="messager-icon messager-question"></div>' + '<div style="margin-left:42px;">' + t + "</div>" + '<div style="clear:both;"></div>';
             var n = {};
             n["ok"] = function(e) {
                 if (e && ("undefined" != typeof e.clientY && e.clientY < 0)) return false;
@@ -5846,7 +5885,7 @@ if (typeof JSON !== "object") {
             return $.messager.confirm3SrcMsg(e, $.hisui.getTrans(t), i);
         },
         promptSrcMsg: function(e, t, i) {
-            var a = '<div class="messager-icon messager-question"></div>' + '<div style="margin-left:42px">' + t + "</div>" + "<br/>" + '<div style="clear:both;"/>' + '<div class="messager-input-line"><input class="messager-input" type="text"/></div>';
+            var a = '<div class="messager-icon messager-question"></div>' + '<div style="margin-left:42px">' + t + "</div>" + "<br/>" + '<div style="clear:both;"></div>' + '<div class="messager-input-line"><input class="messager-input" type="text"/></div>';
             var n = {};
             n["ok"] = function(e) {
                 if (e && ("undefined" != typeof e.clientY && e.clientY < 0)) return false;
@@ -5932,7 +5971,7 @@ if (typeof JSON !== "object") {
                 showType: "slide"
             };
             var i = $.extend({}, t, e);
-            var a = '<div class="messager-popover ' + i.type + '" style="display:none;">' + '<span class="messager-popover-icon ' + i.type + '"/><span class="content">' + i.msg + "</span>";
+            var a = '<div class="messager-popover ' + i.type + '" style="display:none;">' + '<span class="messager-popover-icon ' + i.type + '"></span><span class="content">' + i.msg + "</span>";
             if (i.timeout > 5e3) +'<span class="close"></span>' + "</div>";
             var n = $(".messager-popover:visible");
             if (n.length > 0) {
@@ -7048,7 +7087,12 @@ if (typeof JSON !== "object") {
         var o = r.tab;
         var s = o.find("span.tabs-title");
         var l = o.find("span.tabs-icon");
-        s.html($.hisui.getTrans(r.title));
+        var d = $.data(e, "tabs").options;
+        if (d.notTrans) {
+            s.html(r.title);
+        } else {
+            s.html($.hisui.getTrans(r.title));
+        }
         l.attr("class", "tabs-icon");
         o.find("a.tabs-close").remove();
         if (r.closable) {
@@ -7064,22 +7108,22 @@ if (typeof JSON !== "object") {
             s.removeClass("tabs-with-icon");
         }
         if (n != r.title) {
-            for (var d = 0; d < i.length; d++) {
-                if (i[d] == n) {
-                    i[d] = r.title;
+            for (var c = 0; c < i.length; c++) {
+                if (i[c] == n) {
+                    i[c] = r.title;
                 }
             }
         }
         o.find("span.tabs-p-tool").remove();
         if (r.tools) {
-            var c = $('<span class="tabs-p-tool"></span>').insertAfter(o.find("a.tabs-inner"));
+            var f = $('<span class="tabs-p-tool"></span>').insertAfter(o.find("a.tabs-inner"));
             if ($.isArray(r.tools)) {
-                for (var d = 0; d < r.tools.length; d++) {
-                    var f = $('<a href="javascript:void(0)"></a>').appendTo(c);
-                    f.addClass(r.tools[d].iconCls);
-                    if (r.tools[d].handler) {
-                        f.bind("click", {
-                            handler: r.tools[d].handler
+                for (var c = 0; c < r.tools.length; c++) {
+                    var u = $('<a href="javascript:void(0)"></a>').appendTo(f);
+                    u.addClass(r.tools[c].iconCls);
+                    if (r.tools[c].handler) {
+                        u.bind("click", {
+                            handler: r.tools[c].handler
                         }, function(e) {
                             if ($(this).parents("li").hasClass("tabs-disabled")) {
                                 return;
@@ -7089,16 +7133,16 @@ if (typeof JSON !== "object") {
                     }
                 }
             } else {
-                $(r.tools).children().appendTo(c);
+                $(r.tools).children().appendTo(f);
             }
-            var u = c.children().length * 12;
+            var h = f.children().length * 12;
             if (r.closable) {
-                u += 8;
+                h += 8;
             } else {
-                u -= 3;
-                c.css("right", "5px");
+                h -= 3;
+                f.css("right", "5px");
             }
-            s.css("padding-right", u + "px");
+            s.css("padding-right", h + "px");
         }
         setSize(e);
         $.data(e, "tabs").options.onUpdate.call(e, r.title, getTabIndex(e, a));
@@ -7452,7 +7496,8 @@ if (typeof JSON !== "object") {
         onAdd: function(e, t) {},
         onUpdate: function(e, t) {},
         onContextMenu: function(e, t, i) {},
-        simpleContextMenu: false
+        simpleContextMenu: false,
+        notTrans: false
     };
 })(jQuery);
 
@@ -11019,95 +11064,129 @@ if (typeof JSON !== "object") {
 })(jQuery);
 
 (function(d) {
-    function a(a) {
-        var n = d.data(a, "timespinner").options;
-        d(a).addClass("timespinner-f");
-        d(a).spinner(n);
-        d(a).unbind(".timespinner");
-        d(a).bind("click.timespinner", function() {
-            var e = 0;
-            if (this.selectionStart != null) {
-                e = this.selectionStart;
-            } else {
-                if (this.createTextRange) {
-                    var t = a.createTextRange();
-                    var i = document.selection.createRange();
-                    i.setEndPoint("StartToStart", t);
-                    e = i.text.length;
-                }
-            }
+    function a(n) {
+        var t = d.data(n, "timespinner").options;
+        d(n).addClass("timespinner-f");
+        d(n).spinner(t);
+        d(n).unbind(".timespinner");
+        d(n).bind("click.timespinner", function() {
+            var e = r(n);
             delete this.selectionStartPersistent;
-            n.highlight = r(e);
-            s(a);
+            t.highlight = s(n, e);
+            l(n);
         }).bind("blur.timespinner", function() {
             this.selectionStartPersistent = this.selectionStart;
-            l(a);
-        }).bind("keydown.timespinner", function() {
+            u(n);
+        }).bind("keydown.timespinner", function(e) {
             delete this.selectionStartPersistent;
+            if (e.keyCode == 37 || e.keyCode == 39) {
+                var t = d.data(n, "timespinner").options;
+                if (!t.disabled && !t.readonly) {
+                    var i = s(n, r(n));
+                    var a = t.showSeconds ? 2 : 1;
+                    if (e.keyCode == 37) {
+                        i--;
+                        if (i < 0) {
+                            i = 0;
+                        }
+                    } else {
+                        i++;
+                        if (i > a) {
+                            i = a;
+                        }
+                    }
+                    t.highlight = i;
+                    n.selectionStartPersistent = o(n, i)[0];
+                    l(n);
+                    e.preventDefault();
+                    return false;
+                }
+            }
         }).bind("dblclick.timespinner", function() {
             var e = 0, t = 10;
-            if (a.selectionStart != null) {
-                a.setSelectionRange(e, t);
+            if (n.selectionStart != null) {
+                n.setSelectionRange(e, t);
             } else {
-                if (a.createTextRange) {
-                    var i = a.createTextRange();
+                if (n.createTextRange) {
+                    var i = n.createTextRange();
                     i.collapse();
                     i.moveEnd("character", t);
                     i.moveStart("character", e);
                     i.select();
                 }
             }
-            d(a).focus();
+            d(n).focus();
         });
     }
     function r(e) {
-        if (e >= 0 && e <= 2) {
-            return 0;
-        } else {
-            if (e >= 3 && e <= 5) {
-                return 1;
-            } else {
-                if (e >= 6 && e <= 8) {
-                    return 2;
-                }
-            }
-        }
-        return 0;
-    }
-    function s(e) {
-        var t = d.data(e, "timespinner").options;
-        var i = 0, a = 0;
+        var t = 0;
         if (e.selectionStart != null) {
-            t.highlight = r(e.selectionStartPersistent !== undefined ? e.selectionStartPersistent : e.selectionStart);
-        }
-        if (t.highlight == 0) {
-            i = 0;
-            a = 2;
-        } else {
-            if (t.highlight == 1) {
-                i = 3;
-                a = 5;
-            } else {
-                if (t.highlight == 2) {
-                    i = 6;
-                    a = 8;
-                }
-            }
-        }
-        if (e.selectionStart != null) {
-            e.setSelectionRange(i, a);
+            t = e.selectionStart;
         } else {
             if (e.createTextRange) {
-                var n = e.createTextRange();
-                n.collapse();
-                n.moveEnd("character", a);
-                n.moveStart("character", i);
-                n.select();
+                var i = e.createTextRange();
+                var a = document.selection.createRange();
+                a.setEndPoint("StartToStart", i);
+                t = a.text.length;
+            }
+        }
+        return t;
+    }
+    function o(e, t) {
+        var i = d.data(e, "timespinner").options;
+        var a = d(e).val().split(i.separator);
+        var n = i.showSeconds ? 2 : 1;
+        if (t < 0) {
+            t = 0;
+        }
+        if (t > a.length - 1) {
+            t = a.length - 1;
+        }
+        if (t > n) {
+            t = n;
+        }
+        var r = 0;
+        for (var o = 0; o < t; o++) {
+            r += a[o].length + 1;
+        }
+        return [ r, r + a[t].length ];
+    }
+    function s(e, t) {
+        var i = d.data(e, "timespinner").options;
+        var a = d(e).val().split(i.separator);
+        var n = i.showSeconds ? 2 : 1;
+        var r = 0;
+        for (var o = 0; o < a.length; o++) {
+            var s = r + a[o].length;
+            if (t <= s) {
+                return o > n ? n : o;
+            }
+            r = s + 1;
+        }
+        var l = a.length - 1;
+        return l > n ? n : l;
+    }
+    function l(e) {
+        var t = d.data(e, "timespinner").options;
+        if (e.selectionStart != null) {
+            t.highlight = s(e, e.selectionStartPersistent !== undefined ? e.selectionStartPersistent : e.selectionStart);
+        }
+        var i = o(e, t.highlight);
+        var a = i[0], n = i[1];
+        if (e.selectionStart != null) {
+            e.setSelectionRange(a, n);
+        } else {
+            if (e.createTextRange) {
+                var r = e.createTextRange();
+                r.collapse();
+                r.moveEnd("character", n);
+                r.moveStart("character", a);
+                r.select();
             }
         }
         d(e).focus();
     }
-    function o(e) {
+    function c(e) {
         var t = [];
         if (e) {
             e = e.replace(/\s/g, "");
@@ -11123,7 +11202,7 @@ if (typeof JSON !== "object") {
         }
         return t;
     }
-    function c(e, t) {
+    function f(e, t) {
         var i = d.data(e, "timespinner").options;
         if (!t) {
             return null;
@@ -11137,24 +11216,24 @@ if (typeof JSON !== "object") {
                 }
             }
         } else {
-            a = o(t);
+            a = c(t);
         }
         while (a.length < 3) {
             a.push(0);
         }
         return new Date(1900, 0, 0, a[0], a[1], a[2]);
     }
-    function l(e) {
+    function u(e) {
         var t = d.data(e, "timespinner").options;
         var i = d(e).val();
-        var a = c(e, i);
+        var a = f(e, i);
         if (!a) {
             t.value = "";
             d(e).spinner("setValue", "");
             return;
         }
-        var n = c(e, t.min);
-        var r = c(e, t.max);
+        var n = f(e, t.min);
+        var r = f(e, t.max);
         if (n && n > a) {
             a = n;
         }
@@ -11213,9 +11292,9 @@ if (typeof JSON !== "object") {
         }
         var o = e.selectionStartPersistent !== undefined ? e.selectionStartPersistent : e.selectionStart;
         d(e).val(n.join(i.separator));
-        l(e);
+        u(e);
         e.selectionStart = o;
-        s(e);
+        l(e);
     }
     d.fn.timespinner = function(t, e) {
         if (typeof t == "string") {
@@ -11250,7 +11329,7 @@ if (typeof JSON !== "object") {
         setValue: function(e, t) {
             return e.each(function() {
                 d(this).val(t);
-                l(this);
+                u(this);
             });
         },
         getHours: function(e) {
@@ -11272,7 +11351,7 @@ if (typeof JSON !== "object") {
             return e.each(function() {
                 if (t > -1) {
                     var e = d.data(this, "timespinner").options;
-                    e.highlight = r(t);
+                    e.highlight = s(this, t);
                     this.selectionStart = t;
                     this.selectionStartPersistent = t;
                 }
@@ -11301,18 +11380,18 @@ if (typeof JSON !== "object") {
         keyHandler: {
             up: function(e) {
                 e.preventDefault();
-                s(this);
+                l(this);
                 t(this, false);
                 return false;
             },
             down: function(e) {
                 e.preventDefault();
-                s(this);
+                l(this);
                 t(this, true);
                 return false;
             },
             enter: function(e) {
-                l(this);
+                u(this);
             }
         }
     });
@@ -11706,6 +11785,9 @@ if (typeof JSON !== "object") {
         }));
         _547.rowIdPrefix = "datagrid-row-r" + ++_501;
         _547.cellClassPrefix = "datagrid-cell-c" + _501;
+        if (opts.nowrap == false && opts.autoRowPadding != false) {
+            _548.addClass("datagrid-body-padding7");
+        }
         _54b(dc.header1, opts.frozenColumns, true);
         _54b(dc.header2, opts.columns, false);
         _54c();
@@ -15052,6 +15134,7 @@ if (typeof JSON !== "object") {
         shiftCheck: false,
         fontSize: "",
         lineHeight: "",
+        autoRowPadding: true,
         titleNoWrap: true,
         className: "",
         queryName: "",
@@ -16588,7 +16671,7 @@ if (typeof JSON !== "object") {
             animate: "boolean"
         } ]));
     };
-    var Q = w.extend({}, w.fn.datagrid.defaults.view, {
+    var F = w.extend({}, w.fn.datagrid.defaults.view, {
         getStyleValue: function(e) {
             var t = "";
             var i = "";
@@ -16974,7 +17057,7 @@ if (typeof JSON !== "object") {
         lines: false,
         animate: false,
         singleSelect: true,
-        view: Q,
+        view: F,
         rowEvents: w.extend({}, w.fn.datagrid.defaults.rowEvents, {
             mouseover: e(true),
             mouseout: e(false),
@@ -18091,14 +18174,16 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         if (a == undefined || a == "" || a == null) {
             f(e);
         } else {
-            var n = 0;
-            var r = Y(e).combobox("getData");
-            for (var o = 0; o < r.length; o++) {
-                if (r[o][i.valueField] == a) {
-                    n = 1;
+            var n = Y(e).combobox("getValues");
+            S(e, n, false);
+            var r = 0;
+            var o = Y(e).combobox("getData");
+            for (var s = 0; s < o.length; s++) {
+                if (o[s][i.valueField] == a) {
+                    r = 1;
                 }
             }
-            if (0 == n) {
+            if (0 == r) {
                 f(e);
             }
         }
@@ -19801,7 +19886,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
 
 (function($) {
     function init(e) {
-        var t = $('<div class="slider">' + '<div class="slider-inner">' + '<a href="javascript:void(0)" class="slider-handle"></a>' + '<span class="slider-tip"></span>' + "</div>" + '<div class="slider-rule"></div>' + '<div class="slider-rulelabel"></div>' + '<div style="clear:both"></div>' + '<input type="hidden" class="slider-value">' + "</div>").insertAfter(e);
+        var t = $('<div class="slider">' + '<div class="slider-inner">' + '<span class="slider-fill"></span>' + '<a href="javascript:void(0)" class="slider-handle"></a>' + '<span class="slider-tip"></span>' + "</div>" + '<div class="slider-rule"></div>' + '<div class="slider-rulelabel"></div>' + '<div style="clear:both"></div>' + '<input type="hidden" class="slider-value">' + "</div>").insertAfter(e);
         var i = $(e);
         i.addClass("slider-f").hide();
         var a = i.attr("name");
@@ -19918,7 +20003,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             }
         });
         o.find("div.slider-inner").unbind(".slider").bind("mousedown.slider", function(e) {
-            if (a.isDragging) {
+            if (r.disabled || a.isDragging) {
                 return;
             }
             var t = $(this).offset();
@@ -19966,6 +20051,47 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             var l = "top:" + o + "px;";
             n.find(".slider-handle").attr("style", l);
             s.attr("style", l + "margin-left:" + -Math.round(s.outerWidth()) + "px");
+        }
+        var d = n.find("div.slider-inner");
+        var c = d.find(".slider-fill");
+        if (a.mode == "h") {
+            var f = parseFloat(o);
+            if (a.reversed) {
+                f = Math.max(0, d.width() - f);
+                c.css({
+                    left: "auto",
+                    right: 0
+                });
+            } else {
+                c.css({
+                    left: 0,
+                    right: "auto"
+                });
+            }
+            c.css({
+                height: "",
+                top: "",
+                bottom: "",
+                width: f + "px"
+            });
+        } else {
+            var u = d.height();
+            c.css({
+                width: ""
+            });
+            if (a.reversed) {
+                c.css({
+                    top: 0,
+                    bottom: "auto",
+                    height: Math.max(0, parseFloat(o)) + "px"
+                });
+            } else {
+                c.css({
+                    top: "auto",
+                    bottom: 0,
+                    height: Math.max(0, u - o) + "px"
+                });
+            }
         }
         if (r != t) {
             a.onChange.call(e, t, r);
@@ -20143,7 +20269,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
                 return this.each(function() {
                     var t = g(this), e, i, a, n, r = t.closest("form"), o = "", s = t.attr("class"), l, d, c = "ON", f = "OFF", u = false, h = false;
                     g.each([ "switch-mini", "switch-small", "switch-large" ], function(e, t) {
-                        if (s.indexOf(t) >= 0) o = t;
+                        if (s && s.indexOf(t) >= 0) o = t;
                     });
                     t.addClass("has-switch");
                     if (t.data("on") !== undefined) l = "switch-" + t.data("on");
@@ -20211,7 +20337,9 @@ jQuery.fn.comboboxRemoveClass = function(e) {
                             t.unbind("click");
                         } else {
                             t.on("mousemove touchmove", function(e) {
-                                var t = g(this).closest(".make-switch"), i = (e.pageX || e.originalEvent.targetTouches[0].pageX) - t.offset().left, a = i / t.width() * 100, n = 25, r = 75;
+                                var t = g(this).closest(".make-switch");
+                                if (t.length == 0) return;
+                                var i = (e.pageX || e.originalEvent.targetTouches[0].pageX) - t.offset().left, a = i / t.width() * 100, n = 25, r = 75;
                                 d = true;
                                 if (a < n) a = n; else if (a > r) a = r;
                                 t.find(">div").css("left", a - r + "%");
@@ -20369,12 +20497,6 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         if (t[e]) return t[e].apply(this, Array.prototype.slice.call(arguments, 1)); else if (typeof e === "object" || !e) return t.init.apply(this, arguments); else g.error("Method " + e + " does not exist!");
     };
 }(jQuery);
-
-(function(e) {
-    e(function() {
-        e(".make-switch")["bootstrapSwitch"]();
-    });
-})(jQuery);
 /*
  *  webui popover plugin  - v1.2.17
  *  A lightWeight popover plugin with jquery ,enchance the  popover plugin of bootstrap with some awesome new features. It works well with bootstrap ,but bootstrap is not necessary!
@@ -20569,13 +20691,13 @@ jQuery.fn.comboboxRemoveClass = function(e) {
                 "" === d && (d = this._defaults.height), "auto" !== d && i.height(d), 
                 this.options.style && this.$target.addClass(g + "-" + this.options.style), 
                 "rtl" !== this.options.direction || i.hasClass(m) || i.addClass(m), 
-                this.options.arrow || t.find(".webui-arrow").remove(), t.detach().css({
+                this.options.arrow || t.find(".webui-arrow").remove(), t[0].parentNode && t[0].parentNode === this.options.container[0] || t.appendTo(this.options.container), 
+                t.css({
                     top: S,
                     left: S,
                     display: "block"
-                }), this.getAnimation() && t.addClass(this.getAnimation()), t.appendTo(this.options.container), 
-                r = this.getPlacement(e), this.$element.trigger("added." + b), this.initTargetEvents(), 
-                this.options.padding || ("auto" !== this.options.height && i.css("height", i.outerHeight()), 
+                }), this.getAnimation() && t.addClass(this.getAnimation()), r = this.getPlacement(e), 
+                this.$element.trigger("added." + b), this.initTargetEvents(), this.options.padding || ("auto" !== this.options.height && i.css("height", i.outerHeight()), 
                 this.$target.addClass("webui-no-padding")), this.options.maxHeight && i.css("maxHeight", this.options.maxHeight), 
                 this.options.maxWidth && i.css("maxWidth", this.options.maxWidth), 
                 a = t[0].offsetWidth, n = t[0].offsetHeight;
@@ -22860,6 +22982,9 @@ jQuery.fn.comboboxRemoveClass = function(e) {
                 if (g.length > 0) {
                     p += g._outerHeight();
                 }
+                t.datagrid("getPanel").find(".datagrid-toolbar, .datagrid-btoolbar").each(function() {
+                    if (b(this).is(":visible")) p += b(this)._outerHeight();
+                });
                 if (l > h + p) {
                     l = h + p;
                 }
@@ -23093,9 +23218,9 @@ jQuery.fn.comboboxRemoveClass = function(e) {
     });
 })(jQuery);
 
-(function(s) {
+(function(d) {
     function o(e, t) {
-        var i = s.data(e, "keywords").options;
+        var i = d.data(e, "keywords").options;
         var a = i.items;
         var n = t.split("-");
         if (n.length == 1) {
@@ -23109,93 +23234,98 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         }
     }
     function i(a) {
-        var e = s(a).empty();
-        var r = s.data(a, "keywords").options;
+        var e = d(a).empty();
+        var r = d.data(a, "keywords").options;
+        function o(e, t) {
+            return ' role="button" tabindex="0" aria-pressed="' + (e ? "true" : "false") + '"' + (t ? ' aria-disabled="true"' : "");
+        }
+        var s = '<a href="javascript:void(0)" onclick="javascript:return false;">';
         if (r.labelCls != "blue") e.addClass("keywords-label" + r.labelCls);
-        var o = "";
-        s.each(r.items, function(n, i) {
+        var l = "";
+        d.each(r.items, function(n, i) {
             if (i.type == "chapter") {
-                o += '<div class="kw-chapter">';
-                if (i.text != "") o += "<a></a>" + (r.notTrans ? i.text : s.hisui.getTrans(i.text));
-                o += '</div><div class="kw-line"></div>';
-                s.each(i.items, function(a, e) {
+                l += '<div class="kw-chapter">';
+                if (i.text != "") l += "<a></a>" + (r.notTrans ? i.text : d.hisui.getTrans(i.text));
+                l += '</div><div class="kw-line"></div>';
+                d.each(i.items, function(a, e) {
                     if (e.type == "section") {
-                        o += '<div class="kw-section"><div class="kw-section-header">' + (r.notTrans ? e.text : s.hisui.getTrans(e.text)) + "</div>";
+                        l += '<div class="kw-section"><div class="kw-section-header">' + (r.notTrans ? e.text : d.hisui.getTrans(e.text)) + "</div>";
                         if (e.items) {
-                            o += '<ul class="kw-section-list keywords">';
+                            l += '<ul class="kw-section-list keywords">';
                         }
-                        s.each(e.items, function(e, t) {
+                        d.each(e.items, function(e, t) {
                             var i = 'class="' + (t.selected ? " selected" : "") + (t.disabled ? " disabled" : "") + '"';
-                            o += '<li id="' + (t.id || t.text) + '" rowid="' + n + "-" + a + "-" + e + '" ' + i + "><a>" + (r.notTrans ? t.text : s.hisui.getTrans(t.text)) + "</a></li>";
+                            l += '<li id="' + (t.id || t.text) + '" rowid="' + n + "-" + a + "-" + e + '" ' + i + o(t.selected, t.disabled) + ">" + s + (r.notTrans ? t.text : d.hisui.getTrans(t.text)) + "</a></li>";
                         });
                         if (e.items) {
-                            o += "</ul>";
+                            l += "</ul>";
                         }
-                        o += "</div>";
+                        l += "</div>";
                     } else {
                         if (a == 0) {
-                            o += '<ul class="kw-section-list keywords">';
+                            l += '<ul class="kw-section-list keywords">';
                         }
                         var t = 'class="' + (e.selected ? "selected" : "") + (e.disabled ? " disabled" : "") + '"';
-                        o += '<li id="' + (e.id || e.text) + '" rowid="' + n + "-" + a + '" ' + t + "><a>" + (r.notTrans ? e.text : s.hisui.getTrans(e.text)) + "</a></li>";
-                        if (a == i.items.length - 1) o += "</ul>";
+                        l += '<li id="' + (e.id || e.text) + '" rowid="' + n + "-" + a + '" ' + t + o(e.selected, e.disabled) + ">" + s + (r.notTrans ? e.text : d.hisui.getTrans(e.text)) + "</a></li>";
+                        if (a == i.items.length - 1) l += "</ul>";
                     }
                 });
             } else if (i.type == "section") {
-                o += '<div class="kw-section"><div class="kw-section-header">' + (r.notTrans ? i.text : s.hisui.getTrans(i.text)) + "</div>";
+                l += '<div class="kw-section"><div class="kw-section-header">' + (r.notTrans ? i.text : d.hisui.getTrans(i.text)) + "</div>";
                 if (i.items) {
-                    o += '<ul class="kw-section-list keywords">';
+                    l += '<ul class="kw-section-list keywords">';
                 }
-                s.each(i.items, function(e, t) {
+                d.each(i.items, function(e, t) {
                     var i = 'class="' + (t.selected ? " selected" : "") + (t.disabled ? " disabled" : "") + '"';
-                    o += '<li id="' + (t.id || t.text) + '" rowid="' + n + "-" + e + '" ' + i + "><a>" + (r.notTrans ? t.text : s.hisui.getTrans(t.text)) + "</a></li>";
+                    l += '<li id="' + (t.id || t.text) + '" rowid="' + n + "-" + e + '" ' + i + o(t.selected, t.disabled) + ">" + s + (r.notTrans ? t.text : d.hisui.getTrans(t.text)) + "</a></li>";
                 });
                 if (i.items) {
-                    o += "</ul>";
+                    l += "</ul>";
                 }
-                o += "</div>";
+                l += "</div>";
             } else {
                 if (n == 0) {
-                    o += '<ul class="kw-section-list keywords">';
+                    l += '<ul class="kw-section-list keywords">';
                 }
                 var e = 'class="' + (i.selected ? " selected" : "") + (i.disabled ? " disabled" : "") + '"';
-                o += '<li id="' + (i.id || i.text) + '" rowid="' + n + '" ' + e + "><a>" + (r.notTrans ? i.text : s.hisui.getTrans(i.text)) + "</a></li>";
-                if (n == r.items.length - 1) o += "</ul>";
+                l += '<li id="' + (i.id || i.text) + '" rowid="' + n + '" ' + e + o(i.selected, i.disabled) + ">" + s + (r.notTrans ? i.text : d.hisui.getTrans(i.text)) + "</a></li>";
+                if (n == r.items.length - 1) l += "</ul>";
             }
         });
-        e.append(o);
+        e.append(l);
         e.off("click").on("click", "ul.kw-section-list>li", function(e, t) {
-            if (s(this).hasClass("disabled")) return false;
-            var i = s(this).attr("id");
+            if (d(this).hasClass("disabled")) return false;
+            var i = d(this).attr("id");
             n(a, i);
             return false;
         });
     }
-    s.fn.keywords = function(t, e) {
+    d.fn.keywords = function(t, e) {
         if (typeof t == "string") {
-            return s.fn.keywords.methods[t](this, e);
+            return d.fn.keywords.methods[t](this, e);
         }
         t = t || {};
         return this.each(function() {
-            var e = s.data(this, "keywords");
+            var e = d.data(this, "keywords");
             if (e) {
-                s.extend(e.options, t);
+                d.extend(e.options, t);
             } else {
-                s.data(this, "keywords", {
-                    options: s.extend({}, s.fn.keywords.defaults, s.fn.keywords.parseOptions(this), t)
+                d.data(this, "keywords", {
+                    options: d.extend({}, d.fn.keywords.defaults, d.fn.keywords.parseOptions(this), t)
                 });
             }
             i(this);
         });
     };
     function n(e, t) {
-        var i = s(e);
-        var a = s.data(e, "keywords").options;
+        var i = d(e);
+        var a = d.data(e, "keywords").options;
         if (a.singleSelect) {
-            i.find("li.selected").removeClass("selected");
+            i.find("li.selected").removeClass("selected").attr("aria-pressed", "false");
         }
         var n = i.find("li#" + t);
         n.toggleClass("selected");
+        n.attr("aria-pressed", n.hasClass("selected") ? "true" : "false");
         var r = o(e, n.attr("rowid"));
         a.onClick.call(this, r);
         if (n.hasClass("selected")) {
@@ -23208,18 +23338,18 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         }
     }
     function a(e) {
-        s(e).find("li.selected").removeClass("selected");
+        d(e).find("li.selected").removeClass("selected").attr("aria-pressed", "false");
     }
     function t(e) {
         var t = [];
-        s(e).find("li.selected").each(function() {
-            t.push(o(e, s(this).attr("rowid")));
+        d(e).find("li.selected").each(function() {
+            t.push(o(e, d(this).attr("rowid")));
         });
         return t;
     }
-    s.fn.keywords.methods = {
+    d.fn.keywords.methods = {
         options: function(e) {
-            if (e.length > 0) return s.data(e[0], "keywords").options;
+            if (e.length > 0) return d.data(e[0], "keywords").options;
             return {};
         },
         getSelected: function(e) {
@@ -23238,9 +23368,9 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             });
         }
     };
-    s.fn.keywords.parseOptions = function(e) {
-        var t = s(e);
-        return s.extend({}, s.parser.parseOptions(e, [ "id", "iconCls", "iconAlign", "group", "size", {
+    d.fn.keywords.parseOptions = function(e) {
+        var t = d(e);
+        return d.extend({}, d.parser.parseOptions(e, [ "id", "iconCls", "iconAlign", "group", "size", {
             plain: "boolean",
             toggle: "boolean",
             selected: "boolean",
@@ -23249,7 +23379,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             disabled: t.attr("disabled") ? true : undefined
         });
     };
-    s.fn.keywords.defaults = {
+    d.fn.keywords.defaults = {
         singleSelect: false,
         labelCls: "blue",
         onClick: function(e) {},
@@ -24373,50 +24503,54 @@ jQuery.fn.comboboxRemoveClass = function(e) {
     });
 })(jQuery);
 
-(function(f) {
-    var u = "<div class='hstep-container'>" + "<ul class='hstep-container-steps'>" + "</ul>" + "<div class='hstep-progress'>" + "<p class='hstep-progress-bar'>" + "<span class='hstep-progress-highlight' style='width:0%'>" + "</span>" + "</p>" + "</div>" + "</div>";
-    var h = "<li class='hstep-step undone'></li>";
+(function(h) {
+    var p = "<div class='hstep-container'>" + "<ul class='hstep-container-steps'>" + "</ul>" + "<div class='hstep-progress'>" + "<p class='hstep-progress-bar'>" + "<span class='hstep-progress-highlight' style='width:0%'>" + "</span>" + "</p>" + "</div>" + "</div>";
+    var v = "<li class='hstep-step undone'></li>";
     function t(e) {
-        var t = s(e) - 1;
-        var i = f.data(e, "hstep");
+        var t = c(e) - 1;
+        var i = h.data(e, "hstep");
         var a = i.options;
         if (t > 0) return a.items[t - 1];
         return {};
     }
-    function s(e) {
-        var t = f(e).find(".active").attr("ind");
+    function c(e) {
+        var t = h(e).find(".active").attr("ind");
         return t;
     }
-    function p(e, n, t) {
-        var i = f(e).find(".hstep-container").find("li");
-        var a = f(e).find(".hstep-container").find(".hstep-progress-highlight");
-        var r = s(e);
+    function g(e, i, t) {
+        var a = h.data(e, "hstep");
+        var n = a ? a.options : {};
+        var r = h(e).find(".hstep-container").find("li");
+        var o = h(e).find(".hstep-container").find(".hstep-progress-highlight");
+        var s = c(e);
         t = t || 0;
-        if (t !== 0) n = parseInt(r) + parseInt(t);
-        if (1 <= n && n <= i.length) {
-            var o = "%";
-            o = Math.round((n - 1) * 100 / (i.length - 1)) + o;
-            a.animate({
-                width: o
+        if (t !== 0) i = parseInt(s) + parseInt(t);
+        if (1 <= i && i <= r.length) {
+            var l = s && parseInt(s, 10) === parseInt(i, 10);
+            if (!l && s && n.onBeforeSelect && n.onBeforeSelect.call(e, i, n.items[i - 1]) === false) return;
+            var d = "%";
+            d = Math.round((i - 1) * 100 / (r.length - 1)) + d;
+            o.animate({
+                width: d
             }, {
                 speed: 1e3,
                 done: function() {
-                    i.each(function(e, t) {
-                        var i = f(t);
-                        var a = e + 1;
-                        if (a < n) {
-                            i.attr("class", "done");
-                        } else if (a === n) {
-                            i.attr("class", "active");
-                        } else if (a > n) {
-                            i.attr("class", "undone");
+                    r.each(function() {
+                        var e = h(this);
+                        var t = parseInt(e.attr("ind"), 10);
+                        if (t < i) {
+                            e.attr("class", "done");
+                        } else if (t === i) {
+                            e.attr("class", "active");
+                        } else if (t > i) {
+                            e.attr("class", "undone");
                         }
                     });
                 }
             });
         }
     }
-    function v(e, t) {
+    function b(e, t) {
         var i = e.find("li").length - 1, a = i * t + t + "px", n = i * t + "px";
         e.css({
             width: a
@@ -24429,25 +24563,36 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         });
     }
     function i(e) {
-        var t = f.data(e, "hstep");
+        var t = h.data(e, "hstep");
         var a = t.options;
-        var i = f(u), n = f(h), r = i.find(".hstep-container-steps"), o = 0, s = f(e);
+        var i = h(p), n = h(v), r = i.find(".hstep-container-steps"), o = 0, s = h(e);
         s.addClass("hstep");
         i.addClass("hstep-lg");
         var l = a.items;
+        var d = a.direction === "rtl";
         o = l.length;
-        for (var d = 0; d < o; d++) {
-            var c = l[d];
-            n.css("width", a.stepWidth).attr("ind", 1 + parseInt(d)).append('<span class="title">' + c.title + "</span>").append('<div class="cnode">' + (a.showNumber ? d + 1 : "") + "</div>");
-            if (c.context) n.append(c.context);
+        for (var c = 0; c < o; c++) {
+            var f = d ? o - 1 - c : c;
+            var u = l[f];
+            n.css("width", a.stepWidth).attr("ind", 1 + parseInt(f)).append('<span class="title">' + u.title + "</span>").append('<div class="cnode">' + (a.showNumber ? f + 1 : "") + "</div>");
+            if (u.context) n.append(u.context);
             r.append(n);
-            n = f(h);
+            n = h(v);
         }
-        v(i, a.stepWidth);
+        b(i, a.stepWidth);
+        if (d) {
+            i.addClass("hstep-rtl");
+            i.find(".hstep-progress-bar").css("position", "relative");
+            i.find(".hstep-progress-highlight").css({
+                position: "absolute",
+                top: "0px",
+                right: "0px"
+            });
+        }
         s.append(i);
-        p(e, a.currentInd);
-        f(e).unbind(".hstep").bind("click.hstep", function(e) {
-            var t = f(e.target).closest("li");
+        g(e, a.currentInd);
+        h(e).unbind(".hstep").bind("click.hstep", function(e) {
+            var t = h(e.target).closest("li");
             t.closest(".hstep-container-steps").children("li").removeClass("hover clicked");
             t.addClass("hover clicked");
             if (t.length > 0 && a.onSelect) {
@@ -24457,43 +24602,43 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             }
         });
     }
-    f.fn.hstep = function(t, e) {
+    h.fn.hstep = function(t, e) {
         if (typeof t == "string") {
-            return f.fn.hstep.methods[t](this, e);
+            return h.fn.hstep.methods[t](this, e);
         }
         t = t || {};
         return this.each(function() {
-            var e = f.data(this, "hstep");
+            var e = h.data(this, "hstep");
             if (e) {
-                f.extend(e.options, t);
+                h.extend(e.options, t);
             } else {
-                f.data(this, "hstep", {
-                    options: f.extend({}, f.fn.hstep.defaults, f.fn.hstep.parseOptions(this), t)
+                h.data(this, "hstep", {
+                    options: h.extend({}, h.fn.hstep.defaults, h.fn.hstep.parseOptions(this), t)
                 });
             }
             i(this);
         });
     };
-    f.fn.hstep.methods = {
+    h.fn.hstep.methods = {
         options: function(e) {
-            return f.data(e[0], "hstep").options;
+            return h.data(e[0], "hstep").options;
         },
         destroy: function(e) {
             return e.each(function() {});
         },
         setStep: function(e, t, i) {
             return e.each(function() {
-                p(this, t, i);
+                g(this, t, i);
             });
         },
         nextStep: function(e) {
             return e.each(function() {
-                p(this, undefined, 1);
+                g(this, undefined, 1);
             });
         },
         prevStep: function(e) {
             return e.each(function() {
-                p(this, undefined, -1);
+                g(this, undefined, -1);
             });
         },
         getStep: function(e) {
@@ -24501,64 +24646,70 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             return {};
         }
     };
-    f.fn.hstep.parseOptions = function(e) {
-        var t = f(e);
-        return f.extend({}, f.parser.parseOptions(e, [ "showNumber", "stepWidth", "titlePostion" ]));
+    h.fn.hstep.parseOptions = function(e) {
+        var t = h(e);
+        return h.extend({}, h.parser.parseOptions(e, [ "showNumber", "stepWidth", "titlePostion", "direction" ]));
     };
-    f.fn.hstep.defaults = {
+    h.fn.hstep.defaults = {
         currentInd: 1,
         showNumber: false,
         stepWidth: 100,
         titlePostion: "top",
+        direction: "ltr",
         items: [],
-        onSelect: null
+        onSelect: null,
+        onBeforeSelect: null
     };
 })(jQuery);
 
-(function(f) {
-    var u = "<div class='vstep-container'>" + "<ul class='vstep-container-steps'>" + "</ul>" + "<div class='vstep-progress'>" + "<p class='vstep-progress-bar'>" + "<span class='vstep-progress-highlight' style='height:0%'>" + "</span>" + "</p>" + "</div>" + "</div>";
-    var h = "<li class='vstep-step undone'></li>";
+(function(p) {
+    var v = "<div class='vstep-container'>" + "<ul class='vstep-container-steps'>" + "</ul>" + "<div class='vstep-progress'>" + "<p class='vstep-progress-bar'>" + "<span class='vstep-progress-highlight' style='height:0%'>" + "</span>" + "</p>" + "</div>" + "</div>";
+    var g = "<li class='vstep-step undone'></li>";
     function t(e) {
-        var t = s(e);
-        var i = f.data(e, "vstep");
+        var t = c(e);
+        var i = p.data(e, "vstep");
         var a = i.options;
         if (t > 0) return a.items[t - 1];
         return {};
     }
-    function s(e) {
-        var t = f(e).find(".active").attr("ind");
+    function c(e) {
+        var t = p(e).find(".active").attr("ind");
         return t;
     }
-    function p(e, n, t) {
-        var i = f(e).find(".vstep-container").find("li");
-        var a = f(e).find(".vstep-container").find(".vstep-progress-highlight");
-        var r = s(e);
+    function b(e, i, t) {
+        var a = p.data(e, "vstep");
+        var n = a ? a.options : {};
+        var r = p(e).find(".vstep-container").find("li");
+        var o = p(e).find(".vstep-container").find(".vstep-progress-highlight");
+        var s = c(e);
         t = t || 0;
-        if (t !== 0) n = parseInt(r) + parseInt(t);
-        if (1 <= n && n <= i.length) {
-            var o = "%";
-            o = Math.round((n - 1) * 100 / (i.length - 1)) + o;
-            a.animate({
-                height: o
+        if (t !== 0) i = parseInt(s) + parseInt(t);
+        if (1 <= i && i <= r.length) {
+            var l = s && parseInt(s, 10) === parseInt(i, 10);
+            if (!l && s && n.onBeforeSelect && n.onBeforeSelect.call(e, i, n.items[i - 1]) === false) return;
+            var d = "%";
+            d = Math.round((i - 1) * 100 / (r.length - 1)) + d;
+            o.animate({
+                height: d
             }, {
                 speed: 1e3,
                 done: function() {
-                    i.each(function(e, t) {
-                        var i = f(t);
-                        var a = e + 1;
-                        if (a < n) {
-                            i.attr("class", "done");
-                        } else if (a === n) {
-                            i.attr("class", "active");
-                        } else if (a > n) {
-                            i.attr("class", "undone");
+                    r.each(function() {
+                        var e = p(this);
+                        var t = parseInt(e.attr("ind"), 10);
+                        if (t < i) {
+                            e.attr("class", "done");
+                        } else if (t === i) {
+                            e.attr("class", "active");
+                        } else if (t > i) {
+                            e.attr("class", "undone");
                         }
                     });
                 }
             });
         }
     }
-    function v(e, t) {
+    function m(e, t) {
         var i = e.find("li").length - 1, a = i * t + t + "px", n = i * t + "px";
         e.css({
             height: a
@@ -24571,28 +24722,49 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         });
     }
     function i(e) {
-        var t = f.data(e, "vstep");
+        var t = p.data(e, "vstep");
         var a = t.options;
-        var i = f(u), n = f(h), r = i.find(".vstep-container-steps"), o = 0, s = f(e);
+        var i = p(v), n = p(g), r = i.find(".vstep-container-steps"), o = 0, s = p(e);
         if (s.hasClass("vstep")) {
             s.empty();
         }
         s.addClass("vstep");
         i.addClass("vstep-lg").width(s.width());
         var l = a.items;
+        var d = a.direction === "btt";
         o = l.length;
-        for (var d = 0; d < o; d++) {
-            var c = l[d];
-            n.css("height", a.stepHeight).attr("ind", 1 + parseInt(d)).append('<div class="cnode">' + (a.showNumber ? d + 1 : "") + "</div>").append('<span class="title">' + c.title + "</span>");
-            if (c.context) n.append(c.context);
+        for (var c = 0; c < o; c++) {
+            var f = d ? o - 1 - c : c;
+            var u = l[f];
+            n.css("height", a.stepHeight).attr("ind", 1 + parseInt(f)).append('<div class="cnode">' + (a.showNumber ? f + 1 : "") + "</div>").append('<span class="title">' + u.title + "</span>");
+            if (u.context) n.append(u.context);
             r.append(n);
-            n = f(h);
+            n = p(g);
         }
-        v(i, a.stepHeight);
+        m(i, a.stepHeight);
+        if (d) {
+            var h = parseFloat(a.stepHeight) || 0;
+            i.addClass("vstep-btt");
+            i.find(".vstep-container-steps").css({
+                top: "auto",
+                bottom: "2px"
+            });
+            i.find(".vstep-progress").css({
+                top: "auto",
+                bottom: h - 18 + "px"
+            });
+            i.find(".vstep-progress-bar").css("position", "relative");
+            i.find(".vstep-progress-highlight").css({
+                position: "absolute",
+                left: "0px",
+                right: "0px",
+                bottom: "0px"
+            });
+        }
         s.append(i);
-        p(e, a.currentInd);
-        f(e).unbind(".vstep").bind("click.vstep", function(e) {
-            var t = f(e.target).closest("li");
+        b(e, a.currentInd);
+        p(e).unbind(".vstep").bind("click.vstep", function(e) {
+            var t = p(e.target).closest("li");
             t.closest(".vstep-container-steps").children("li").removeClass("hover clicked");
             t.addClass("hover clicked");
             if (t.length > 0 && a.onSelect) {
@@ -24602,43 +24774,43 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             }
         });
     }
-    f.fn.vstep = function(t, e) {
+    p.fn.vstep = function(t, e) {
         if (typeof t == "string") {
-            return f.fn.vstep.methods[t](this, e);
+            return p.fn.vstep.methods[t](this, e);
         }
         t = t || {};
         return this.each(function() {
-            var e = f.data(this, "vstep");
+            var e = p.data(this, "vstep");
             if (e) {
-                f.extend(e.options, t);
+                p.extend(e.options, t);
             } else {
-                f.data(this, "vstep", {
-                    options: f.extend({}, f.fn.vstep.defaults, f.fn.vstep.parseOptions(this), t)
+                p.data(this, "vstep", {
+                    options: p.extend({}, p.fn.vstep.defaults, p.fn.vstep.parseOptions(this), t)
                 });
             }
             i(this);
         });
     };
-    f.fn.vstep.methods = {
+    p.fn.vstep.methods = {
         options: function(e) {
-            return f.data(e[0], "vstep").options;
+            return p.data(e[0], "vstep").options;
         },
         destroy: function(e) {
             return e.each(function() {});
         },
         setStep: function(e, t, i) {
             return e.each(function() {
-                p(this, t, i);
+                b(this, t, i);
             });
         },
         nextStep: function(e) {
             return e.each(function() {
-                p(this, undefined, 1);
+                b(this, undefined, 1);
             });
         },
         prevStep: function(e) {
             return e.each(function() {
-                p(this, undefined, -1);
+                b(this, undefined, -1);
             });
         },
         getStep: function(e) {
@@ -24646,17 +24818,19 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             return {};
         }
     };
-    f.fn.vstep.parseOptions = function(e) {
-        var t = f(e);
-        return f.extend({}, f.parser.parseOptions(e, [ "showNumber", "stepHeight", "titlePostion" ]));
+    p.fn.vstep.parseOptions = function(e) {
+        var t = p(e);
+        return p.extend({}, p.parser.parseOptions(e, [ "showNumber", "stepHeight", "titlePostion", "direction" ]));
     };
-    f.fn.vstep.defaults = {
+    p.fn.vstep.defaults = {
         currentInd: 1,
         showNumber: false,
         stepHeight: 60,
         titlePostion: "top",
+        direction: "ttb",
         items: [],
-        onSelect: null
+        onSelect: null,
+        onBeforeSelect: null
     };
 })(jQuery);
 
@@ -24666,7 +24840,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         var a = i.options;
         var n = d(e).val();
         if (n) {
-            r(e, a.formatter.call(e, a.parser.call(e, n)));
+            c(e, a.formatter.call(e, a.parser.call(e, n)));
         }
     }
     function i(e) {
@@ -24677,7 +24851,81 @@ jQuery.fn.comboboxRemoveClass = function(e) {
     function a(e) {
         return d(e).val();
     }
-    function r(e, t, i) {
+    function r(e) {
+        var t = 0;
+        if (e.selectionStart != null) {
+            t = e.selectionStart;
+        } else {
+            if (e.createTextRange) {
+                var i = e.createTextRange();
+                var a = document.selection.createRange();
+                a.setEndPoint("StartToStart", i);
+                t = a.text.length;
+            }
+        }
+        return t;
+    }
+    function o(e, t) {
+        var i = d(e).val().split(":");
+        var a = i.length - 1;
+        if (t < 0) {
+            t = 0;
+        }
+        if (t > a) {
+            t = a;
+        }
+        var n = 0;
+        for (var r = 0; r < t; r++) {
+            n += i[r].length + 1;
+        }
+        return [ n, n + i[t].length ];
+    }
+    function s(e, t) {
+        var i = d(e).val().split(":");
+        var a = 0;
+        for (var n = 0; n < i.length; n++) {
+            var r = a + i[n].length;
+            if (t <= r) {
+                return n;
+            }
+            a = r + 1;
+        }
+        return i.length - 1;
+    }
+    function l(e, t) {
+        var i = o(e, t);
+        var a = i[0], n = i[1];
+        if (e.setSelectionRange) {
+            e.setSelectionRange(a, n);
+        } else {
+            if (e.createTextRange) {
+                var r = e.createTextRange();
+                r.collapse();
+                r.moveStart("character", a);
+                r.moveEnd("character", n);
+                r.select();
+            }
+        }
+        d(e).focus();
+    }
+    function n(e, t) {
+        var i = d.data(e, "timeboxq").options;
+        var a = i.timeFormat == "HM" ? 1 : 2;
+        var n = s(e, r(e));
+        if (t.keyCode == 37) {
+            n--;
+            if (n < 0) {
+                n = 0;
+            }
+        } else {
+            n++;
+            if (n > a) {
+                n = a;
+            }
+        }
+        l(e, n);
+    }
+    function c(e, t, i) {
         var a = d.data(e, "timeboxq");
         var n = a.options;
         var r = d(e).val();
@@ -24742,6 +24990,12 @@ jQuery.fn.comboboxRemoveClass = function(e) {
                     t.keyHandler.down.call(i, e);
                     break;
 
+                  case 37:
+                  case 39:
+                    e.preventDefault();
+                    n(i, e);
+                    break;
+
                   case 13:
                     e.preventDefault();
                     t.keyHandler.enter.call(i, e);
@@ -24760,9 +25014,9 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         var i = t.timeFormat;
         if (e.indexOf(":") == -1) {
             if (isNaN(e.charAt(0))) {
-                e = l(e, i);
+                e = u(e, i);
             } else {
-                e = c(e, i);
+                e = h(e, i);
             }
         }
         if (e.indexOf(":") > -1) {
@@ -24778,7 +25032,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         }
         return e;
     }
-    function o(e, t, i, a) {
+    function f(e, t, i, a) {
         var n = "";
         if (e < 10) e = "0" + e;
         if (t < 10) t = "0" + t;
@@ -24791,7 +25045,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         }
         return n;
     }
-    function l(e, t) {
+    function u(e, t) {
         var i = new Date();
         var a = /(\s)+/g;
         var n;
@@ -24802,28 +25056,28 @@ jQuery.fn.comboboxRemoveClass = function(e) {
             if (isNaN(xmin)) return e;
             n = xmin * 60 * 1e3;
             if (e.charAt(1) == "+") i.setTime(i.getTime() + n); else if (e.charAt(1) == "-") i.setTime(i.getTime() - n); else if (e.length > 1) return e;
-            var r = o(i.getHours(), i.getMinutes(), i.getSeconds(), t);
+            var r = f(i.getHours(), i.getMinutes(), i.getSeconds(), t);
             return r;
         }
         return e;
     }
-    function c(e, t) {
+    function h(e, t) {
         if (isNaN(e)) return e;
         var i = e.slice(0, 2);
         if (isNaN(i)) return e;
         var a = e.slice(2, 4) || 0;
         var n = e.slice(4) || 0;
-        return o(i, parseInt(a), parseInt(n), t);
+        return f(i, parseInt(a), parseInt(n), t);
     }
-    function n(e) {
+    function p(e) {
         if (e == "") return "";
         var t = d.data(this, "timeboxq").options;
         var i = t.timeFormat;
         var a = new Date();
         a.setTime(e);
-        return o(a.getHours(), a.getMinutes(), a.getSeconds(), i);
+        return f(a.getHours(), a.getMinutes(), a.getSeconds(), i);
     }
-    function s(e, t) {
+    function v(e, t) {
         d(e)._outerWidth(t);
     }
     d.fn.timeboxq.methods = {
@@ -24833,7 +25087,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         },
         setValue: function(e, t) {
             return e.each(function() {
-                r(this, t);
+                c(this, t);
             });
         },
         getValue: function(e) {
@@ -24841,7 +25095,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
         },
         resize: function(e, t) {
             return e.each(function() {
-                s(this, t);
+                v(this, t);
             });
         }
     };
@@ -24851,7 +25105,7 @@ jQuery.fn.comboboxRemoveClass = function(e) {
     d.fn.timeboxq.defaults = d.extend({}, d.fn.validatebox.defaults, {
         panelWidth: 180,
         parser: e,
-        formatter: n,
+        formatter: p,
         onBlur: function(e) {
             i(e);
         },

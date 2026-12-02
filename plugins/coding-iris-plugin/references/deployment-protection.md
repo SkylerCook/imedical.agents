@@ -46,9 +46,18 @@ Atelier 按 UTF-8 原产物发送 BOM 与换行；服务器若规范化字节使
 
 只有需要用户提供配置/权限、扩大范围、覆盖并发修改、决定 Storage/生产内容或处置未消除的未知结果时才提问；达到重试上限则直接停止汇报，不追加“再试一次”式确认。`needs-user-input` 先读取 reason 和私有证据：本地语法等已获修改授权的问题先处理；只有涉及决定 token 或上述人工边界时才呈现问题，保留原 token 校验。
 
+## Storage 预检停止后的处理
+
+`storage-review-required` 保留原有拦截条件。按回执的 `details.cause` 和 `details.hint` 处理：
+
+- `remote-storage-drift` 表示 guarded 读到的远端 Storage 已偏离部署基线。先只读核对远端类、会话基线和最近一次部署回执，查明是否有编译回填或其他变更。再次编译无法消除基线差异。
+- `candidate-storage-change` 表示待上传源码的 Storage 变更未通过预检。默认 `%Storage.Persistent` 类新增持久属性时只新增 `Property`，保留既有 Storage，由部署工具编译并核对回填。确认使用 `^` 分段的显式 SQL Storage 时按下节处理。其他类型或无法识别的映射先核对实际存储策略和差异。
+
 ## 显式 SQL Storage 新增字段
 
 已有类使用 `%Storage.SQL`（或其 Caché SQL Storage 类型）映射 `^` 分段的全局节点时，在同一个 CLS 中声明新持久化 `Property`，并在既有数据 `SQLMap` 中添加它的 `Data`。映射名取有效 SQL 字段名，属性声明了 `SqlFieldName` 时用其值。根据现有数据与写入逻辑核实可用段号，填写 `<Delimiter>"^"</Delimiter>` 和大于该节点已映射最大段号的 `<Piece>`。历史段号和访问路径随原定义保留。
+
+单独新增一个 SQLMap 索引时，支持既有行 Global 的独立分支：首下标为 0，第二下标为与该 Global 各映射均可区分的固定名称，尾部按原字段顺序完整保留行 ID。可使用字段等值或不等值与字符串常量的简单条件并用 & 连接。上传及编译回读核对映射。源表历史行补建是独立操作；仅有 SQLMap 时，不能假定同名类索引已登记或可传给 %BuildIndices。补建需核对条件命中与排除样本。
 
 部署检查识别同一数据节点内的明确单段映射。新段号须互不重复，既有映射、存储类型、活动 Storage 和全局访问配置须匹配基线。子节点、嵌套分隔符、同一 Global 上存在可能重叠的数据映射等无法证明位置的情况按 `storage-review-required` 停止。direct 以部署前读到的服务器定义核对，guarded 还要求服务器 Storage 与已有会话基线或最近部署快照一致。按需发布继续核对既有冻结源码和服务器基线，合格的映射随已复审产物上传。
 

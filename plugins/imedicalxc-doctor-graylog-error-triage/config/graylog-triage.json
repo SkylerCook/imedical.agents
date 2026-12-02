@@ -88,7 +88,8 @@
     "extraFilter": "",
     "fields": "*",
     "traceLookup": true,
-    "maxTraceLookups": 20
+    "maxTraceLookups": 300,
+    "traceUrlLookbackMinutes": 15
   },
   "filters": {
     "ignoreMessageIncludes": ["未获取到token信息"],
@@ -139,6 +140,34 @@
       "com.baomidou.", "com.fasterxml.", "feign.", "com.netflix.",
       "org.hibernate.", "io.netty.", "reactor."
     ]
+  },
+  "urlPrefixMap": {
+    "enabled": true,
+    "referenceFile": ".agents/plugins/imedicalxc-doctor-graylog-error-triage/references/microservice-url-prefixes.json",
+    "runtimeFile": ".agents/plugins/imedicalxc-doctor-graylog-error-triage/config/.cache/microservice-url-prefixes.json",
+    "docUrl": "https://docs.qq.com/sheet/DSkJMY3FET29ZV0Nq?tab=BB08J2",
+    "encodedId": "DSkJMY3FET29ZV0Nq",
+    "sheetId": "BB08J2",
+    "sheetTitle": "微服务端口",
+    "range": "",
+    "mcpServer": "tencent-docs",
+    "refresh": "daily",
+    "unmatchedPolicy": "undetermined",
+    "undeterminedLabel": "无法认定组",
+    "selfGroupNames": ["医生站"],
+    "infraGroupNames": ["公共", "基础平台"],
+    "groupAliases": {
+      "计费组": "计费医保",
+      "药房组": "药房药库",
+      "护理组": "护士站",
+      "体检组": "体检",
+      "电子病案": "病案",
+      "电子病历质控": "病历质控",
+      "数据中心": "临床数据中心",
+      "院内感染管理": "HAI"
+    },
+    "skipPrefixes": ["/openapi"],
+    "columns": { "group": 1, "owner": 2, "module": 3, "service": 5, "urlPrefix": 7, "port": 9 }
   },
   "ownerGroups": {
     "self": {
@@ -275,6 +304,15 @@
     "maxSampleMessageChars": 1200,
     "redactPatterns": [],
     "preserveAnalysis": true
+  },
+  "pii": {
+    "enabled": true,
+    "placeholders": {},
+    "surnames": [],
+    "compoundSurnames": [],
+    "stopwords": [],
+    "keyAliases": {},
+    "extraRules": []
   },
   "analysis": {
     "mode": "manual",

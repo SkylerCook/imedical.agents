@@ -1,9 +1,9 @@
 'use strict';
 // 巡检脚本公共配置与连接解析。连接信息单一事实源 = IDE mcp.json，只读取不复制不落盘不回显。
-// 通用逻辑在 graylog-toolkit/lib/config；此处只注入本插件与工程路径，导出旧接口。
+// 通用逻辑在内嵌 skill `skills/imedicalxc-doctor-graylog-tool-kit/lib/config`；此处只注入本插件与工程路径，导出旧接口。
 
 const path = require('node:path');
-const base = require('../../graylog-toolkit/lib/config');
+const base = require('../skills/imedicalxc-doctor-graylog-tool-kit/lib/config');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 const PLUGIN_ROOT = path.resolve(__dirname, '..');

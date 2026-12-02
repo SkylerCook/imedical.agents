@@ -28,7 +28,7 @@
 - CSP 框架页命名模板：`dhcdoc.<module>.<feature>[.hui].csp`（如 `dhcdoc.config.codedata.hui.csp`），各领域有独立前缀：`chemo.`、`dhcant.`、`reg.`、`doccure.`、`alloc.`、`doc.dental.ta.`
 - CSP 内容页命名模板：`<feature>.show.csp`（由主页面 `<csp:Include>` 引入）
 - JS 文件命名模板：`DHCDoc.<Module>.hui.js`（PascalCase HISUI 版）或 `dhcdoc/<module>/<feature>.js`（小写）
-- 公共 HEAD 标签或模板：`<DOC:HEAD notdefurl=1></DOC:HEAD>`，可选 `needprint=1`
+- 公共头默认使用 `<DOC:HEAD></DOC:HEAD>`，`notdefurl=1` 按控件请求需要选用，打印按需加 `needprint=1`。页面结构与会话验证见[医生站框架页](../csp-template.md#医生站框架页)。
 - 后端调用 JS 封装：`runClassMethod()` / `serverCall()`（旧，post 到 `dhcapp.broker.csp`）；`$.req()` / `$.fetch()`（新，post 到 `DHCDoc.Util.Broker.cls`）
 - 公共 CSS/布局类：`hui.pure.css`（Pure 主题）、`hui.vben.css`（Vben 主题）、`hui.com.css`（公共覆盖）
 - 公共 JS 引用：`../scripts/dhcdoc/common/common.js`、`commonfun.js`、`hiscomponent.js`

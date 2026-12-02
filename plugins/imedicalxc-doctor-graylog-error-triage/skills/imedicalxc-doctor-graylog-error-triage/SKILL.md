@@ -29,6 +29,21 @@ description: |
 >
 > **噪音过滤**：`filters.ignoreMessageIncludes`（当前「未获取到token信息」）命中的消息在采集阶段即丢弃，分类阶段对历史 raw 再过滤一遍，队列同步清理。这类消息不记录、不分析、不进任何巡检结果，也不得人工补回。改判为他组/基础设施的队列条目：`pending`/`blocked` 清理，`analyzed` 保留为历史结论。
 
+## 脱敏：采集落盘即执行
+
+日志一进内存就替换，落盘的 `raw-errors-*`、`classified-*`、`pending-queue.json`、报告与推送文件全是脱敏文本；历史产物不回溯清洗，按 `output.rawKeepDays` 自然过期。
+
+| 类别 | 覆盖 | 占位 |
+|---|---|---|
+| 患者 | 姓名；住院号、门诊号、就诊号、病历号、床号、卡号、身份证、手机号 | `<患者>`、`<住院号>` 等 |
+| 医护 | 医师/医生/护士/操作员/药师/技师姓名；工号 | `<医师>`、`<工号>` |
+| 业务数据 | 只处理标识类号码，不含诊断、医嘱文本、金额 | 同上 |
+
+- 规则三层：显式键名（`patientName` / `inpatientNo` / `episodeId` / `regNo` …）→ 中文标签（`患者：` / `住院号：` …）→ 姓氏表 + 停用词判定，`患者信息`、`医生站` 这类词不误伤；裸号码只认校验通过的 18/15 位身份证与 11 位手机号，traceId 不受影响。规则扩充只改 `config/graylog-triage.json` 的 `pii` 段。
+- 脱敏在 `errorHash` 之前完成，同异常不同患者名聚为同一簇；含人名的旧 hash 不再更新，新簇按新 hash 入库。
+- 渲染与推送各有一道 fail-closed 闸门：写出报告前 `pii.detect` 残留即拦文件并 `exit 1`；推送前消息或待上传 md 命中残留即中止，不发消息、不上传。
+- 分析结论与通知文档同样以占位为准，引用日志片段时不得补回原文。
+
 ## 处置分类：回答「这条报错要不要动、动哪里」
 
 脚本给每个报错簇一个处置分类（`disposition`），与严重度正交；分析轮可改判（`analysis.disposition` + `dispositionReason`）。混合簇按「最需要动作」优先并保留计数（`dispositionMixed` / `dispositionCounts`）。
@@ -91,6 +106,7 @@ Get-Item ".agents\plugins\imedicalxc-doctor-graylog-error-triage\config\graylog-
 | 本组调用他组报错簇 ≥ 1（来源 `self-calls-external`，报告「附录：本组调用他组失败」） | 进步骤 2 的「跨组失败判断」：写明被调方与原始错误，本组只给容错方案 |
 | 只有 P1 簇（业务控制） | 确认业务语义与提示文案即可，不强制改代码 |
 | 待定簇 ≥ 1 | 进步骤 4 |
+| 有 `无法认定组-<HHmm>.md`（`url-prefix-missing` / `url-prefix-unresolved`） | 这两类簇**一律只在 `无法认定组-*.md` 出现**，不进本组报告也不按待定附录重复列出；`url-prefix-missing` 表示 trace 内取不到 URL **且应用名/logger/堆栈帧也判不出**（传统链已先跑过），属客观事实、不得强判；`url-prefix-unresolved` 表示 URL 取到了但前缀未登记，先核对快照来源与日期（`sync-url-prefix.js --check`）并补文档，再按 traceId 与堆栈人工确认；不得因为「看着像本组」就塞进 self |
 | 有 `他组通知-*` | 进步骤 5 |
 
 > 归属分档数字直接从 `巡检总览-<HHmm>.md` 的「归属分布」各行读（本组分为「有本组堆栈帧」「仅应用名推断」「慢请求」三行），不要自己相加判断。严重度看「严重度分布」表，跨归属的慢请求排名看「慢请求 Top」。
@@ -99,7 +115,7 @@ Get-Item ".agents\plugins\imedicalxc-doctor-graylog-error-triage\config\graylog-
 
 ## 步骤 2：本组簇分析（报错根因 / 慢请求耗时归因）
 
-读 `本组问题-<HHmm>.md`。文件按**处置分流分章**（一、运行时缺陷；二、业务异常·需人工介入；三、日志级别待复核；四、业务控制；五、慢请求），章内先有本组堆栈帧、再仅应用名推断、最后慢请求；开头的「P0 优先处理清单」给出跨章的处理顺序，**先做 P0**；文末另有「附录：本组调用他组失败」与「附录：待定归属」。
+读 `本组问题-<HHmm>.md`。文件按**处置分流分章**（一、运行时缺陷；二、业务异常·需人工介入；三、日志级别待复核；四、业务控制；五、慢请求），章内先有本组堆栈帧、再仅应用名推断、最后慢请求；开头的「P0 优先处理清单」给出跨章的处理顺序，**先做 P0**；文末另有「附录：本组调用他组失败」与「附录：待定归属」（只收传统规则判不出的待定簇，`url-prefix-*` 的簇只在 `无法认定组-*.md`，文首仅留计数说明）。
 
 每簇先看「类型 / 严重度 / 处置分类 / 处置依据 / 归属判定 / 来源 / 证据等级」七行，再分流：
 
@@ -197,6 +213,17 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\render-repor
 
 ## 步骤 4：待定簇处理
 
+> **先分清两种未知**：规则为 `url-prefix-unresolved`（URL 已取到但前缀未命中）或 `url-prefix-missing`（trace 内取不到 URL，**且应用名/logger/堆栈帧均未定出归属**——取不到 URL 本身不会短路，传统链会先跑）的簇，**一律只出现在 `无法认定组-<HHmm>.md`**，不进本组报告、不按待定附录重复列出，**也不进待分析队列**——传统链已经判不出，排队只会每轮空转占分析预算。`url-prefix-unresolved` 补前缀，`url-prefix-missing` 查 trace 是否真无入口日志，属实即为客观事实、不得强判。传统「待定」才是本组报告附录里的 `unknown`（URL 规则未启用，或堆栈/应用名/logger 均无法定性且并非 URL 缺失所致）。两者都**不得**凭观感塞进 self。
+>
+> 前缀快照**随包附带基线**（`references/microservice-url-prefixes.json`，入库），每日首轮刷新写运行时缓存（`config/.cache/`，不入库），加载时取较新者；刷新失败保留可用快照。基线与缓存都缺失、或 `query.traceLookup=false` / `maxTraceLookups<=0` 时，采集/分类日志 WARN、报告总览与 `无法认定组-*.md` 显式标注「URL 前缀归属未启用」——看到这条说明本轮归属是退化的，先按下面命令修复再解读归属结果。
+>
+> ```powershell
+> node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --check
+> node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\sync-url-prefix.js --force
+> ```
+>
+> **前缀归属以腾讯文档「微服务端口」页签为唯一事实源**。本地基线只是发布时的副本；发现漏判应推动文档维护人补行，而不是只在本地 JSON 里改（下次刷新会被覆盖）。
+
 1. 拿观测证据：
 
 ```powershell
@@ -262,7 +289,7 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\push-notify.
 
 1. 不臆造堆栈帧、文件路径、行号。定位不到写「待查」。
 2. 不把「调用方包装异常」当根因，穿透到被调方的原始返回码与文案。
-3. 外发内容不得含主机名、IP、令牌、患者信息。
+3. 外发内容不得含主机名、IP、令牌；患者/医护姓名与标识号码以类型占位出现（采集落盘时已替换，引用处不得补回原文）。
 4. 未确认归属的前缀不进 `self` 白名单。
 5. 只读取脚本产物，不改写 `raw-errors-*` / `classified-*`。
 6. 修复方案必须可执行：改哪个文件、改什么、怎么验证。
@@ -279,3 +306,4 @@ node .agents\plugins\imedicalxc-doctor-graylog-error-triage\scripts\push-notify.
 17. **噪音消息不得进入结果**：`filters.ignoreMessageIncludes` 命中的消息（当前「未获取到token信息」）不记录、不分析、不进本组报告/他组通知/队列，也不得人工补回。
 18. **归属以 logger 全限定名为准（无本组帧时）**：`comnur`/`ph.*`/`arinv`/`com.mediway.hos` 等 logger 打出的日志不得留在本组「仅应用名推断」；本组堆栈帧在场时以本组帧为准。应用名只是聚合进程且最内层业务帧未登记归属时记「待定」，不得算本组。
 19. **条目自身 app 名可解析为他组时直接归「无关」**：即使同一 trace 里有本组应用参与，只要堆栈无本组代码帧（`hasSelfCodeFrame` 为假），就按 `trace-peer-app-name` / `feign-app-name` 归该组「无关」，不得因本组参与降级为「待定」；只有本组帧在场时才继续走 URL / 待定路径。
+20. **脱敏结果不得补回原文**：日志中的 `<患者>`、`<医师>`、`<住院号>` 等占位是确定值，不得从 trace 对端、源码、数据库或人工记忆把原文写回报告、队列或通知；发现误伤或漏脱只扩充 `config/graylog-triage.json` 的 `pii` 段并重新采集，不改单条产物。
