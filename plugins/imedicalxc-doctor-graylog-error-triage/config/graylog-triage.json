@@ -60,6 +60,24 @@
       "maxMessagesPerRun": 12000,
       "sliceBudget": 8000,
       "maxSlicesPerRun": 4
+    },
+    "cangwu-prod": {
+      "enabled": true,
+      "label": "苍梧生产环境",
+      "mcpServer": "graylog-cangwu-prod",
+      "urlEnv": "GRAYLOG_URL",
+      "tokenEnv": "GRAYLOG_TOKEN",
+      "cookieEnv": "GRAYLOG_COOKIE",
+      "transport": "http",
+      "apiMode": "views",
+      "streamIds": [],
+      "retentionDays": 7,
+      "overlapSeconds": 120,
+      "intervalMinutes": 15,
+      "pageSize": 1000,
+      "maxMessagesPerRun": 12000,
+      "sliceBudget": 8000,
+      "maxSlicesPerRun": 4
     }
   },
   "query": {
