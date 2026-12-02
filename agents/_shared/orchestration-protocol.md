@@ -60,6 +60,8 @@
 
 写入 run 验证通过时使用 --verification-file，绑定 validation-evidence.js 的实际通过证据；完成前重新计算 scope 指纹，源码、产物和远端读回快照变更使验证失效。详细 CLI 见 docs/agent-orchestration.md。旧 schema 1.0–1.2 只读，旧 2.0 可补验证证据，不重写历史事件。
 
+新建业务需求 run 时，Coordinator 按[最终验证](../../docs/agent-orchestration.md#写入范围的最终验证)核对实施项的代码自测证据，再推进本地验证和用户验收准备。用例随变更范围准备，正式执行结果随现有 verification 绑定。
+
 feedbackReviewPolicy 新建默认 on-signal；旧记录缺省 always。业务验收不变；on-signal 无候选可显式 skipped/no-signal，重新修改后重置。辅助与反馈策略不加入 planHash，不改变历史 action ID/幂等键。
 
 验证仓库身份：串行写入计划必须显式声明 repositoryRoot（实际仓库绝对路径）；隔离参与者使用绝对 worktree.ref。证据必须同时匹配仓库身份和受测路径，不能用另一仓库的同名文件通过验证。旧 run 缺少身份时通过 plan patch 补充并重新验证；新增 repositoryRoot 才进入 planHash，不改变未声明该字段的历史哈希。

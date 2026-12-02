@@ -7,6 +7,8 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 
+const MOCK_SELF_TEST = "mock-self-test/v1";
+
 function fail(message, code = 2) {
   const error = new Error(message);
   error.exitCode = code;
@@ -15,15 +17,19 @@ function fail(message, code = 2) {
 
 function parseArgs(argv) {
   const [command, ...tokens] = argv;
-  const options = { scopes: [] };
+  const options = { scopes: [], cases: [], demands: [] };
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
+    if (token === "--") {
+      options.argv = tokens.slice(index + 1);
+      break;
+    }
     if (!token.startsWith("--")) fail(`Unexpected argument: ${token}`);
     const key = token.slice(2).replace(/-([a-z])/g, (_, value) => value.toUpperCase());
     const value = tokens[index + 1];
-    if (key === "scope") {
-      if (!value || value.startsWith("--")) fail("--scope requires a path");
-      options.scopes.push(value);
+    if (key === "scope" || key === "case" || key === "demand") {
+      if (!value || value.startsWith("--")) fail(`${token} requires a value`);
+      options[`${key}s`].push(value);
       index += 1;
     } else if (!value || value.startsWith("--")) options[key] = true;
     else { options[key] = value; index += 1; }
@@ -102,12 +108,8 @@ function evidenceLocation(repoRoot, options) {
   return path.resolve(options.evidenceFile || defaultEvidenceFile(repoRoot));
 }
 
-function record(repoRoot, options) {
+function saveResult(repoRoot, options, status, current, execution) {
   if (!options.suite) fail("record requires --suite");
-  if (!options.command) fail("record requires --command");
-  const status = options.status || "passed";
-  if (!["passed", "failed"].includes(status)) fail("--status must be passed or failed");
-  const current = worktreeFingerprint(repoRoot, options.scopes);
   const file = evidenceLocation(repoRoot, options);
   const evidence = readEvidence(file);
   evidence.repository = path.resolve(repoRoot);
@@ -116,35 +118,109 @@ function record(repoRoot, options) {
     command: options.command,
     status,
     completedAt: new Date().toISOString(),
-    ...current
+    ...current,
+    ...(execution ? { execution } : {})
   };
   writeEvidence(file, evidence);
   return { reusable: status === "passed", evidenceFile: file, evidence: evidence.suites[options.suite] };
 }
 
-function check(repoRoot, options) {
+function record(repoRoot, options) {
+  if (!options.command) fail("record requires --command");
+  const status = options.status || "passed";
+  if (!["passed", "failed"].includes(status)) fail("--status must be passed or failed");
+  return saveResult(repoRoot, options, status, worktreeFingerprint(repoRoot, options.scopes));
+}
+
+function observedCases(output, cases) {
+  const lines = output.split(/\r?\n/);
+  if (/^TAP version \d+\s*$/m.test(output)) {
+    const passed = lines.flatMap(line => {
+      const match = /^\s*ok \d+ - (.+)$/.exec(line);
+      return match && !/\s#\s*(?:SKIP|TODO)\b/i.test(match[1]) ? [match[1]] : [];
+    });
+    return cases.filter(name => passed.includes(name));
+  }
+  return cases.filter(name => lines.includes(`PASS ${name}`));
+}
+
+function run(repoRoot, options) {
+  if (typeof options.suite !== "string" || !options.suite.trim()) fail("run requires --suite");
+  if (typeof options.evidenceFile !== "string" || !options.evidenceFile.trim()) fail("run requires a private --evidence-file");
+  const cases = [...new Set(options.cases || [])];
+  const demands = options.demands || [];
+  if (!cases.length || cases.some(name => !name.trim())) fail("run requires a --case from the runner output");
+  if (demands.length > 1 || demands.some(id => !id.trim())) fail("run accepts at most one --demand id per suite");
+  if (!options.argv?.[0]) fail("run requires a test runner after --");
+  const timeout = Number(options.timeoutMs ?? 120000);
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 2147483647 || options.timeoutMs === true) fail("Invalid --timeout-ms");
+  const before = worktreeFingerprint(repoRoot, options.scopes);
+  const [runner, ...args] = options.argv;
+  const env = { ...process.env };
+  // Run the selected test independently of an outer node:test worker protocol.
+  delete env.NODE_TEST_CONTEXT;
+  const child = spawnSync(runner, args, {
+    cwd: repoRoot, env, encoding: "utf8", windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  const after = worktreeFingerprint(repoRoot, before.scopes);
+  const output = { stdout: child.stdout || "", stderr: child.stderr || "" };
+  const matched = observedCases(output.stdout, cases);
+  const execution = {
+    kind: MOCK_SELF_TEST, cases, demands, exitCode: child.status, output,
+    ...(child.error ? { error: child.error.code || "runner-error" } : {})
+  };
+  const reason = child.error ? "runner-error" : child.status !== 0 ? "runner-failed"
+    : before.fingerprint !== after.fingerprint ? "scope-changed-during-run"
+      : matched.length !== cases.length ? "case-not-observed" : "test-executed";
+  const result = saveResult(repoRoot, { ...options, command: JSON.stringify(options.argv) },
+    reason === "test-executed" ? "passed" : "failed", after, execution);
+  // Keep runner output in the project's private evidence, outside CLI summaries.
+  delete result.evidence.execution.output;
+  return { ...result, reason };
+}
+
+function isMockSelfTest(evidence) {
+  const run = evidence?.execution;
+  return evidence?.status === "passed" && run?.kind === MOCK_SELF_TEST && run.exitCode === 0 && !run.error &&
+    Array.isArray(run.cases) && run.cases.length > 0 && run.cases.every(name => typeof name === "string" && name.trim()) &&
+    Array.isArray(run.demands) && run.demands.length <= 1 && run.demands.every(id => typeof id === "string" && id.trim()) &&
+    typeof run.output?.stdout === "string" && observedCases(run.output.stdout, run.cases).length === run.cases.length;
+}
+
+function readRecordedSuite(repoRoot, options) {
   if (!options.suite) fail("check requires --suite");
   const file = evidenceLocation(repoRoot, options);
   const evidence = readEvidence(file);
   const saved = evidence.suites[options.suite];
   if (!saved) return { reusable: false, reason: "missing-evidence", evidenceFile: file, suite: options.suite };
   if (!evidence.repository || path.resolve(evidence.repository) !== path.resolve(repoRoot)) return { reusable: false, reason: "repository-mismatch", evidenceFile: file, suite: options.suite };
+  return { saved, evidenceFile: file, suite: options.suite };
+}
+
+function check(repoRoot, options) {
+  const result = readRecordedSuite(repoRoot, options);
+  if (!result.saved) return result;
+  const { saved } = result;
   const current = worktreeFingerprint(repoRoot, saved.scopes || []);
   const reusable = saved.status === "passed" && saved.algorithm === current.algorithm && saved.fingerprint === current.fingerprint;
-  return { reusable, reason: reusable ? "fingerprint-match" : "fingerprint-changed", evidenceFile: file, suite: options.suite, saved, current };
+  return { ...result, reusable, reason: reusable ? "fingerprint-match" : "fingerprint-changed", current };
 }
 
 function usage() {
-  return "validation-evidence.js record|check --repo-root <path> --suite <id> [--scope <path> ...] [--command <text>] [--status passed|failed] [--evidence-file <path>] [--json]\n";
+  return "validation-evidence.js record|check --repo-root <path> --suite <id> [--scope <path> ...] [--command <text>] [--status passed|failed] [--evidence-file <path>] [--json]\nvalidation-evidence.js run --repo-root <path> --suite <id> [--scope <path> ...] --case <name> [--case <name> ...] [--demand <id>] --evidence-file <private-path> [--timeout-ms <ms>] [--json] -- <runner> [args...]\n";
 }
 
 function main(argv = process.argv.slice(2)) {
   const { command, options } = parseArgs(argv);
-  if (!command || command === "help" || options.help) { process.stdout.write(usage()); return 0; }
+  if (!command || command === "help" || command === "--help" || options.help) { process.stdout.write(usage()); return 0; }
   const repoRoot = path.resolve(options.repoRoot || ".");
-  const result = command === "record" ? record(repoRoot, options) : command === "check" ? check(repoRoot, options) : fail(`Unknown command: ${command}`);
+  const operations = { record, check, run };
+  if (!Object.hasOwn(operations, command)) fail(`Unknown command: ${command}`);
+  const result = operations[command](repoRoot, options);
+  if (result.saved?.execution) delete result.saved.execution.output;
   process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${result.reusable ? "validation-reusable" : "validation-stale"}: ${result.suite || result.evidence.suite} (${result.reason || "recorded"})\n`);
-  return command === "check" && !result.reusable ? 1 : 0;
+  return command !== "record" && !result.reusable ? 1 : 0;
 }
 
 if (require.main === module) {
@@ -152,4 +228,4 @@ if (require.main === module) {
   catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = error.exitCode || 1; }
 }
 
-module.exports = { check, normalizeScopes, record, worktreeFingerprint };
+module.exports = { check, isMockSelfTest, normalizeScopes, readRecordedSuite, record, worktreeFingerprint };

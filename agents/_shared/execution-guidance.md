@@ -6,6 +6,8 @@
 - 默认方法：定位顺序、阶段拆分、角色分工、报告组织。允许合并、重排和采取有证据支持的局部改进；重大架构、依赖或公共契约变化另行决策。
 - 辅助资料：示例、逐步清单、故障恢复和长参考，按需加载。
 
+业务需求改变可执行行为时，开工即按[需求代码自测](testing-protocol.md#需求代码自测)准备用例，最终 diff 自查后实跑通过，再按[交付生命周期](delivery-lifecycle.md)标记本地验证完成。直接编码和正式协作均适用。
+
 ## guidanceMode: auto | concise | assisted
 
 按当前用户选择、项目 `project.jsonc` 的 `projectContext.guidanceMode`、缺省 `auto` 的顺序取值。旧工程通过配置读取器取得 profile 中的值。沿当前选择执行，保存配置须有授权。

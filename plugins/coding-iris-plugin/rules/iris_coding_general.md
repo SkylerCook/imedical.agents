@@ -61,7 +61,7 @@ task-affinity: [iris, coding, safety, editing]
 - 后端变更如需验证，用户明确要求后再使用目标工程 MCP 编译相关类。
 - 前端 CSP/JS/CSS 修改前执行[编码契约](../references/frontend-encoding.md)的配置检查，按需项目首次确认服务器编码后复用。授权部署时强制按目标编码生成并验证产物。
 - 无法运行必要验证时，在回复中说明原因和剩余风险。
-- 本地验证通过后状态只能进入 `acceptance-pending`；只有用户明确确认验收，才能进入 `accepted`，并且验收不隐含 feedback 写入授权。
+- 业务需求执行[需求代码自测](../../../agents/_shared/testing-protocol.md#需求代码自测)，按[交付生命周期](../../../agents/_shared/delivery-lifecycle.md)确认本地验证和用户验收状态。feedback 写入沿独立授权。
 
 ## 开发复用
 

@@ -349,7 +349,9 @@ BOS 与需求交付按 manifest 的阶段声明复用能力；缺失提示与调
 
 ## 可重复 BOS 验收
 
-需求实现前按 [测试协议](../../agents/_shared/testing-protocol.md) 明确角色、数据、动作、断言与恢复。需要接入已有 runner 时使用 [测试运行时](../testing-runtime.md)，例如“为本需求准备可重复的验收，沿用项目认证和数据，在部署版本就绪后执行并清理”。心跳必须先验证项目端点和空闲时限，更新能力包不会自动启用；真实服务器操作仍需对应授权。普通任务可串行执行，工具通过不等于用户验收。
+业务需求改变可执行行为时，开工从验收条件提取用例，最终 diff 自查后用合成数据运行，断言通过后进入本地验证完成。普通 BOS、夜跑和直接编码共用[需求代码自测](../../agents/_shared/testing-protocol.md#需求代码自测)。例如增加列表状态筛选时，复用项目测试入口，以匹配、不匹配和空结果的数据断言返回记录及空态。
+
+真实入口验收按[测试协议](../../agents/_shared/testing-protocol.md#准备与执行)明确角色、数据、动作、断言与恢复。用[测试运行时](../testing-runtime.md)接入项目已有 runner，例如“沿用项目认证和数据，在部署版本就绪后执行验收并清理”。心跳先验证项目端点和空闲时限，真实服务器操作仍需对应授权。普通任务可串行执行，用户验收结论由用户确认。
 
 ## 项目知识库目录
 
@@ -358,6 +360,8 @@ BOS 与需求交付按 manifest 的阶段声明复用能力；缺失提示与调
 ## mobile-dev
 
 Kotlin 业务需求由日常工作流自动加载 [Kotlin 开发规范](../../plugins/mobile-dev/references/kotlin-development.md)，开发前核对统一控件与配置，实施时处理协程、视图生命周期和存量数据，交付前核对跨端资源。
+
+Android 业务行为变更通过[需求代码自测](../../agents/_shared/testing-protocol.md#需求代码自测)后标记本地验证完成，复用现有测试命令和合成夹具。
 
 [查看插件清单](capability-catalog.md#mobile-dev)。先通过 [mobile-dev-init](../../plugins/mobile-dev/skills/mobile-dev-init/SKILL.md) 接入 Android 工程，日常使用 [mobile-dev](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md)，再请求“排查应用闪退，先自行看 logcat”或“按现有变体实现并验证需求”。Agent 主动定位 adb、确认设备并读取有限日志；无设备仍可静态调查。预期交付证据、原因和验证缺口，安装、真实业务复现与发布按各自授权执行。
 

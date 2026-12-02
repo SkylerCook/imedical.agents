@@ -7,6 +7,8 @@ description: Use when working on IRIS ObjectScript backend code with coding-iris
 
 帮助请求（`--help`、查看用法）：先读取[统一帮助协议](../../../../docs/guides/capability-help.md)，按当前定义展示帮助后结束；Overlay 未映射 `docs/` 时先按 `.agents/capability.json` 的 `CapabilityRoot` 定位协议；附带执行参数也不进入业务流程。
 
+业务需求改动代码时，开工及最终 diff 自查后执行[需求代码自测](../../../../agents/_shared/testing-protocol.md#需求代码自测)，适用于在线和离线开发。
+
 开发方式先读取当前 ContextRoot 的 `config/project.jsonc` 的 `irisDevelopment` 节。`developmentMode: offline` 时按[离线开发协议](../../references/iris-offline-development.md)处理当前源码或完整 XML，完成本地检查和 Review 后交付用户现场验证；不要求连接、资格或服务器元数据，不调用原生 IRIS MCP。下文服务器同步只适用于 `connected`（含旧配置缺省）；非法值停止核对。
 
 编写 `.cls` 前读取[CLS 命名与格式规范](../../references/cls-coding-format.md)，最终 diff 后按同一规范检查。新类参考规范模板，并按后端规则完成基类选择与项目适配；已有类只规范本次新增代码，不格式化被功能需求修改的原有代码。最终 Review 对本次变更的 CLS 执行同一规范的「CLS 本地检查」；涉及已提交变更时传入评审基线。确定违规即返修。普通格式项仅提示。

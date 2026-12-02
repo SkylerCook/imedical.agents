@@ -66,6 +66,20 @@ schema 2.0 先按 `taskKind` 分流，不能用 feedback 布尔开关代替任�
 
 ### 写入范围的最终验证
 
+新 `business-demand` run 的实施项有写入范围时，按[需求代码自测](../agents/_shared/testing-protocol.md#需求代码自测)准备并执行用例。确认只是纯文案等无行为变化时，可在对应 work item 填 `selfTestNotApplicable`，写明判断依据。夜跑按实施项及需求号核对用例，实际环境测试结果仍走原部署和验证流程。已有 run 沿原契约接续。
+
+开发 owner 在最终 diff 自查后用下面的命令执行工程已有测试，将实现、用例和夹具都纳入受测范围。`--case` 使用标准 TAP 通过项或 stdout 的独立 `PASS <用例名>` 行，可重复指定。Agent 核对这些用例实际覆盖需求断言。
+
+```text
+node .agents/scripts/validation-evidence.js run --repo-root <root> --suite <suite> --scope <source> --scope <tests> --case <case-name> --evidence-file <private-evidence.json> -- <runner> [args...]
+```
+
+受管夜跑为每条需求使用独立 suite，追加一个 `--demand <需求号>`。并行开发各自保存证据文件，由 Coordinator 一次绑定。runner 使用可执行程序和独立参数，例如 `node --test --test-reporter=tap <test-file>`。Windows 批处理入口由项目已核实的 shell 或包装程序调用。
+
+证据文件选用目标工程的受保护运行目录。使用合成输入和脱敏用例名，测试参数和日志均避免凭据及真实业务数据。命令失败、跳过所选用例或运行中受测内容变化时，记录自测失败。
+
+Coordinator 用同一 `verification` 绑定接收自测结果。进入 `locally-verified`、`acceptance-pending` 及最终完成前，调度器核对对应的执行证据和当前内容指纹。通过 `record` 补录的验证继续用于其它有效验证范围。
+
 1. 所有已授权业务写入和远程动作已终态，冻结源码、本地产物、获授权远端读回快照；将快照置于目标项目私有受测目录（Git 忽略的快照必须逐个以明确文件 scope 绑定，不能只填写被忽略目录），不把凭据或患者信息加入报告。远端快照仅证明当次读回，不构成远端持续监测。
 2. 执行真实测试后使用 validation-evidence.js record --repo-root <root> --suite <suite> --scope <受测路径> --command <原命令> --evidence-file <私有证据文件> 记录结果。该工具不代替执行测试，不允许预填通过。
 3. 创建私有 JSON 绑定数组，每项为 {"repoRoot":"<absolute-root>","suite":"<suite>","evidenceFile":"<absolute-file>"}。覆盖所有 work item 的 writeScopes；隔离参与者 worktree.ref 必须是实际绝对路径，每个 worktree 单独提供证据。最终集成仓库也提供相应绑定。

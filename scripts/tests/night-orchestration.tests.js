@@ -51,3 +51,57 @@ test('night CLI records survive replay and repeated next reserves one demand unt
     cli('init', ['--plan', input('legacy.json', legacy)], 0, legacyRun);
     assert.equal(cli('next', [], 0, legacyRun).length, 2);
 });
+
+test('night accepts each matching demand suite for shared implementation scopes', t => {
+    const parent = process.platform === 'win32' ? 'D:/tmp/Codex' : os.tmpdir();
+    fs.mkdirSync(parent, { recursive: true });
+    const root = fs.mkdtempSync(path.join(parent, 'night-mock-proof-'));
+    t.after(() => {
+        assert.equal(path.dirname(root), path.resolve(parent));
+        assert.equal(fs.lstatSync(root).isSymbolicLink(), false);
+        fs.rmSync(root, { recursive: true, force: true });
+        assert.equal(fs.existsSync(root), false);
+    });
+    const repo = path.join(root, 'source');
+    const run = path.join(root, 'run');
+    fs.mkdirSync(repo);
+    fs.writeFileSync(path.join(repo, 'source.cjs'), "module.exports = input => input.name;\n");
+    function command(executable, args, expected = 0) {
+        const result = spawnSync(executable, args, { cwd: repo, encoding: 'utf8', windowsHide: true });
+        assert.equal(result.status, expected, result.stdout + result.stderr);
+        return result;
+    }
+    command('git', ['init', '-q']);
+    command('git', ['add', 'source.cjs']);
+    command('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture']);
+    const input = (name, value) => {
+        const file = path.join(root, name);
+        fs.writeFileSync(file, JSON.stringify(value));
+        return file;
+    };
+    const cli = (args, expected = 0) => command(process.execPath, [path.resolve(__dirname, '../agent-orchestrator.js'), args[0], '--run-directory', run, ...args.slice(1)], expected);
+    const now = Date.now();
+    const iso = ms => new Date(now + ms).toISOString();
+    const batch = input('batch.json', { batchId: 'night', decisionPolicyReference: input('policy.json', {}), policy: { stopClaimingAt: iso(60000), stopPublishingAt: iso(120000), stopAt: iso(180000) } });
+    const ids = ['1', '2'];
+    const plan = { taskKind: 'business-demand', repositoryRoot: repo, nightBatchReference: batch,
+        workItems: ids.map(id => ({ id: `implement-${id}`, night: { demandId: id, phase: 'implementation' }, writeScopes: ['source.cjs'] })) };
+    cli(['init', '--plan', input('plan.json', plan)]);
+    const evidenceFile = path.join(root, 'validation.json');
+    const bindings = [];
+    function testDemand(id) {
+        const suite = `suite-${id}`;
+        const name = `reads Mock input for ${id}`;
+        const program = `const assert=require('node:assert/strict'); assert.equal(require('./source.cjs')({name:${JSON.stringify(id)}}),${JSON.stringify(id)}); console.log(${JSON.stringify('PASS ' + name)});`;
+        command(process.execPath, [path.resolve(__dirname, '../validation-evidence.js'), 'run', '--repo-root', repo, '--suite', suite, '--scope', 'source.cjs', '--case', name, '--demand', id, '--evidence-file', evidenceFile, '--', process.execPath, '-e', program]);
+        bindings.push({ repoRoot: repo, suite, evidenceFile });
+    }
+    const verified = () => cli(['transition', '--entity', 'verification', '--status', 'passed', '--verification-file', input('bindings.json', bindings)]);
+    const locallyVerified = ['transition', '--entity', 'acceptance', '--status', 'locally-verified'];
+    testDemand('1');
+    verified();
+    assert.match(cli(locallyVerified, 1).stderr, /mock self-test execution evidence required for implement-2:source.cjs/);
+    testDemand('2');
+    verified();
+    assert.equal(JSON.parse(cli(locallyVerified).stdout).acceptance.status, 'locally-verified');
+});

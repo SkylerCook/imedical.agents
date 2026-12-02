@@ -4,6 +4,8 @@
 
 ## 当前重点
 
+- 业务行为变更在最终 diff 自查后完成[需求代码自测](../agents/_shared/testing-protocol.md#需求代码自测)，通过后进入本地验证完成。普通需求复用项目测试，正式编排用[现有验证绑定](../docs/agent-orchestration.md#写入范围的最终验证)。
+
 - HISUI 已固定 Gitee `8fe1070`（2026-12-01），1242 个资产与源码索引校验通过；coding 0.35.3 同步 API/主题参考，公司知识索引已增量导出。构建优先上游 lib 输入并保留旧提交 fallback。20 项专项、双主题浏览器与检索结果见维护日志；12 个资源缺项、真实 HIS 和非本机矩阵沿原验证边界。
 
 - 受管 Agent thin-index 随普通 Write 刷新，兼容此前引用 `bindings.yaml` 或 `plugin_profile.md` 的生成入口。Check 识别过期，定制与链接按冲突保留。见[更新手册](../docs/update-agents.md#agent-thin-index)。

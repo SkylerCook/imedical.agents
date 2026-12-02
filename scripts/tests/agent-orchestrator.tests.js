@@ -10,9 +10,10 @@ const { createManifest, validateV2, scopeConflict } = require("../agent-orchestr
 const repoRoot = path.resolve(__dirname, "../..");
 const cli = path.join(repoRoot, "scripts", "agent-orchestrator.js");
 
-function invoke(args, expected = 0) {
+function invoke(args, expected = 0, errorPattern) {
   const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
   assert.equal(result.status, expected, `${args.join(" ")}\nstdout=${result.stdout}\nstderr=${result.stderr}`);
+  if (errorPattern) assert.match(result.stderr, errorPattern);
   return result.stdout.trim() ? JSON.parse(result.stdout) : null;
 }
 
@@ -113,12 +114,12 @@ try {
     coordinatorId: "coordinator",
     participants: [
       { id: "coordinator", role: "coordinator", endpoint: { type: "serial" } },
-      { id: "writer-a", role: "coding", endpoint: { type: "codex-session" }, worktree: { mode: "isolated", ref: "worktrees/a" }, writeScopes: ["src/a"] },
-      { id: "writer-b", role: "coding", endpoint: { type: "codex-session" }, worktree: { mode: "isolated", ref: "worktrees/b" }, writeScopes: ["src/b"] }
+      { id: "writer-a", role: "coding", endpoint: { type: "codex-session" }, worktree: { mode: "isolated", ref: worktreeA }, writeScopes: ["src/a.txt"] },
+      { id: "writer-b", role: "coding", endpoint: { type: "codex-session" }, worktree: { mode: "isolated", ref: worktreeB }, writeScopes: ["src/b.txt"] }
     ],
     workItems: [
-      { id: "write-a", ownerId: "writer-a", writeScopes: ["src/a"] },
-      { id: "write-b", ownerId: "writer-b", writeScopes: ["src/b"] }
+      { id: "write-a", ownerId: "writer-a", writeScopes: ["src/a.txt"] },
+      { id: "write-b", ownerId: "writer-b", writeScopes: ["src/b.txt"] }
     ]
   });
   const multiRun = path.join(temporary, "multi-run");
@@ -148,11 +149,52 @@ try {
   assert.equal(invoke(["validate", "--run-directory", multiRun, "--json"]).valid, true);
 
   invoke(["transition", "--run-directory", multiRun, "--entity", "feedback-decision", "--status", "completed", "--json"], 1);
-  invoke(["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "locally-verified", "--json"]);
-  invoke(["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "acceptance-pending", "--json"]);
+  const localVerified = ["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "locally-verified", "--json"];
+  const acceptancePending = ["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "acceptance-pending", "--json"];
+  invoke(localVerified, 1, /mock self-test execution evidence required/);
+  const validation = path.join(repoRoot, "scripts", "validation-evidence.js");
+  const bindingsFile = path.join(temporary, "mock-bindings.json");
+  const bindings = [worktreeA, worktreeB].map((root, index) => {
+    const code = index ? "b" : "a";
+    const scope = `src/${code}.txt`;
+    const suite = `mock-input-${code}`;
+    const evidenceFile = path.join(temporary, `${suite}.json`);
+    const testCase = `fixture ${code} selects the synthetic input`;
+    require("../validation-evidence.js").record(root, { suite, command: "record-only fixture verification", scopes: [scope], evidenceFile });
+    const run = (exit = 0) => {
+      const expected = exit ? "unexpected" : code;
+      const test = `const fs=require('node:fs'); const assert=require('node:assert/strict'); assert.equal(fs.readFileSync(${JSON.stringify(scope)}, 'utf8').trim(), ${JSON.stringify(expected)}); console.log(${JSON.stringify("PASS " + testCase)});`;
+      const result = spawnSync(process.execPath, [validation, "run", "--repo-root", root, "--suite", suite, "--scope", scope, "--case", testCase, "--evidence-file", evidenceFile, "--", process.execPath, "-e", test], { encoding: "utf8" });
+      assert.equal(result.status, exit, result.stdout + result.stderr);
+    };
+    return { binding: { repoRoot: root, suite, evidenceFile }, run };
+  });
+  writeJson(bindingsFile, bindings.map(item => item.binding));
+  const verify = ["transition", "--run-directory", multiRun, "--entity", "verification", "--status", "passed", "--verification-file", bindingsFile, "--json"];
+  invoke(verify);
+  invoke(localVerified, 1, /mock self-test execution evidence required/);
+  bindings[0].run();
+  invoke(verify);
+  invoke(localVerified, 1, /write-b:src\/b.txt/);
+  bindings[1].run();
+  assert(invoke(verify).verification.evidenceSnapshots.every(saved => saved.mockSelfTest.cases.length === 1));
+  bindings[0].run(1);
+  invoke(localVerified, 1, /mock self-test execution evidence required for write-a/);
+  bindings[0].run();
+  invoke(verify);
+  invoke(localVerified);
+  fs.appendFileSync(path.join(worktreeA, "src/a.txt"), "changed\n");
+  invoke(acceptancePending, 1, /verification fingerprint changed/);
+  fs.writeFileSync(path.join(worktreeA, "src/a.txt"), "a\n");
+  invoke(acceptancePending);
   invoke(["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "accepted", "--actor", "coordinator", "--evidence-ref", "messages/no.md", "--json"], 1);
   const acceptedBusinessRun = invoke(["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "accepted", "--actor", "user", "--evidence-ref", "messages/user-acceptance.md", "--json"]);
   assert.equal(acceptedBusinessRun.feedbackDecision.reviewState, "pending");
+  const { repoRoot: firstRoot, suite: firstSuite, evidenceFile: firstEvidence } = bindings[0].binding;
+  require("../validation-evidence.js").record(firstRoot, { suite: firstSuite, command: "record-only replacement", scopes: ["src/a.txt"], evidenceFile: firstEvidence });
+  invoke(verify);
+  const invalidFinal = invoke(["validate", "--run-directory", multiRun, "--final", "--json"], 1);
+  assert(invalidFinal.issues.some(issue => issue.includes("mock self-test execution evidence required for write-a")));
   const reopenedBusinessRun = invoke(["transition", "--run-directory", multiRun, "--entity", "acceptance", "--status", "implementing", "--json"]);
   assert.equal(reopenedBusinessRun.feedbackDecision.reviewState, "not-eligible");
   const expandedPlan = path.join(temporary, "expanded-plan.json");
@@ -165,8 +207,23 @@ try {
   assert.equal(replanned.acceptance.status, "implementing");
   assert.equal(invoke(["next", "--run-directory", multiRun, "--json"])[0].type, "request-authorization");
 
+  const metadataPlan = path.join(temporary, "metadata-plan.json");
+  const metadataRun = path.join(temporary, "metadata-run");
+  const metadataWork = { id: "metadata", writeScopes: ["README.md"], selfTestNotApplicable: "Only README spelling changed" };
+  const metadata = { taskKind: "business-demand", repositoryRoot: gitFixture, participants: [{ id: "coordinator", role: "coordinator", writeScopes: ["."] }], workItems: [metadataWork] };
+  writeJson(metadataPlan, metadata);
+  const metadataInit = invoke(["init", "--run-directory", metadataRun, "--plan", metadataPlan, "--json"]);
+  const metadataLocal = ["transition", "--run-directory", metadataRun, "--entity", "acceptance", "--status", "locally-verified", "--json"];
+  invoke(metadataLocal);
+  writeJson(metadataPlan, { workItems: [{ ...metadataWork, selfTestNotApplicable: " " }] });
+  const replanMetadata = ["transition", "--run-directory", metadataRun, "--entity", "plan", "--status", "updated", "--patch-file", metadataPlan, "--json"];
+  invoke(replanMetadata, 1, /selfTestNotApplicable requires/);
+  writeJson(metadataPlan, { workItems: [{ id: metadataWork.id, writeScopes: metadataWork.writeScopes }] });
+  assert.notEqual(invoke(replanMetadata).orchestration.planHash, metadataInit.orchestration.planHash);
+  invoke(metadataLocal, 1, /mock self-test execution evidence required/);
+
   const conflict = createManifest({ runDirectory: path.join(temporary, "conflict"), plan: multiPlan });
-  conflict.participants[2].writeScopes = ["src/a/nested"];
+  conflict.participants[2].writeScopes = ["src"];
   assert(validateV2(conflict, null, false, { skipProjection: true }).some((issue) => issue.includes("write scope conflict")));
   assert.equal(scopeConflict("src/a", "src/a/nested"), true);
 

@@ -14,7 +14,7 @@
 
 将已读取的媒体内容与正文核对，提取相关操作、预期/实际行为和验收条件。只有链接或元数据时标为未读取；访问受限、格式不支持或读取失败时说明具体资料、阻碍及影响，先完成不依赖它的调查。缺失内容会改变实现判断时，先集中澄清再实施依赖部分；已确认事实足够时可继续，并明确未读取资料的限制。确需临时下载时遵循目标工作区的临时文件与清理约定，不保存 BOS 原始载荷到能力包仓库。
 
-需求澄清复用 [demand-clarify](../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) 的同一份基线，传给开发及 Review。涉及 HIS 页面或医院接口接入时，执行[业务入口开工门禁](../agents/_shared/execution-guidance.md#开发复用)。先核对既有入口，再生成可实施方案。门禁适用于单 Agent 普通需求和正式协作，不能延到验收、提交阶段补做。
+需求澄清复用 [demand-clarify](../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) 的同一份基线，传给开发及 Review。改变业务行为时，从 `demandBaseline.acceptance` 提取[开发自测](../agents/_shared/testing-protocol.md#需求代码自测)用例。涉及 HIS 页面或医院接口接入时，执行[业务入口开工门禁](../agents/_shared/execution-guidance.md#开发复用)。先核对既有入口，再生成可实施方案。门禁适用于单 Agent 普通需求和正式协作，不能延到验收、提交阶段补做。
 
 ## 调查、领域路由与实现
 
@@ -48,11 +48,11 @@
 
 ## 验证与交付
 
-涉及行为验证时按 [可重复测试协议](../agents/_shared/testing-protocol.md) 在实现前明确角色/入口、数据、操作、断言、目标版本、副作用与恢复方式。开发期间准备测试，部署就绪后执行；认证保活仅在项目适配证实入口与空闲时限后启用。结果复用现有证据与台账，普通需求不额外建档；执行结束、资源清理与业务验收分别报告。
+自查最终 diff 后、交接前按[开发自测](../agents/_shared/testing-protocol.md#需求代码自测)实跑适用用例。需要真实入口验证时，按[测试协议](../agents/_shared/testing-protocol.md#准备与执行)在实现前明确角色、入口、数据、操作、断言、目标版本、副作用与恢复方式，开发期间准备测试，部署就绪后执行。认证保活仅在项目适配证实入口与空闲时限后启用。结果复用现有证据与台账，普通需求不额外建档；执行结束、资源清理与业务验收分别报告。
 
 证据区分：静态检查、本地行为测试、远端编译、部署回读、页面/真实设备验收、用户验收。按[测试协议的结果与交接](../agents/_shared/testing-protocol.md#结果与交接)分别报告功能验证、人工补验和用户验收结论；简要报告实际覆盖与影响完成判断的缺口，格式或链接检查不能替代行为验证。按本次行为变化、根因和受影响调用链选择回归：条件判断检查相关边界，集合处理检查空结果，共享逻辑检查受影响调用方；纯文案或局部样式核对对应可见状态及受影响交互。项目和领域硬性检查仍执行，把已证实工具缺陷变为相关回归，不把一次操作失败推广成常驻限制。
 
-按 [业务交付生命周期](../agents/_shared/delivery-lifecycle.md)进入 acceptance-pending，提供最短验收步骤；用户明确验收后进入 accepted。远端操作必须有专项授权，未执行则标为未验证。反馈只在 accepted 且有信号时只读审查，写入仍独立授权。
+按[业务交付生命周期](../agents/_shared/delivery-lifecycle.md)完成适用的本地验证后进入 acceptance-pending，提供最短验收步骤；用户明确验收后进入 accepted。远端操作必须有专项授权，未执行则标为未验证。反馈只在 accepted 且有信号时只读审查，写入仍独立授权。
 
 明确进入连续人工验收批次时，由 [demand-acceptance](../plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md) 接收逐号结论、协调已授权交付和编号汇总；正式 run 状态仍归本流程及既有编排维护，普通单需求不自动建立批次索引。
 

@@ -29,3 +29,5 @@ serialFallback: true
 业务开发读取任务中的同一份 demandBaseline。实现选择自行验证，可选建议留在实施范围外；必填、默认范围、允许或拒绝条件、平台职责和部署状态变动先对照逐项确认记录，缺少依据仅暂停受影响的工作项。
 
 代码修改前读取并执行[开发复用](../_shared/execution-guidance.md#开发复用)，确认候选仍有效，通过既有入口实现；新增实现的具体缺口及验证结果随现有 handoff 交付。
+
+改变业务行为时按[开发自测](../_shared/testing-protocol.md#需求代码自测)从 `demandBaseline.acceptance` 提取用例。自查最终 diff 后、交接前用合成数据实际执行，并把结果和证据放入现有 handoff。返修后定向复跑。

@@ -95,3 +95,29 @@ for (const behavior of ["消费者兼容性", "源码不完整", "图谱缺失",
   assert(reuse.includes(behavior), `reuse guidance must cover ${behavior}`);
 }
 console.log("development reuse routing contract tests passed");
+
+const testingProtocol = "agents/_shared/testing-protocol.md";
+assert.match(read(testingProtocol), /^## 需求代码自测$/m);
+const selfTestLinks = [
+  "agents/_shared/delivery-lifecycle.md",
+  "agents/_shared/execution-guidance.md",
+  "agents/coding-agent/AGENT.md",
+  "agents/testing-agent/AGENT.md",
+  "workflows/standard-change.workflow.md",
+  "workflows/bos-demand.workflow.md",
+  "workflows/bos-demand-unattended.workflow.md",
+  "workflows/iris-change.workflow.md",
+  "plugins/coding-iris-plugin/references/iris-offline-development.md",
+  "plugins/mobile-dev/rules/mobile_dev.md"
+];
+for (const skill of ["iris-coding", "iris-backend-coding", "iris-frontend-coding"]) {
+  const entry = `plugins/coding-iris-plugin/skills/${skill}/SKILL.md`;
+  const content = read(entry);
+  assert(content.indexOf("#需求代码自测") < content.indexOf("developmentMode"), `${entry}: route self-test before switching to offline`);
+  selfTestLinks.push(entry);
+}
+for (const entry of selfTestLinks) {
+  const target = read(entry).match(/\]\(([^)]+)#需求代码自测\)/)?.[1];
+  assert(target, `${entry}: self-test route is missing`);
+  assert.equal(path.resolve(root, path.dirname(entry), target), path.resolve(root, testingProtocol));
+}

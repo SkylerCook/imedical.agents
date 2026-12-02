@@ -232,7 +232,7 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 
 新运行使用 schema 2.0：`taskKind` 先将 `business-demand`、`framework-maintenance` 和 `other` 分流；业务需求走用户验收与 feedback，框架维护走独立 `maintenance-complete` 状态，运行时拒绝交叉调用。`executionPath: fast|full|guarded` 与 `orchestrationMode: serial|subagent|multi-session` 相互独立，状态通过 `events.jsonl` 投影到 `00-run-manifest.json`。协作计划、远程写入、commit、merge、push、部署和 feedback 写入分别授权。旧 schema 1.0–1.2 保持只读兼容。skill 内部短时只读子 Agent 提效不创建正式 run。
 
-验证范围先按[共享协议的风险与停止条件](agents/_shared/testing-protocol.md#验证范围与停止条件)选择，已明确的局部修改完成必要检查后交付，未测效果保持待验。功能验证通过 `scripts/validation-evidence.js` 记录 suite、命令与受测内容指纹，无关 HEAD 变化仍可复用；版本门禁独立缓存，只检查暂存组件及直接依赖，Git 历史对象批量读取。默认 60 秒预算并输出阶段与耗时；未变化的历史发布问题单列，全仓检查保留给 CI、发布与明确审计。详见 [组件版本规范](maintenance/governance/component-version-management.md)。
+业务需求改变可执行行为时，开发者在最终 diff 自查后用合成数据实跑用例，通过后才标记本地验证完成。普通 BOS、夜跑和直接编码共用[需求代码自测](agents/_shared/testing-protocol.md#需求代码自测)。其它检查按[风险与停止条件](agents/_shared/testing-protocol.md#验证范围与停止条件)选取，未测效果保持待验。功能验证通过 `scripts/validation-evidence.js` 记录 suite、命令与受测内容指纹，无关 HEAD 变化仍可复用。版本门禁独立缓存，只检查暂存组件及直接依赖，Git 历史对象批量读取。默认 60 秒预算并输出阶段与耗时，未变化的历史发布问题单列，全仓检查保留给 CI、发布与明确审计。详见[组件版本规范](maintenance/governance/component-version-management.md)。
 
 对应能力：
 

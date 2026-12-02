@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { check: checkEvidence, worktreeFingerprint } = require("./validation-evidence.js");
+const { check: checkEvidence, isMockSelfTest, readRecordedSuite, worktreeFingerprint } = require("./validation-evidence.js");
 const { initializeNight, validateNightItems, updateNight, gateNight, currentSources, nightCompletionIssues } = require("./lib/night-dispatch.js");
 
 const SCHEMA_VERSION = "2.0";
@@ -18,11 +18,58 @@ const LEGACY_SCHEMAS = new Set(["1.0", "1.1", "1.2"]);
 const MUTATING_COMMANDS = new Set(["init", "next", "ack", "result", "message", "transition", "night-record"]);
 const LAUNCH_ACTIONS = new Set(["spawn-subagent", "create-session"]);
 const TERMINAL_WORK = new Set(["completed", "failed", "skipped"]);
+const MOCK_SELF_TEST_POLICY = "required-v1";
 const AUTHORIZATION_KEYS = ["collaborationPlan", "remoteWrite", "commit", "merge", "push", "deploy", "feedbackWrite"];
 const TASK_KINDS = new Set(["business-demand", "framework-maintenance", "other"]);
 const ADAPTER_ACTIONS = { serial: "run-serial", subagent: "spawn-subagent", session: "create-session", "codex-session": "create-session", human: "request-human" };
 function hasWrites(manifest) {
   return (nightContract.strict(manifest) ? manifest.workItems : [...manifest.workItems, ...manifest.participants]).some(item => item.writeScopes.length);
+}
+
+function scopeContains(manifest, parent, scope) {
+  return nightContract.strict(manifest) ? nightContract.contains(parent, scope) : parent === "." || scope === parent || scope.startsWith(`${parent}/`);
+}
+
+function sameRepository(manifest, left, right) {
+  if (!left || !right || !path.isAbsolute(left) || !path.isAbsolute(right)) return false;
+  return nightContract.strict(manifest) ? nightContract.physical(left) === nightContract.physical(right) : path.resolve(left) === path.resolve(right);
+}
+
+function coversWrite(manifest, saved, root, scope) {
+  return sameRepository(manifest, root, saved.repoRoot) && saved.scopes.some(parent => scopeContains(manifest, parent, scope));
+}
+
+function mockSelfTestTargets(manifest) {
+  if (manifest.taskKind !== "business-demand" || manifest.orchestration.mockSelfTestPolicy !== MOCK_SELF_TEST_POLICY) return [];
+  const work = manifest.workItems.filter(item => item.writeScopes.length && (!item.night?.phase || item.night.phase === "implementation"));
+  const uncovered = manifest.night ? [] : manifest.participants
+    .filter(participant => participant.writeScopes.length)
+    .map(participant => ({ ...participant, ownerId: participant.id }))
+    .filter(participant => !work.some(item => item.ownerId === participant.id && sameRepository(manifest,
+      nightContract.repositoryRoot(manifest, item), nightContract.repositoryRoot(manifest, participant))));
+  return [...work, ...uncovered].filter(item => !item.selfTestNotApplicable &&
+    !(item.status === "skipped" && item.night?.skipReason === "source-missing" && item.night.handoffRef)).flatMap(item => {
+    const root = nightContract.repositoryRoot(manifest, item);
+    return item.writeScopes.map(scope => ({ id: item.id, demand: item.night?.demandId, root, scope }));
+  });
+}
+
+function hasBoundMockSelfTest(saved) {
+  if (!saved.mockSelfTest) return false;
+  try {
+    const { saved: latest } = readRecordedSuite(saved.repoRoot, { suite: saved.suite, evidenceFile: saved.mockSelfTest.evidenceFile });
+    return latest?.status === "passed" && hash(latest) === saved.mockSelfTest.receiptHash;
+  } catch {
+    return false;
+  }
+}
+
+function mockSelfTestIssues(manifest, targets = mockSelfTestTargets(manifest)) {
+  if (!targets.length) return [];
+  const snapshots = (manifest.verification.evidenceSnapshots || []).filter(hasBoundMockSelfTest);
+  return targets.filter(({ demand, root, scope }) => !snapshots.some(saved =>
+    (!demand || saved.mockSelfTest.demands.includes(String(demand))) && coversWrite(manifest, saved, root, scope)))
+    .map(({ id, scope }) => `mock self-test execution evidence required for ${id}:${scope}`);
 }
 
 function verificationIssues(manifest) {
@@ -41,7 +88,7 @@ function verificationIssues(manifest) {
 }
 
 function completionIssues(manifest) {
-  const issues = [...verificationIssues(manifest), ...nightCompletionIssues(manifest)];
+  const issues = [...verificationIssues(manifest), ...mockSelfTestIssues(manifest), ...nightCompletionIssues(manifest)];
   for (const action of manifest.actions.filter(a => LAUNCH_ACTIONS.has(a.type) && a.result?.status === "succeeded" && a.status !== "cancelled")) {
     if (!action.completionResult || action.completionResult.status === "blocked") issues.push(`unconsumed execution result: ${action.id}`);
   }
@@ -67,14 +114,15 @@ function captureVerification(manifest, options) {
     const repoRoot = path.resolve(binding.repoRoot);
     const result = checkEvidence(repoRoot, binding);
     if (!result.reusable) fail(`verification evidence is not reusable: ${result.reason}`);
-    return { repoRoot, suite: binding.suite, command: result.saved.command, ...result.current };
+    const execution = result.saved.execution;
+    return { repoRoot, suite: binding.suite, command: result.saved.command, ...result.current,
+      ...(isMockSelfTest(result.saved) ? { mockSelfTest: { cases: execution.cases, demands: execution.demands, evidenceFile: result.evidenceFile, receiptHash: hash(result.saved) } } : {}) };
   });
   for (const item of nightContract.strict(manifest) ? manifest.workItems : [...manifest.workItems, ...manifest.participants.map(value => ({ ...value, ownerId: value.id }))]) {
-    const participant = manifest.participants.find(value => value.id === item.ownerId);
     for (const scope of item.writeScopes) {
       const root = nightContract.repositoryRoot(manifest, item);
       if (!root || !path.isAbsolute(root)) fail("verification requires an absolute repositoryRoot or isolated worktree ref in the plan");
-      if (!snapshots.some(saved => (nightContract.strict(manifest) ? nightContract.physical(root) === nightContract.physical(saved.repoRoot) : path.resolve(root) === saved.repoRoot) && saved.scopes.some(parent => nightContract.strict(manifest) ? nightContract.contains(parent, scope) : parent === "." || scope === parent || scope.startsWith(`${parent}/`)))) fail(`verification evidence does not cover ${item.id}:${scope}`);
+      if (!snapshots.some(saved => coversWrite(manifest, saved, root, scope))) fail(`verification evidence does not cover ${item.id}:${scope}`);
     }
   }
   return snapshots;
@@ -309,9 +357,13 @@ function normalizeParticipant(value, index) {
 }
 
 function normalizeWorkItem(value, index, coordinatorId) {
+  if (Object.hasOwn(value, "selfTestNotApplicable") && (typeof value.selfTestNotApplicable !== "string" || !value.selfTestNotApplicable.trim() || value.businessChanges?.length)) {
+    fail("selfTestNotApplicable requires a concrete no-behavior-change reason and no businessChanges");
+  }
   return {
     ...(value.businessChanges ? { businessChanges: clone(value.businessChanges) } : {}),
     ...(value.businessEntries ? { businessEntries: clone(value.businessEntries) } : {}),
+    ...(value.selfTestNotApplicable ? { selfTestNotApplicable: value.selfTestNotApplicable.trim() } : {}),
     ...(value.night ? { night: structuredClone(value.night) } : {}),
     ...(value.repositoryRoot ? { repositoryRoot: path.resolve(value.repositoryRoot) } : {}),
     id: value.id || `work-${index + 1}`,
@@ -358,6 +410,7 @@ function resetTaskLifecycle(manifest) {
 
 function planMaterial(manifest) {
   return {
+    ...(manifest.orchestration.mockSelfTestPolicy ? { mockSelfTestPolicy: manifest.orchestration.mockSelfTestPolicy } : {}),
     ...(manifest.demandBaseline ? { demandBaseline: manifest.demandBaseline } : {}),
     ...(manifest.demandBaselines ? { demandBaselines: manifest.demandBaselines } : {}),
     ...(manifest.executionPlan ? { executionPlan: manifest.executionPlan } : {}),
@@ -370,7 +423,7 @@ function planMaterial(manifest) {
     feedbackReviewApplicable: manifest.feedbackDecision.applicable,
     feedbackApplicabilityReason: manifest.feedbackDecision.applicabilityReason,
     participants: manifest.participants.map(({ id, role, endpoint, worktree, readScopes, writeScopes }) => ({ id, role, endpoint, worktree, readScopes, writeScopes })),
-    workItems: manifest.workItems.map(({ title, businessChanges, businessEntries, id, repositoryRoot, dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }) => ({ ...(manifest.demandBaseline || manifest.demandBaselines ? { title } : {}), ...(businessChanges ? { businessChanges } : {}), ...(businessEntries ? { businessEntries } : {}), id, ...(repositoryRoot ? { repositoryRoot } : {}), dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }))
+    workItems: manifest.workItems.map(({ title, businessChanges, businessEntries, selfTestNotApplicable, id, repositoryRoot, dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }) => ({ ...(manifest.demandBaseline || manifest.demandBaselines ? { title } : {}), ...(businessChanges ? { businessChanges } : {}), ...(businessEntries ? { businessEntries } : {}), ...(selfTestNotApplicable ? { selfTestNotApplicable } : {}), id, ...(repositoryRoot ? { repositoryRoot } : {}), dependsOn, ownerId, readScopes, writeScopes, completionCriteria, authorizationCategory }))
   };
 }
 
@@ -407,6 +460,7 @@ function createManifest(options) {
     executionPath: options.executionPath || plan.executionPath || "full",
     orchestration: {
       resultLifecycle: "launch-result/v1",
+      ...(taskKind === "business-demand" ? { mockSelfTestPolicy: MOCK_SELF_TEST_POLICY } : {}),
       mode: options.orchestrationMode || plan.orchestrationMode || "serial",
       adapter: options.adapter || plan.adapter || "serial",
       fallbacks: plan.fallbacks || ["serial", "human"],
@@ -836,6 +890,7 @@ function commandTransition(options) {
       if (patch.feedbackApplicabilityReason && patch.feedbackApplicabilityReason !== nextTaskKind) {
         fail(`feedbackApplicabilityReason must match taskKind ${nextTaskKind}`);
       }
+      if (nextTaskKind === "business-demand" && manifest.taskKind !== nextTaskKind) manifest.orchestration.mockSelfTestPolicy = MOCK_SELF_TEST_POLICY;
       manifest.taskKind = nextTaskKind;
       if (patch.repositoryRoot) manifest.repositoryRoot = path.resolve(patch.repositoryRoot);
       if (patch.participants) manifest.participants = patch.participants.map(normalizeParticipant);
@@ -860,6 +915,13 @@ function commandTransition(options) {
       if (manifest.taskKind !== "business-demand") fail("acceptance transitions are only available for business-demand tasks");
       const current = manifest.acceptance.status;
       if (!(TRANSITIONS.acceptance[current] || []).includes(status)) fail(`Invalid acceptance transition: ${current} -> ${status}`);
+      if (["locally-verified", "acceptance-pending"].includes(status)) {
+        const targets = mockSelfTestTargets(manifest);
+        if (targets.length) {
+          const issues = [...mockSelfTestIssues(manifest, targets), ...verificationIssues(manifest)];
+          if (issues.length) fail(`Demand self-test is not verified: ${issues.join("; ")}`);
+        }
+      }
       if (status === "accepted" && options.actor !== "user") fail("accepted requires --actor user");
       if (status === "accepted" && !options.evidenceRef) fail("accepted requires --evidence-ref");
       manifest.acceptance.status = status;
@@ -993,6 +1055,7 @@ function validateV2(manifest, runDirectory, finalOnly, settings = {}) {
   try { validateNightItems(manifest); } catch (error) { issues.push(error.message); }
   if (manifest.executionPlan && !nightContract.strict(manifest)) issues.push("Execution PLAN requires schema 2.1");
   if (!TASK_KINDS.has(manifest.taskKind)) issues.push("taskKind must be business-demand, framework-maintenance, or other");
+  if (Object.hasOwn(manifest.orchestration, "mockSelfTestPolicy") && manifest.orchestration.mockSelfTestPolicy !== MOCK_SELF_TEST_POLICY) issues.push("Unknown demand mock self-test policy");
   if (!["always", "on-signal"].includes(manifest.feedbackReviewPolicy || "always")) issues.push("Invalid feedbackReviewPolicy");
   if (manifest.feedbackDecision?.reviewState === "skipped" && ((manifest.feedbackReviewPolicy || "always") !== "on-signal" || manifest.feedbackDecision.skipReason !== "no-signal" || manifest.feedbackDecision.candidatesRef || manifest.feedbackDecision.decisions.length)) issues.push("invalid skipped feedback review");
   if (!manifest.runId) issues.push("runId is required");

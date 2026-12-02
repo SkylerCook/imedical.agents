@@ -5,7 +5,7 @@
 - 接入：`mobile-dev-init`，通过既有更新与 profile 流程启用。
 - 日常：`mobile-dev`，例如“排查这个应用闪退，先主动看日志”。
 - PC 源码更新包：`$mobile-dev --pcp`，用 `$mobile-dev --help` 查看参数。 [PC 源码出包](skills/mobile-dev/SKILL.md#pc-源码出包)
-- [工作流](rules/mobile_dev.md)规定运行故障先读取日志，再定位和修复；[日志取证](references/android-logs.md)覆盖工具发现、多设备、进程退出与日志缺失。
+- [工作流](rules/mobile_dev.md)规定运行故障先取日志，业务行为变更先完成[需求代码自测](../../agents/_shared/testing-protocol.md#需求代码自测)再报告本地验证通过。[日志取证](references/android-logs.md)覆盖工具发现、多设备、进程退出与日志缺失。
 
 无插件依赖；项目需要自己的 AGENTS、Android 构建配置，设备诊断需要可用 SDK Platform Tools 和已授权设备。纯开发或构建诊断不强制设备在线。
 

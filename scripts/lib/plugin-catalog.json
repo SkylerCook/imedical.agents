@@ -365,7 +365,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.35.5",
+        "version": "0.35.6",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -551,7 +551,7 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "9023ca292c0402294650a1653b88397d0282c37209b2bc799ab85ad0d06892da"
+      "manifestHash": "1a7716ebbea5ba061bffc271eeda79f7428e1bc3b25a3c1a39afa55240ed7852"
     },
     {
       "directory": "demand-clarification-plugin",
@@ -1532,7 +1532,7 @@
       "directory": "mobile-dev",
       "manifest": {
         "name": "mobile-dev",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "displayName": "移动端开发",
         "description": "Android 项目开发、日志优先排障和配套 PC 源码交付。",
         "entry": "AGENTS.md",
@@ -1556,7 +1556,7 @@
           "为现场旧版移动端建私有仓，并给现场 AI 源码纳管提交提示词"
         ]
       },
-      "manifestHash": "7c46d99e6456a8b18d1b107fe5fa0b2fad06985f8d88a5321fe2a38e033ab97e"
+      "manifestHash": "1550b4b70c6a254f8a367dc0edb938693ba3eb58671412a4cb24d99cd9655603"
     }
   ]
 }

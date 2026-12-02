@@ -26,6 +26,8 @@ description: Route IRIS coding requests with unclear frontend/backend boundaries
 
 ## 修改前
 
+业务需求改动代码时，开工及最终 diff 自查后执行[需求代码自测](../../../../agents/_shared/testing-protocol.md#需求代码自测)，适用于在线和离线开发。
+
 任务涉及后端 ObjectScript 时，首次写代码前执行[CLS 落笔前检查](../../rules/iris_coding_backend.md#cls-落笔前检查)，涵盖 CLS 全文和适用 OS 条款。
 
 新增、替换或复制实现前，以及最终 diff 后，执行[通用规则的开发复用](../../rules/iris_coding_general.md#开发复用)，将候选依据和采用方式随现有交付或 Review 输入传递，完成重复实现与消费者兼容性复核。
@@ -54,7 +56,7 @@ description: Route IRIS coding requests with unclear frontend/backend boundaries
 
 - 命中的专项规则、字节检查、i18n 门禁和必要验证已完成；缺失验证明确说明限制，未通过的门禁不能报告完成。
 - 报告改动范围、验证结果及必要的混合任务接口分工；前端正常时只给一行编码摘要。提交计划与 commit 结果仅在用户要求时按 demand-commit 输出，需求号、标题和默认交付类型不触发提交或追问。
-- 业务需求设置 taskKind=business-demand，按[交付生命周期](../../../../agents/_shared/delivery-lifecycle.md)进入 acceptance-pending 并给出最短验收步骤。仅在用户验收后且存在框架缺陷、规则冲突、可复用经验或用户要求时做只读 feedback 审查；写入前按[反馈授权](../../../agent-framework-evolution/skills/agent-framework-feedback/SKILL.md#写入授权与自动待审补丁)核对当前有效授权。
+- 业务需求设置 `taskKind=business-demand`，按[交付生命周期](../../../../agents/_shared/delivery-lifecycle.md)完成本地验证后进入 `acceptance-pending`，并给出最短验收步骤。仅在用户验收后且存在框架缺陷、规则冲突、可复用经验或用户要求时做只读 feedback 审查；写入前按[反馈授权](../../../agent-framework-evolution/skills/agent-framework-feedback/SKILL.md#写入授权与自动待审补丁)核对当前有效授权。
 - 纯框架维护使用 taskKind=framework-maintenance 和[维护生命周期](../../../../agents/_shared/maintenance-lifecycle.md)，不进入业务验收或 feedback 流程。
 
 ## BOS 需求衔接

@@ -156,6 +156,12 @@ coding 0.24.4 将必需配置的生成与 Check 纳入 `coding-iris-init` 默认
 
 offline 初始化不生成医院连接；既有连接只报告给授权维护。受管远端入口提前停止，原生 MCP/外部 IDE 仍需 Agent 规则约束。新增 `source-delivery.js` 本地入口与唯一 `source-delivery.ps1` 核心均随插件分发，人工 ZIP 构建取入同一核心，整个 tools 仍不部署。新源码/XML 任务绑定真实源码 Git、批次与范围，冻结原件放私有任务区；旧 v1 基线、XML 工作目录原位恢复，不自动重建或迁移。操作与限制见[离线协议](../plugins/coding-iris-plugin/references/iris-offline-development.md)。本地 Verify 和 Review 不代替现场验收。
 
+## 需求代码自测
+
+已有工程按正常更新同步 `agents/`、`workflows/`、根 `scripts/` 和已启用的领域插件。IRIS 开发入口沿现有薄索引取新版，Overlay 在共享 CapabilityRoot 更新后按原流程刷新项目入口。项目已有共享执行协议路由时，直接编码随协议一同取得[需求代码自测](../agents/_shared/testing-protocol.md#需求代码自测)。未建立共享执行路由的项目可在授权的项目上下文维护中补齐引用。
+
+更新后从日常需求入口核对有行为变更的用例能在最终 diff 自查后运行，以及缺测时停留在本地验证未完成。正式编排的新需求 run 使用[写入范围的最终验证](agent-orchestration.md#写入范围的最终验证)，已有运行记录沿原契约接续。自测复用工程的测试命令及夹具。
+
 ## 验收先提交推送、后补 BOS 日志
 
 `demand-delivery-plugin 0.8.1` 解耦 Git 发布与 BOS 补录，按正常流程更新完整能力包并刷新已启用索引。旧 v1/v2 的 schema、scopeHash、授权和回执保持；首次状态写入释放已完成 Git 的发布权，BOS 交付者与来源证据保留。部分 push 仍串行保护；BOS 失败/未知只暂停日志，完整交付仍须全部适用回执。旧日志先于 push 的顺序可续接，无私有配置迁移、旧文件清理或安装/更新算法变更，详见[迁移说明](demand-delivery-migration.md#bos-日志与-git-发布解耦)。源仓更新不代表业务副本已升级。

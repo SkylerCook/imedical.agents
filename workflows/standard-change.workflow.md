@@ -10,11 +10,11 @@
 
 1. Coordinator 建立事实范围和任务图。
 2. Explorer / Planner 可并行只读；无并行收益时串行。
-3. Coding Agent 在唯一 owner 或隔离 worktree 的互斥 scope 中实现；创建或接续 worktree 时按[审阅交付规范](../docs/guides/worktree-review.md)核对查看入口与固定基点，阶段完成及交接时按其中恢复点规则执行已授权的本地提交。
+3. Coding Agent 在唯一 owner 或隔离 worktree 的互斥 scope 中实现。改变业务行为时，从 `demandBaseline.acceptance` 提取用例，自查最终 diff 后、交接前按[开发自测](../agents/_shared/testing-protocol.md#需求代码自测)实跑。创建或接续 worktree 时按[审阅交付规范](../docs/guides/worktree-review.md)核对查看入口与固定基点，阶段完成及交接时按其中恢复点规则执行已授权的本地提交。
 4. Coordinator 随冻结 diff 交付需求、变更范围、已启用领域的适用规范路径、用户/项目显式覆盖和已有检查结果；Review Agent 按自身协议审查功能、契约与格式，不把检查器通过当作完整审查。
-5. Testing Agent 在最终修改后验证；后续修改使验证过期。
+5. Testing Agent 核对开发自测证据及冻结范围，并在最终修改后完成适用验证。后续相关修改使对应证据过期。
 6. 按 `taskKind` 进入互斥收尾分支：
-   - `business-demand`：进入 `acceptance-pending`，等待用户验收；进入 `accepted` 且有框架缺陷、规则冲突、可复用新经验或用户要求时做只读 feedback 审查，具体写入仍需独立授权。
+   - `business-demand`：按[交付生命周期](../agents/_shared/delivery-lifecycle.md)完成本地验证后进入 `acceptance-pending`，等待用户验收；进入 `accepted` 且有框架缺陷、规则冲突、可复用新经验或用户要求时做只读 feedback 审查，具体写入仍需独立授权。
    - `framework-maintenance`：进入 `locally-verified`，完成版本、文档、测试和必要同步后进入 `maintenance-complete`；不进入需求验收，不触发或提示 feedback。
    - `other`：只按任务自身完成条件收尾，不进入上述两个生命周期。
 

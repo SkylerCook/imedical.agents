@@ -2,6 +2,8 @@
 
 HISUI 2026-12-01 固定快照的新增 API、默认行内距及主题/locale 兼容边界见控件与样式参考；已有项目按正常能力包更新成套取得，不改预览配置、不自动部署 HIS 资源。
 
+IRIS 通用、前端及后端编码入口共用[需求代码自测](../../agents/_shared/testing-protocol.md#需求代码自测)。改变可执行行为的业务需求用合成数据实跑通过后，才完成本地验证。已有项目正常更新取得插件及共享协议，Overlay 先更新共享 CapabilityRoot 再刷新 ContextRoot。
+
 显式 SQL Storage 支持部署独立分支上的单个新增索引，适用条件和历史数据验证见[部署契约](references/deployment-protection.md#显式-sql-storage-新增字段)。
 
 Windows x64 的 CLS Review 检查新增声明的有效 ProcedureBlock，受管源码 Pack 以冻结原件再次检查 OS002。两处同时检查新增 ObjectScript 方法的点号块缩进（OS003）以及变更行直接读取登录科室或用户的调用（OS004）。
@@ -214,7 +216,7 @@ workspace-overlay 模式不在每个模块中重复拉取插件：先更新共�
 3. 检查目标工程 `.mcp.json` 是否包含实际需要的 IRIS/SFTP 能力。
 4. 运行 thin-index dry-run，确认无冲突后再 write。
 5. 前后端边界不明或混合编码任务使用 `iris-coding`；明确前端/后端任务直接使用专项 skill。按需导出模式先执行项目开发协议，其它工程默认 direct，仅要求 guarded 时在首次修改前完成或复用 Git 基线；i18n 条件矩阵和检查命令统一由前端规则维护。
-6. `iris-coding` 本地验证后进入 `acceptance-pending`，不自动加载 `demand-commit`；只有用户要求生成提交信息、明确要求提交，或显式调用 `$demand-commit --plan|--commit` 时才读取交付类型并路由，commit 不改变验收状态。
+6. 业务需求按[交付生命周期](../../agents/_shared/delivery-lifecycle.md)完成本地验证后进入 `acceptance-pending`，不自动加载 `demand-commit`；只有用户要求生成提交信息、明确要求提交，或显式调用 `$demand-commit --plan|--commit` 时才读取交付类型并路由，commit 不改变验收状态。
 7. `fast/full/guarded` 只决定开发路径深度，不跳过项目入口、profile、通用安全规则和命中的前后端/i18n/HISUI 规则。轻量并行仅允许最多两个临时只读子 Agent，主 Agent保持唯一写入者。
 7. 明确的纯后端任务可直接使用 `iris-backend-coding`，明确的纯前端任务可直接使用 `iris-frontend-coding`。
 8. 明确要求部署、上传、编译、SFTP 同步、CSP 编译或远端部署验证时，使用 `iris-deploy`。

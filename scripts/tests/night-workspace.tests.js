@@ -71,7 +71,7 @@ test('one schema 2.1 run gates real multi-repo overlays and automatically consum
     for(const id of ['1','2']){const primary=workItems.find(w=>w.id===(id==='1'?'implementation':'2-implementation'));const frontend={...structuredClone(primary),id:id==='1'?'implementation-ui':'2-implementation-ui',repositoryRoot:developer.repositories[1].target,writeScopes:['code.txt']};workItems.push(frontend);workItems.find(w=>w.id===(id==='1'?'review':'2-review')).dependsOn.push(frontend.id);}
     write(path.join(developer.repositories[1].target,'code.txt'),'frontend change under test\n');
     const plan={taskKind:'business-demand',coordinatorId:'leader',repositoryRoot:developer.repositories[0].target,nightBatchReference:'batch.json',orchestrationMode:'serial',adapter:'serial',adapterCapabilities:{serial:true},participants:[{id:'leader',role:'coordinator',endpoint:{type:'serial'}},{id:'dev',role:'coding',endpoint:{type:'serial'}},{id:'reviewer',role:'review',endpoint:{type:'serial'}}],workItems};
-    const cli=(command,args=[])=>{const r=spawnSync(process.execPath,[path.resolve(__dirname,'../agent-orchestrator.js'),command,'--run-directory',run,...args],{encoding:'utf8',windowsHide:true});assert.equal(r.status,0,r.stdout+r.stderr);return JSON.parse(r.stdout);};
+    const cli=(command,args=[],status=0)=>{const r=spawnSync(process.execPath,[path.resolve(__dirname,'../agent-orchestrator.js'),command,'--run-directory',run,...args],{encoding:'utf8',windowsHide:true});assert.equal(r.status,status,r.stdout+r.stderr);return status?r.stderr:JSON.parse(r.stdout);};
     cli('init',['--plan',input('plan.json',plan)]);
     const {recordNight,loadManifest}=require('../agent-orchestrator'), {currentSources}=require('../lib/night-dispatch'), managed=require('../lib/night-execution'), {runAcceptance,runPreflight}=require('../run-acceptance');
     const sourceScopes=developer.repositories.map(r=>({repoRoot:r.target,scopes:r.name==='backend'?['code.txt','Smoke.cls']:['code.txt']})), frozen=currentSources({sourceScopes}), evidence={rationale:'Synthetic actual contract exercise',evidenceRefs:['synthetic:source']};
@@ -79,8 +79,22 @@ test('one schema 2.1 run gates real multi-repo overlays and automatically consum
     for(const id of ['1','2'])recordNight(run,{kind:'demand',record:{id,implementationOwnerId:'dev',sourceScopes,...frozen,assessment:{pre:assessment,post:assessment},results:{knownDefect:false,unknownWrite:false},resources:{pending:false,polluted:false},timingSegments:[],failures:[],reassessments:[]},...evidence},'leader');
     assert.deepEqual(cli('next'),[]);
     const profileFile=path.join(f.root,'profile.cjs');write(profileFile,'// synthetic fixture\n');
-    const http=require('node:http');let content=['Class Fixture.Old','{','}'],puts=0,compiles=0;
-    const server=http.createServer((req,res)=>{let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{if(req.method==='PUT'){puts++;content=JSON.parse(body).content;}if(req.url.includes('/action/compile'))compiles++;res.end(JSON.stringify({status:{errors:[]},result:{content:req.url.includes('/action/compile')?[]:content,ts:'2026-01-01 00:00:00.000',enc:false},console:[]}));});});
+    const http=require('node:http');let content=['Class Fixture.Old','{','}'],puts=0,compiles=0,logouts=0;
+    const server=http.createServer((req,res)=>{
+        if(req.method==='HEAD' && req.headers.cookie?.includes('CSPSESSION=fixture')){
+            logouts++;
+            res.writeHead(200).end();
+            return;
+        }
+        let body='';
+        req.on('data',chunk=>body+=chunk);
+        req.on('end',()=>{
+            if(req.method==='PUT'){puts++;content=JSON.parse(body).content;}
+            if(req.url.includes('/action/compile'))compiles++;
+            res.setHeader('Set-Cookie','CSPSESSION=fixture; Path=/');
+            res.end(JSON.stringify({status:{errors:[]},result:{content:req.url.includes('/action/compile')?[]:content,ts:'2026-01-01 00:00:00.000',enc:false},console:[]}));
+        });
+    });
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>{server.closeAllConnections();server.close();});
     const config={iris:{namespace:'TEST'},mcp:{serverName:'iris'}},mcp={mcpServers:{iris:{env:{IRIS_HOST:'127.0.0.1',IRIS_WEB_PORT:String(server.address().port),IRIS_USERNAME:'fixture',IRIS_PASSWORD:'synthetic-only',IRIS_NAMESPACE:'TEST',IRIS_SCHEME:'http'}}}};
     const configFile=path.join(developer.workspaceRoot,'.agents/config/project-env.json'),mcpFile=path.join(developer.workspaceRoot,'.mcp.json');write(configFile,JSON.stringify(config));write(mcpFile,JSON.stringify(mcp));
@@ -93,16 +107,31 @@ test('one schema 2.1 run gates real multi-repo overlays and automatically consum
     transition('deployment','running');
     const execution={workspaceRoot:developer.workspaceRoot,projectRoot:developer.workspaceRoot,runDirectory:run,workItemId:'deployment',environmentAlias:'synthetic-test',configurationFingerprint:'configuration'};
     const deploy=workItem=>new Promise((resolve,reject)=>{const child=require('node:child_process').spawn(process.execPath,[path.resolve(__dirname,'../../plugins/coding-iris-plugin/scripts/iris-tools/compile.js'),'--project-root',developer.workspaceRoot,'--files','src/backend/Smoke.cls','--execute','--work-item',workItem,'--environment-alias','synthetic-test'],{windowsHide:true});let out='',err='';child.stdout.on('data',x=>out+=x);child.stderr.on('data',x=>err+=x);const timer=setTimeout(()=>{child.kill();reject(Error('Synthetic deployment timeout'));},30000);child.on('error',e=>{clearTimeout(timer);reject(e);});child.on('close',code=>{clearTimeout(timer);try{assert.equal(code,0,out+err);resolve(JSON.parse(out));}catch(e){reject(e);}});});
-    await deploy('deployment');transition('deployment','completed');
+    await deploy('deployment');assert.ok(logouts>0);transition('deployment','completed');
     transition('verification','running');
     for(let round=0;round<2;round++){const result=await runAcceptance(profile,{...execution,workItemId:'verification',profileFingerprint:preflight.profileFingerprint});assert.equal(result.status,'scope-passed');}
     transition('verification','completed');transition('cleanup','running');transition('cleanup','completed');
     for(const phase of ['implementation','implementation-ui','review']){transition(`2-${phase}`,'running');transition(`2-${phase}`,'completed');}
     transition('2-deployment','running');const reused=await deploy('2-deployment');assert.ok(reused.reusedOperationId);assert.equal(puts,1);assert.equal(compiles,1);transition('2-deployment','completed');
     transition('2-verification','running');assert.equal((await runAcceptance(profile,{...execution,workItemId:'2-verification',profileFingerprint:preflight.profileFingerprint})).status,'scope-passed');transition('2-verification','completed');transition('2-cleanup','running');transition('2-cleanup','completed');
-    const validation=require('../validation-evidence'),bindings=sourceScopes.map((source,i)=>{const evidenceFile=path.join(f.root,`validation-${i}.json`);validation.record(source.repoRoot,{suite:'synthetic-managed-acceptance',command:'managed compile CLI and acceptance executor',scopes:source.scopes,evidenceFile});return{repoRoot:source.repoRoot,suite:'synthetic-managed-acceptance',evidenceFile};});
-    cli('transition',['--entity','verification','--status','passed','--verification-file',input('validation-bindings.json',bindings)]);cli('transition',['--entity','acceptance','--status','locally-verified']);cli('transition',['--entity','acceptance','--status','acceptance-pending']);
-    const stored=loadManifest(run);assert.equal(stored.schemaVersion,'2.1');assert.equal(stored.night.demands[0].testReceipts.length,2);assert.equal(stored.night.demands[0].sources.length,2);assert.ok(stored.night.demands[0].timingSegments.filter(s=>s.granularity==='stage').every(s=>s.endedAt));assert.equal(stored.acceptance.status,'acceptance-pending');assert.equal(stored.verification.evidenceSnapshots.length,2);
+    const validation=path.resolve(__dirname,'../validation-evidence.js');
+    const bindings=[];
+    const runMocks = id => sourceScopes.forEach((source, index) => {
+        const binding={repoRoot:source.repoRoot,suite:`synthetic-mock-input-${id}`,evidenceFile:path.join(f.root,`validation-${index}.json`)};
+        const expected = source.scopes.includes('Smoke.cls') ? 'original' : 'frontend change under test';
+        const name = `synthetic demand ${id}: reads isolated test code`;
+        const command = `const fs=require('node:fs'); const assert=require('node:assert/strict'); assert.equal(fs.readFileSync('code.txt','utf8').trim(),${JSON.stringify(expected)}); console.log(${JSON.stringify('PASS ' + name)});`;
+        const args = ['run','--repo-root',binding.repoRoot,'--suite',binding.suite,'--evidence-file',binding.evidenceFile,
+            ...source.scopes.flatMap(scope => ['--scope',scope]), '--demand',id,'--case',name,'--',process.execPath,'-e',command];
+        const result=spawnSync(process.execPath,[validation,...args],{encoding:'utf8',windowsHide:true});assert.equal(result.status,0,result.stdout+result.stderr);
+        bindings.push(binding);
+    });
+    const verify=()=>cli('transition',['--entity','verification','--status','passed','--verification-file',input('validation-bindings.json',bindings)]);
+    const locallyVerified=['--entity','acceptance','--status','locally-verified'];
+    runMocks('1');verify();
+    assert.match(cli('transition',locallyVerified,1),/mock self-test execution evidence required for 2-implementation/);
+    runMocks('2');verify();cli('transition',locallyVerified);cli('transition',['--entity','acceptance','--status','acceptance-pending']);
+    const stored=loadManifest(run);assert.equal(stored.schemaVersion,'2.1');assert.equal(stored.night.demands[0].testReceipts.length,2);assert.equal(stored.night.demands[0].sources.length,2);assert.ok(stored.night.demands[0].timingSegments.filter(s=>s.granularity==='stage').every(s=>s.endedAt));assert.equal(stored.acceptance.status,'acceptance-pending');assert.equal(stored.verification.evidenceSnapshots.length,4);
     assert.throws(()=>managed.resolveBinding({projectRoot:developer.workspaceRoot}),/identity required/);
     const another=spawnSync(process.execPath,[path.resolve(__dirname,'../agent-orchestrator.js'),'init','--run-directory',path.join(f.root,'second-run'),'--plan',path.join(f.root,'plan.json')],{encoding:'utf8',windowsHide:true});assert.equal(another.status,1);
 });

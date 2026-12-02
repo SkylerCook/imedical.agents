@@ -9,8 +9,8 @@ implementing -> locally-verified -> acceptance-pending -> accepted
 ```
 
 - `implementing`：仍在分析或修改；任何影响验收范围的继续修改都回到此状态，并使既有验证结论过期。
-- `locally-verified`：目标静态检查、测试或本地构建已完成；它不是用户验收。
-- `acceptance-pending`：Agent 已给出用户可执行的最短验收步骤，等待用户判断。
+- `locally-verified`：已完成当前差异所需的本地检查。业务行为变更须具备[开发自测](testing-protocol.md#需求代码自测)的实跑通过证据。用例失败或环境缺失导致未跑时仍处于 `implementing`，可交接已完成部分及恢复条件。
+- `acceptance-pending`：本地验证已完成，Agent 已给出用户可执行的最短验收步骤和仍需真实环境补验的事项，等待用户判断。
 - `accepted`：仅由用户明确表达“验收通过”“修改完成”“可以收尾”等同义确认后进入，并记录验收依据。
 
 commit、merge、push、部署、远程编译、Verifier 完成 均不得自动产生 `accepted`。
