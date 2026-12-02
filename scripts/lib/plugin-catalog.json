@@ -1532,9 +1532,9 @@
       "directory": "mobile-dev",
       "manifest": {
         "name": "mobile-dev",
-        "version": "0.1.3",
+        "version": "0.2.0",
         "displayName": "移动端开发",
-        "description": "Android 项目开发与日志优先排障，复用项目工具链和设备证据。",
+        "description": "Android 项目开发、日志优先排障和配套 PC 源码交付。",
         "entry": "AGENTS.md",
         "rules": "rules/",
         "references": "references/",
@@ -1556,7 +1556,7 @@
           "为现场旧版移动端建私有仓，并给现场 AI 源码纳管提交提示词"
         ]
       },
-      "manifestHash": "dd5e3abd2535f65426710a513aa24406f8ed626b88ef4698190c835a0739048d"
+      "manifestHash": "7c46d99e6456a8b18d1b107fe5fa0b2fad06985f8d88a5321fe2a38e033ab97e"
     }
   ]
 }

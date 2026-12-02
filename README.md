@@ -700,6 +700,8 @@ guidanceMode（auto/concise/assisted）、executionPath 和 orchestrationMode �
 
 [移动端开发](plugins/mobile-dev/README.md)：Android Java/Kotlin 开发与日志优先排障，运行故障先主动读取设备日志。通过 mobile-dev-init 显式接入；不自动升级项目工具链或部署应用。
 
+配套 PC 源码用 [`$mobile-dev --pcp`](plugins/mobile-dev/skills/mobile-dev/SKILL.md#pc-源码出包) 出更新包。
+
 mobile-dev 提供 mobile-project-repo 建仓入口：复用项目既有约定创建空私有仓，建完交付现场 AI 提交提示词，支持现场旧源码历史未知的纳管分支。
 
 IRIS 远端连接统一入口：[会话管理、既有项目更新与回退](docs/guides/iris-managed-sessions.md)。普通查询正常连接，由管理进程复用和回收；真实宿主回执与服务端资源证据分别验收。

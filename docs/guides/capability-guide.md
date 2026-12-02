@@ -363,7 +363,9 @@ Kotlin 业务需求由日常工作流自动加载 [Kotlin 开发规范](../../pl
 
 mobile-dev 还可处理“检查当前构建环境与变体”“按同类页面实现需求”“核对接口响应到界面状态”“将指定标准功能移入定制仓”。同一日常 skill 按需读取专项流程；WebView/PDA 真机行为单独验收。当前复用已有工具，没有专用环境检查脚本。
 
-使用 [mobile-dev](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md) 处理“现场源码更新了，先合并提交再开始改”。按[离线流程](../../plugins/mobile-dev/references/offline-development.md)核对 `incoming/code/` 的新批次，将确认的增量合入 `src/`，单独提交源码同步后再实施需求。需要打更新交付包时，按[源码更新包流程](../../plugins/mobile-dev/references/verification-delivery.md#离线源码更新交付包)在最新现场基线上合入本次需求差异，并回读核对改前和改后完整源码。交付件集中存放并保留本地，用[离线交付目录规则](../../plugins/mobile-dev/references/verification-delivery.md#离线交付目录)核对 Git 忽略与 Codex 文件发现。
+使用 [mobile-dev](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md) 处理“现场源码更新了，先合并提交再开始改”。按[离线流程](../../plugins/mobile-dev/references/offline-development.md)核对 `incoming/code/` 的新批次，将确认的增量合入 `src/`，单独提交源码同步后再实施需求。
+
+用 `$mobile-dev --pcp` 或「PC 代码出个更新包」交付配套 PC 源码。需要限定范围时用 `$mobile-dev --pcp <需求号或提交范围>`。[出包入口](../../plugins/mobile-dev/skills/mobile-dev/SKILL.md#pc-源码出包)给出基线、交付目录与校验要求。
 
 使用 [mobile-project-repo](../../plugins/mobile-dev/skills/mobile-project-repo/SKILL.md)：“给某项目旧版移动端建 git，源码在现场，建完给现场 AI 提交提示词”。已有平台/归属/命名从项目约定取得；历史未知不阻塞空私有仓创建。预期交付已核验仓库链接与填好目标的提示词；现场提交和推送分开授权。
 

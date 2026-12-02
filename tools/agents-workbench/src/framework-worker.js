@@ -54,6 +54,7 @@ const trustedRuntime = new Map([
   ['62e5738093654d60a5f7bf2b359eb21ed4d04b5f', '9bb08d41a2bc4a5b64cda470b3c3c0fe6eeab1099bdd7ba1998aaf07c7ecb53b'],
   ['5bba50e4f38cf2c70e6502ea3b564f711da32ebe', '9899b293d0b59705d5fb94e29cbf000b9879d2029b8b3b9026e6d4e01194e224'],
   ['b4996c02ad224dc06eda21da9b4f29b1bfc5e8ef', '8151bf2f7665a8cd448ab2fbe43b163c1d775c88f7f1e782111db75172d99e71'],
+  ['3d4ba1a4999ca157c6fb67a28e4c8cda745816fb', '4e1d3d036bcd6a54df8935060ae42fb26eeeec8e1b5630d1c3f8707f3c3dac2c'],
 ]);
 
 function packagedRuntime() {
