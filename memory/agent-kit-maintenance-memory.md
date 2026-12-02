@@ -10,7 +10,7 @@
 
 - demand-delivery-plugin 0.11.0 在推送前检查新标版提交的完整消息，Git 2.54+ 可按仓启用本地钩子。已有批次按原回执接续。 [标版提交格式](../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
 
-- BOS 0.20.0 可按原 SHA 恢复格式有误的历史日志，预览提前拦截无可登记文件的提交。 [代码日志补录](../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)
+- BOS 0.20.1 在普通处理与夜跑的共用入口先按编号查正文，已有充分原文时复用。历史代码日志可按原 SHA 补录，预览拦截无可登记文件的提交。 [需求取证](../plugins/bos-plugin/skills/bos-demand-handle/SKILL.md#需求取证) [代码日志补录](../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)
 
 - 工程配置统一迁移已接入更新器和工作台 0.5.0 源码。作用域、旧来源退场及恢复见[工程配置迁移](../docs/update-agents.md#工程配置迁移)。正式发放以包外记录为准。
 

@@ -1,21 +1,26 @@
 ---
 name: bos-demand-handle
-description: 处理已有 BOS 需求号或正文，复用项目已启用领域能力，按需求范围调查、实现、审查、验证和验收；衔接已授权的提交，标版需求校验成功后准备并按授权补录 BOS 代码更新日志。支持 --night 或自然语言夜跑入口。
+description: 处理已有 BOS 需求，有编号先用 bos-demand-query 读取正文，已有充分原文则复用。按项目领域规范实施和验证。衔接已授权的提交，标版需求校验成功后准备并按授权补录 BOS 代码更新日志。支持 --night 或自然语言夜跑入口。
 ---
 
 # BOS 需求处理
 
 帮助请求（`--help`、查看用法）：先读取[统一帮助协议](../../../../docs/guides/capability-help.md)，按当前定义展示帮助后结束；Overlay 未映射 `docs/` 时先按 `.agents/capability.json` 的 `CapabilityRoot` 定位协议；附带执行参数也不进入业务流程。
 
-按[代码归属协议](../../../../docs/demand-code-ownership.md)处理主子需求及明确无代码条目：验收范围分别记录，共享代码只提交主需求；主子各自日志复用真实主提交，none跳过代码交付阶段并保留原因。先完成该判断，再加载日志配置或索取凭据。
-
-进入通用提交或连续验收前，按[可用性依赖协议](../../../../docs/plugin-availability.md)检查调用方 bos-plugin 的 demand-commit 或 demand-acceptance 阶段；缺口只阻塞对应阶段。
-
 只查详情、待办或历史时使用 [bos-demand-query](../bos-demand-query/SKILL.md)。先有代码再补录标版需求时使用 [bos-demand-entry](../bos-demand-entry/SKILL.md)，不倒转本入口。
 
-读取目标 AGENTS、plugin profile 后执行 [bos-demand workflow](../../../../workflows/bos-demand.workflow.md)，简单需求按其中的串行路径连续处理，领域技能按范围直达，正式协作资料按条件加载。bos-plugin 为 available/disabled 时说明接入缺口，用户明确接入后使用 bos-init；其它领域插件未启用时使用其自身初始化入口，只阻塞依赖该能力的阶段。不因有目录而当作已启用。
+读取目标 AGENTS、plugin profile，确认目标工作区和已有授权。bos-plugin 为 available/disabled 时说明接入缺口，用户明确接入后使用 bos-init。其它领域插件未启用时使用其自身初始化入口，只阻塞依赖该能力的阶段。
 
-输入是当前需求编号、正文或已确认事实，以及目标工作区和原始授权。复用对话中已确认内容，不要求重复提供。普通任务不落盘需求档案；仅用户明确要求交接时调用 task-handoff，正式 run 引用自身状态。
+## 需求取证
+
+普通需求和夜跑共用这一步。制定实施方案或修改业务代码前，先取得需求原文并从中提取验收条件。
+
+1. 已有充分原文或已读证据时，确认属于当前需求且仍适用后直接复用。收到编号或链接但尚无充分依据时，确定编号后按 [bos-demand-query](../bos-demand-query/SKILL.md#通用列表与详情) 使用 `query '{"id":"12345"}'` 只读查详情。标题、摘要和代码线索可用于定位需求。核对返回的需求号和业务结果，读取描述正文，并查看影响实现或验收的图片和附件。
+2. 从正文和相关资料提取验收条件，覆盖用户可见提示、确认分支和适用入口。查询失败或资料缺失时，按[取证流程](../../../../workflows/bos-demand.workflow.md#入口输入与事实)说明缺口并继续独立调查，澄清后再修改依赖缺失条件的部分。
+
+按[代码归属协议](../../../../docs/demand-code-ownership.md)处理主子需求及明确无代码条目。验收范围分别记录，共享代码只提交主需求，主子各自日志复用真实主提交。归属为 `none` 时跳过代码交付阶段并保留原因。先完成该判断，再加载日志配置或索取凭据。
+
+普通需求执行 [bos-demand workflow](../../../../workflows/bos-demand.workflow.md)，简单需求走串行路径，领域技能按范围直达，正式协作资料按条件加载。普通任务在当前上下文保留需求依据，用户明确要求交接时调用 task-handoff，正式 run 引用自身状态。
 
 ## 夜跑入口
 
@@ -33,7 +38,9 @@ description: 处理已有 BOS 需求号或正文，复用项目已启用领域�
 
 新夜跑先按 workflow 集中取得缺失授权并完成真实预检，统一使用一个 schema 2.1 run；运行中挂起权限/能力异常或计划外动作，不发起新授权问题。多编号查询仍逐号执行，连接前提失败后先诊断；具体契约和普通 2.0 兼容见 workflow 引用的决策接口。
 
-实施前按 workflow 的“入口、输入与事实”核对完整标题、描述及媒体，主动读取影响需求理解的截图和附件；不等待用户单独要求看图或分析附件。已有读取证据可复用，关键资料无法读取时按该流程处理缺口。
+## 提交与收尾
+
+进入通用提交或连续验收前，按[可用性依赖协议](../../../../docs/plugin-availability.md)检查调用方 bos-plugin 的 demand-commit 或 demand-acceptance 阶段。缺口只阻塞对应阶段。
 
 先按[日志适用范围](../../references/code-update-log.md#适用范围)核对需求类型，其它类型跳过日志且不列补录待办。标版需求全部实仓提交校验成功后，按 workflow 的“提交后的 BOS 代码更新日志”复用本次实仓、目标 ref 与完整 hash，自动调用 [bos-code-update-log](../bos-code-update-log/SKILL.md) 准备计划。展示具体计划后复用明确的 BOS 补录预授权；普通处理缺少授权时可请求一次，2.1 夜跑缺少启动前授权则保留交接。配置缺失、拒绝或接口失败只保留日志待办，恢复时核对已有结果。
 

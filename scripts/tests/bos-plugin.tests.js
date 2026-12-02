@@ -76,6 +76,7 @@ for (const mode of ['standard', 'overlay', 'overlay-single-shared']) test('plugi
   }
   const handleEntry = path.join(f.context, 'skills/bos-demand-handle/SKILL.md');
   const handleIndex = fs.readFileSync(handleEntry, 'utf8');
+  assert.ok(handleIndex.includes('有编号先用 bos-demand-query 读取正文'));
   assert.ok(handleIndex.includes('校验成功后准备并按授权补录 BOS 代码更新日志'));
   const handlePointer = handleIndex.match(/^source:\s*(.+)$/m)[1].trim();
   const handleSkill = fs.realpathSync(path.resolve(f.project, handlePointer));
@@ -115,6 +116,19 @@ function writeConfig(root) {
   write(file, '\uFEFF// Private fixture\r\n' + json.replace('\n', '\n  /* Keep the sections independent. */\n').replace(/\n/g, '\r\n') + '\r\n');
   return file;
 }
+test('BOS handle exposes demand intake before unattended routing', () => {
+  const skill = 'plugins/bos-plugin/skills/bos-demand-handle/SKILL.md';
+  const handle = read(skill);
+  const intakeStart = handle.indexOf('\n## 需求取证');
+  const nightStart = handle.indexOf('\n## 夜跑入口');
+  assert.ok(intakeStart >= 0 && intakeStart < nightStart);
+  const intake = handle.slice(intakeStart, nightStart);
+  const queryTarget = intake.match(/\]\(([^)#]+\/bos-demand-query\/SKILL\.md)(?:#[^)]+)?\)/);
+  assert.ok(queryTarget, 'demand intake must link to the query capability');
+  assert.ok(fs.existsSync(path.resolve(repo, path.dirname(skill), queryTarget[1])));
+  assert.match(intake, /bos-demand\.workflow\.md#入口输入与事实\)/);
+});
+
 test('BOS workflow delegates lifecycle, domains and authorization without a second state store', () => {
   const workflow = read('workflows/bos-demand.workflow.md');
   for (const marker of ['taskKind=business-demand','standard-change.workflow.md','delivery-lifecycle.md','task-handoff/SKILL.md','iris-coding/SKILL.md','demand-commit/SKILL.md','acceptance-pending','accepted','serial','Coordinator']) assert.ok(workflow.includes(marker), marker);

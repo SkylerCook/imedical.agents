@@ -240,7 +240,7 @@
       "directory": "bos-plugin",
       "manifest": {
         "name": "bos-plugin",
-        "version": "0.20.0",
+        "version": "0.20.1",
         "displayName": "BOS Demand Plugin",
         "description": "跨技术栈的 BOS 只读查询、需求处理、标版补录、代码更新日志与通用提交衔接。",
         "entry": "AGENTS.md",
@@ -325,7 +325,7 @@
           }
         ]
       },
-      "manifestHash": "eac662b6176ac9993eb6229bb710a5c21b398d096b6a9f414763558dc403e946"
+      "manifestHash": "2fe4d73b37d6b29a3666d9598774e22953c9bddb15084cbd3bda3907a995d0bb"
     },
     {
       "directory": "codegraph-query",
