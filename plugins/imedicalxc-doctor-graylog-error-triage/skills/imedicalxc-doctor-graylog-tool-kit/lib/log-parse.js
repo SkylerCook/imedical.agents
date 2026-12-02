@@ -44,7 +44,9 @@ function messageTemplate(msg) {
   t = t.replace(/\b\d{4}-\d{2}-\d{2}[T ][\d:.]+/g, '<ts>');
   t = t.replace(/\b0x[0-9a-f]+\b/gi, '<hex>');
   t = t.replace(/'[^']*'/g, "'<s>'").replace(/"[^"]*"/g, '"<s>"');
-  t = t.replace(/\b\d+\b/g, '<n>');
+  // 业务单号常与字母连写（如处方号 IP202612020000098），\b\d+\b 匹配不到连写数字，
+  // 同一报错会按单号各成一簇；数字统一按值归一
+  t = t.replace(/\d+/g, '<n>');
   return t.trim().slice(0, 300);
 }
 
