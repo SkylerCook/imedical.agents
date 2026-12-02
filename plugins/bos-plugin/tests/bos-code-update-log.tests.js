@@ -212,3 +212,46 @@ test('success requires HTTP 2xx and every ResultCode; errors are redacted and re
   await assert.rejects(log.submit(input, config, async () => { throw Error(config.token); }), e => !e.message.includes(config.token));
   const success = await log.submit(input, config, response({ ResultCode: '000', ResultMsg: config.token })); assert.ok(!JSON.stringify(success).includes(config.token));
 });
+
+test('structured submission outcomes preserve the distinction between refusal and unknown writes', async t => {
+  const f = fixture(t), dir = repo(f.root), hash = commit(dir, 'example.txt', 'one\n', message());
+  const json = JSON.stringify({ select: [{ repo: dir, ref: 'refs/heads/dev', hash }] });
+  const args = ['submit', json, '--confirm', '--json-errors'];
+  let requests = 0;
+  async function run(outcome, response) {
+    const result = await log.main(args, { env: f.env, fetchImpl: async () => { requests++; return response(); } });
+    assert.equal(result.outcome, outcome);
+    assert.equal(result.phase, 'submit');
+    assert.ok(!JSON.stringify(result).includes(config.token));
+    return result;
+  }
+  const reply = (status, body) => () => ({ ok: status === 200, status, json: async () => body });
+
+  const malformed = await log.main(['submit', '{', '--confirm', '--json-errors'], { env: f.env });
+  assert.equal(malformed.outcome, 'not-attempted');
+  assert.equal(malformed.phase, 'preflight');
+  assert.equal(malformed.submitted, false);
+  const preview = await log.main(['submit', json, '--json-errors'], { env: f.env, fetchImpl: () => { throw Error('unexpected write'); } });
+  assert.equal(preview.outcome, 'not-attempted');
+  const cli = spawnSync(process.execPath, [require.resolve('../scripts/bos-code-update-log'), 'submit', '{', '--confirm', '--json-errors'], { encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.equal(cli.stderr, '');
+  assert.equal(JSON.parse(cli.stdout).outcome, 'not-attempted');
+
+  const refused = await run('rejected', reply(403, { Message: 'denied ' + config.token }));
+  assert.equal(refused.httpStatus, 403);
+  assert.equal(refused.submitted, false);
+  const business = await run('rejected', reply(200, { ResultCode: '101' }));
+  assert.deepEqual(business.resultCodes, ['101']);
+  const mixed = await run('unknown', reply(200, [{ ResultCode: '000' }, { ResultCode: '101' }]));
+  assert.equal(Object.hasOwn(mixed, 'submitted'), false);
+  await run('unknown', reply(500, {}));
+  await run('unknown', reply(200, { ResultMsg: 'missing code' }));
+  await run('unknown', () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('not JSON'); } }));
+  await run('unknown', () => { throw new DOMException('timed out', 'TimeoutError'); });
+  await run('unknown', () => { throw new Error('disconnected'); });
+  const success = await run('succeeded', reply(200, { ResultCode: '000' }));
+  assert.equal(success.submitted, true);
+  assert.deepEqual(success.resultCodes, ['000']);
+  assert.equal(requests, 9);
+});

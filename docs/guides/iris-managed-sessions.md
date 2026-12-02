@@ -79,6 +79,10 @@ node .agents/scripts/iris-remote.js reconcile-session --project-root . --token <
 
 coding 0.27.2 将固定 vendor 的两种执行工具在临时载体 PUT 阶段明确返回的 HTTP 405 识别为拒绝，保留原错误，不生成未知写风险。匹配工具、错误码和阶段，不将任意错误文本中的 405 视为未执行证明；超时、编译/执行中的未知结果仍保护。Cookie 异常退役会话，写风险由发送状态及响应决定，身份告警本身不另建风险。
 
+固定 vendor 的 `iris_compile` 和 `iris_doc` 上传返回结构化 `COMPILE_TIME_EXEC_BLOCKED` 时，保留工具拒绝响应，该请求不登记未知目标写入。按名编译可在拒绝前读取待编译源码或依赖。超时、断连、工具执行阶段错误及不符合拒绝契约的响应按原不确定写入流程处理。连接身份已失效时仍按会话退出回执处理。
+
+编译期门禁沿 [vendor 的受管约定](https://github.com/intersystems-community/iris-agentic-dev/blob/v1.7.1/docs/connecting.md#compile-time-gate)开启。当前受测接口提供连接或启动级策略，暂无单次编译许可。被拒绝时保留目标、阶段和错误码交给现有授权流程处理。将来评估单次许可时，以执行端核验环境、命名空间、明确目标、源码和编译期依赖的完整绑定为前提，覆盖 include 与可能随编译更新的父类。许可须一次性消费，依赖漂移、权限变化或重复请求时拒绝，并能验证同一连接相邻请求仍受默认策略保护。保持共享连接配置及默认门禁，原请求不转到其他通道。
+
 受管恢复读取修复（coding 0.27.1）：direct SFTP 部署将当前工作区及需求类型传入 CSP 编译；显式 `inspect/read` 在 managed-single-session 且资格 pending 时只允许声明文档的 GET 和自身注销。该入口保留共享阻断、当前 token、死 owner 与写结果核实，不接受普通写入，也不自动清锁或重放。更新需同时取得 owner 及根 scripts，保留私有配置和历史恢复资料；无需迁移。
 
 工具诊断补齐：正常测试断言失败继续返回原结果；JSON-RPC 无效参数/方法及明确 namespace 不存在的拒绝不触发未知写阻断。其它未知执行错误继续阻断，并经 IPC、原生 MCP 和 CLI --json 向原调用方保留工具响应与错误码；响应正文不写会话协调文件。共享实例仍串行执行，普通失败与仅注销未确认不再永久封锁全池；未知写按目标范围隔离，影响不明的脚本保留 namespace 写保护，只读诊断与无冲突操作继续。

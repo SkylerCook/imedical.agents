@@ -48,7 +48,10 @@ function backendAdapter(conn,{context,client}={}){
    await client.writeDocument(f.remotePath,Buffer.from(f.content),{ts});
    versions.delete(f.remotePath);
   },
-  async compile(files){const r=csp.validateResponse(await client.compile(files.map(f=>f.remotePath)));if(r.status!=='compiled')guard.stop('compile-failed',{compilation:r});return r;},
+  async compile(files){
+   const targets=files.map(f=>f.remotePath),r=csp.validateResponse(await client.compile(targets),targets);
+   if(r.status!=='compiled')guard.stop('compile-failed',{compilation:r});return r;
+  },
   markUnknown:reason=>client.markUnknown(reason),close:()=>client.close()
  };
 }
@@ -118,7 +121,14 @@ function atelierFrontendAdapter(a,config,mcp,context){
   },
   async compile(files){
    const startedCompile=performance.now();
-   try{const targets=files.filter(file=>/\.csp$/i.test(file.remotePath));if(targets.length){const result=csp.validateResponse(await client.compile(targets.map(file=>file.remotePath)));if(result.status!=='compiled')guard.stop('compile-failed');return result;}}
+   try{
+    const targets=files.filter(file=>/\.csp$/i.test(file.remotePath)).map(file=>file.remotePath);
+    if(targets.length){
+     const result=csp.validateResponse(await client.compile(targets),targets);
+     if(result.status!=='compiled')guard.stop('compile-failed',{compilation:result});
+     return result;
+    }
+   }
    finally{timings.compileMs=Math.round(performance.now()-startedCompile);}
   }
  };
@@ -215,7 +225,7 @@ function frontendAdapter(a,config,mcp,context){
    return await call({mode:'put',remotePath:f.remotePath,localPath,expected:f.expected,sha256:guard.hash(f.bytes)});},
   async compile(){
       const started=performance.now();
-      try{if(plan.documents.length){const r=csp.validateResponse(await compileClient.compile(plan.documents));if(r.status!=='compiled')guard.stop('compile-failed',{compilation:r});return r;}}
+      try{if(plan.documents.length){const r=csp.validateResponse(await compileClient.compile(plan.documents),plan.documents);if(r.status!=='compiled')guard.stop('compile-failed',{compilation:r});return r;}}
       finally{timings.compileMs=Math.round(performance.now()-started);}
   },
   markUnknown:reason=>{if(owner)owner.markUnknown(reason);else compileClient?.markUnknown(reason);},

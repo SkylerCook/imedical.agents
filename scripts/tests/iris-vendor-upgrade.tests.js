@@ -41,7 +41,7 @@ async function fixture(t,{env={},toml}={}) {
   });
   await client.request('initialize',{protocolVersion:'2024-11-05',capabilities:{},clientInfo:{name:'upgrade-test',version:'1'}});client.notify('notifications/initialized',{});
   const call=async(name,args)=>client.request('tools/call',{name,arguments:args});
-  return {client,call,seen,documents,port:server.address().port};
+  return {client,call,seen,documents,root,port:server.address().port};
 }
 
 test('upgraded vendor uploads and compiles a routine, then recompiles its stored source',options,async t=>{
@@ -62,10 +62,44 @@ test('upgraded vendor refuses compile-time execution and invalid namespace befor
   const before=seen.length;
   const content='Class Fixture.Gate Extends %RegisteredObject\n{\nParameter P = {$Increment(^Fixture)};\n}';
   const blocked=await call('iris_doc',{mode:'put',name:'Fixture.Gate.cls',content,compile:true,namespace:'TEST'});
-  assert.equal(blocked.result?.isError,true);assert.match(JSON.stringify(blocked),/COMPILE_TIME_EXEC_BLOCKED/);
+  assert.equal(blocked.result?.isError,true);
+  assert.equal(extractToolText(blocked).success, false);
+  assert.equal(extractToolText(blocked).error_code, 'COMPILE_TIME_EXEC_BLOCKED');
   const invalid=await call('iris_query',{query:'SELECT 1',mode:'read',namespace:"TEST')"});
   assert.match(JSON.stringify(invalid),/INVALID_NAMESPACE/);
   assert.equal(seen.length,before,'Rejected source and parameters must issue no HTTP request');
+});
+
+test('upgraded vendor checks local source before uploading or compiling a target', options, async t => {
+  const {call, seen, documents, root} = await fixture(t);
+  const source = path.join(root, 'Fixture.FileGate.cls');
+  fs.writeFileSync(source, 'Class Fixture.FileGate Extends %RegisteredObject\n{\nParameter P = {$Increment(^Fixture)};\n}');
+  const before = seen.length;
+  const blocked = await call('iris_compile', {target: source, namespace: 'TEST'});
+  assert.equal(blocked.result?.isError, true);
+  assert.equal(extractToolText(blocked).success, false);
+  assert.equal(extractToolText(blocked).error_code, 'COMPILE_TIME_EXEC_BLOCKED', JSON.stringify(blocked));
+  assert.equal(seen.length, before);
+  assert.equal(documents.size, 0);
+});
+
+test('upgraded vendor checks stored source before compiling a named target', options, async t => {
+  const {call, seen, documents} = await fixture(t);
+  const name = 'Fixture.StoredGate.cls';
+  const content = [
+    'Class Fixture.StoredGate Extends %RegisteredObject', '{',
+    'Parameter P = {$Increment(^Fixture)};', '}'
+  ];
+  documents.set(name, content);
+  const before = seen.length;
+  const blocked = await call('iris_compile', {target: name, namespace: 'TEST'});
+  assert.equal(blocked.result?.isError, true);
+  assert.equal(extractToolText(blocked).success, false);
+  assert.equal(extractToolText(blocked).error_code, 'COMPILE_TIME_EXEC_BLOCKED', JSON.stringify(blocked));
+  const reads = seen.slice(before);
+  assert.ok(reads.some(request => request.method === 'GET' && request.url.includes('/doc/' + name)));
+  assert.ok(reads.every(request => request.method === 'GET'), 'Refusal must stop before uploading or compiling the target');
+  assert.deepEqual([...documents], [[name, content]]);
 });
 
 test('upgraded vendor reports untrusted workspace write settings without opening the launch gate',options,async t=>{

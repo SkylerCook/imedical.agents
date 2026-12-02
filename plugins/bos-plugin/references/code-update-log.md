@@ -107,6 +107,17 @@ node <脚本绝对路径> submit '{"select":[{"repo":"<实仓路径>","ref":"ref
 
 拒绝重定向。HTTP 2xx 且响应对象或非空数组中的每个 `ResultCode` 均为 `000` 才报告成功；非 JSON、缺失结果码、任一失败码均失败。错误与成功结果中的已知 token 脱敏。超时/连接异常不自动重试，可能已有服务端写入，先核对再决定。
 
+`submit --json-errors` 为交付工具提供可解析的 JSON，失败仍返回非零退出码。默认 CLI 保持现有输出。
+
+| `phase` | `outcome` | 下一步 |
+| --- | --- | --- |
+| `preflight` | `not-attempted` | 本次没有发请求。修正本地输入，或沿用已核实的 `alreadySubmitted` 历史回执。 |
+| `submit` | `rejected` | HTTP 401/403 或单项明确业务拒绝。按返回原因处理，保存已取得的证据。 |
+| `submit` | `unknown` | 接口结果无法确定。先按需求、项目及提交回读。混合成功/失败的多项响应同样先核对。 |
+| `submit` | `succeeded` | 用 `submitted: true` 和 `resultCodes` 记录精确回执。 |
+
+拒绝或未知结果包含已取得的 `httpStatus` 或 `resultCodes`，错误说明已脱敏。未知结果省略 `submitted`，避免把未收到回执误记为未写入。
+
 ## 与上游的差异与验证范围
 
 保留上游字段映射和数字需求提交格式。上游编辑器设置改为按技能分段的仓外共享文件；选择范围由明确实仓 repo/ref/hash 决定，必须满足实仓门禁，不限制是否已推送；确认通过 `--confirm`；超时统一 30000ms；多仓不同说明全部保留；提交后不询问或执行 push。

@@ -240,7 +240,7 @@
       "directory": "bos-plugin",
       "manifest": {
         "name": "bos-plugin",
-        "version": "0.20.1",
+        "version": "0.21.0",
         "displayName": "BOS Demand Plugin",
         "description": "跨技术栈的 BOS 只读查询、需求处理、标版补录、代码更新日志与通用提交衔接。",
         "entry": "AGENTS.md",
@@ -325,7 +325,7 @@
           }
         ]
       },
-      "manifestHash": "2fe4d73b37d6b29a3666d9598774e22953c9bddb15084cbd3bda3907a995d0bb"
+      "manifestHash": "dfc12fb945d5edc9f6cdcb0c099d6b50f5d04a92efd738c2a3b85c399b10bc1c"
     },
     {
       "directory": "codegraph-query",
@@ -365,7 +365,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.35.6",
+        "version": "0.35.7",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -551,7 +551,7 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "1a7716ebbea5ba061bffc271eeda79f7428e1bc3b25a3c1a39afa55240ed7852"
+      "manifestHash": "0d0ce44e9df8c0d401aa6724eb54c8bb787223b5c0ce042b83799acdcd2887a3"
     },
     {
       "directory": "demand-clarification-plugin",
@@ -570,7 +570,7 @@
       "directory": "demand-delivery-plugin",
       "manifest": {
         "name": "demand-delivery-plugin",
-        "version": "0.12.0",
+        "version": "0.13.0",
         "displayName": "Demand Delivery Plugin",
         "description": "跨技术栈的需求提交，支持 project 显式无编号提交，以及连续人工验收、逐号交付恢复。",
         "entry": "AGENTS.md",
@@ -605,7 +605,7 @@
           }
         ]
       },
-      "manifestHash": "8c996136c376547253afb6d4c9e684d2f05ed3109993dfa32a9c0ddc2ca31205"
+      "manifestHash": "b8449b54f1747550809c258195334020701ba31886d749f00e078d57418f2fc7"
     },
     {
       "directory": "document-generation-plugin",
@@ -680,7 +680,7 @@
             "script": "scripts/migrate-runtime-settings.ps1"
           }
         ],
-        "version": "0.3.20",
+        "version": "0.3.21",
         "displayName": "IRIS I18N Plugin",
         "description": "Reusable i18n agent workflows for IRIS/ObjectScript/CSP/HISUI projects.",
         "entry": "AGENTS.md",
@@ -788,7 +788,7 @@
           "vendor/hisui"
         ]
       },
-      "manifestHash": "0642705c102e358ccb4d39478d73d0ddbd25f0361c03f318fedc9ae8d9092693"
+      "manifestHash": "e09a5a1f1c0fc8ca8966f5456f0e364e5266ae059fc4e4cd6b610b1d760ced92"
     },
     {
       "directory": "imedical-ui",
@@ -1477,7 +1477,7 @@
       "directory": "iris-ui",
       "manifest": {
         "name": "iris-ui",
-        "version": "0.5.1",
+        "version": "0.5.2",
         "displayName": "IRIS CSP＋HISUI 适配",
         "description": "将 imedical-ui 公司规范落实到 IRIS CSP＋HISUI，核对公共接入、布局与初始化、多主题及技术证据；复用既有编码和部署能力。",
         "entry": "AGENTS.md",
@@ -1526,7 +1526,7 @@
           "核对多主题适配并记录技术验证与人工验收缺口"
         ]
       },
-      "manifestHash": "943a2dd8c3e6d747fdbbf0adff3625892c14b9393ad9fdbd1945288ae2096e03"
+      "manifestHash": "87514d67c94f805e2eae9bca604e0792eca53b03ab00995409d83322692e1d8f"
     },
     {
       "directory": "mobile-dev",

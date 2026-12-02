@@ -58,7 +58,7 @@ UI 信号包括标注/原型还原、布局/滚动/尺寸、字体/颜色/边框
 | `available`、`disabled` 或 profile 缺失 | 直接修改已有翻译 helper/key | 不猜测 helper 语义；能保持原稳定 key 时保持，无法完成时停止并提示初始化插件或确认项目规则 |
 | `available`、`disabled` 或 profile 缺失 | 明确 i18n 需求 | 停止并提示读取 `.agents/plugins/i18n-iris-plugin/skills/i18n-project-init/SKILL.md` |
 
-门禁命中且插件为 `enabled` 时，最终验证必须按 i18n profile 中的 JavaScript helper 名称，对全部触碰的 JS/CSP 文件运行：
+门禁命中且插件为 `enabled` 时，在最终 diff 后、本地验证完成和提交人工验收之前，按 i18n profile 中的 JavaScript helper 名称检查本次新增及修改的全部 JS/CSP：
 
 ```powershell
 node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `
@@ -67,7 +67,7 @@ node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `
   --placeholder-helper '$trans'
 ```
 
-多个文件重复传入 `--file`。命令只做静态读取；退出码 `1` 表示发现动态翻译 key，退出码 `2` 表示参数或文件读取错误，两者都必须停止。不得因为原代码使用某个 helper，就跳过对重构后 key 稳定性的重新判断。
+多个文件重复传入 `--file`。命令只做静态读取。退出码 `1` 表示发现动态翻译 key，退出码 `2` 表示参数或文件读取错误。修正后重跑，取得退出码 `0` 再提交人工验收。将检查结果和覆盖文件放入现有验证证据，后续文件内容变化时重跑对应检查。已有 helper 的重构同样核对 key 稳定性。
 
 ## 编码策略
 

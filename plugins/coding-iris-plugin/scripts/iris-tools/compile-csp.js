@@ -42,14 +42,30 @@ function connection(config, mcp) {
     path: '/api/atelier/v1/' + encodeURIComponent(env.IRIS_NAMESPACE) + '/action/compile?flags=cuk&source=0',
     rejectUnauthorized: tls !== 'false', auth: env.IRIS_USERNAME + ':' + env.IRIS_PASSWORD};
 }
-function validateResponse(response) {
+function validateResponse(response, documents = []) {
   if (!response || !Array.isArray(response.status?.errors) || !Array.isArray(response.result?.content) || !Array.isArray(response.console)) {
     throw new Error('Incomplete Atelier response; outcome unknown');
   }
   const failedDocuments = response.result.content.filter(item => item?.status && item.status !== 'OK');
   const errors = [...response.status.errors, ...failedDocuments.map(item => ({document: item.name, status: item.status}))];
   if (response.status.summary) errors.push({summary: response.status.summary});
-  return {status: errors.length ? 'compile-failed' : 'compiled', errors, console: response.console};
+  const consoleLines = response.console.filter(line => typeof line === 'string')
+    .flatMap(line => line.split(/\r?\n/).map(part => part.trim()));
+  const messages = new Set(consoleLines);
+  const finished = !errors.length && consoleLines.some(line => /^Compilation finished successfully(?:\s|[.!]|$)/.test(line));
+  const failedNames = new Set(failedDocuments.map(item => item.name));
+  const documentOutcomes = [...new Set(documents)].map(document => {
+    if (failedNames.has(document)) return {document, outcome: 'failed'};
+    if (/\.cls$/i.test(document)) {
+      const className = document.slice(0, -4);
+      const skipped = messages.has(`Class ${className} is up-to-date.`);
+      const generated = messages.has(`Compiling class ${className}`);
+      if (skipped && !generated) return {document, outcome: 'up-to-date'};
+      if (finished && generated && !skipped) return {document, outcome: 'regenerated'};
+    }
+    return {document, outcome: 'unverified'};
+  });
+  return {status: errors.length ? 'compile-failed' : 'compiled', errors, console: response.console, documentOutcomes};
 }
 async function compile(options, deployment, timeoutMs = 60000, remoteOptions = {}) {
   require('../../../../scripts/lib/iris-remote-operations').assertRemoteAllowed(remoteOptions.context || {});
@@ -64,7 +80,7 @@ async function compile(options, deployment, timeoutMs = 60000, remoteOptions = {
   });
   let failure, output;
   try {
-    const result = validateResponse(await client.compile(deployment.documents));
+    const result = validateResponse(await client.compile(deployment.documents), deployment.documents);
     output = {...deployment, ...result, elapsedMs: Math.round(performance.now() - start)};
     return output;
   } catch (error) {

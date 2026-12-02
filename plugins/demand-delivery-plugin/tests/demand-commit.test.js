@@ -480,6 +480,36 @@ function replan(previous, attempt) {
   previous.projectRoot).stdout);
 }
 
+test('refresh check preserves NUL paths and blocks upstream changes reverted before pull', () => {
+  const f = withUpstream();
+  fs.writeFileSync(path.join(f.root, 'target.txt'), 'planned local bytes\n');
+  const planned = noIdPlan(f.root);
+  const baseline = fs.readFileSync(path.join(f.actor, 'target.txt'));
+  fs.writeFileSync(path.join(f.actor, 'target.txt'), 'upstream touched target\n');
+  fs.writeFileSync(path.join(f.actor, '旧 路径.txt'), 'incoming rename source\n');
+  actorCommit(f, 'touch the plan and add a file');
+  fs.writeFileSync(path.join(f.actor, 'target.txt'), baseline);
+  git(f.actor, ['mv', '旧 路径.txt', '新 路径.txt']);
+  actorCommit(f, 'restore the same base and rename the file');
+  const applied = runCli(['apply', '--plan', planned.planPath, '--confirm-commit', '--verify'], f.root, true);
+  assert.equal(applied.status, 3, applied.stderr);
+  const original = fs.readFileSync(planned.planPath);
+  const report = runCli(['refresh-check', '--plan', planned.planPath], f.root, true);
+  assert.equal(report.status, 1, report.stderr);
+  const result = JSON.parse(report.stdout);
+  assert.deepEqual(result.repositories[0].planOverlap, ['target.txt']);
+  assert.deepEqual(result.repositories[0].localOverlap, ['target.txt']);
+  assert.deepEqual(result.repositories[0].commits.map(entry => entry.paths.sort()), [
+    ['target.txt', '旧 路径.txt'], ['target.txt', '新 路径.txt', '旧 路径.txt'],
+  ]);
+  assert.ok(result.repositories[0].issues.includes('upstream-touched-planned-files'));
+  assert.deepEqual(fs.readFileSync(planned.planPath), original);
+  git(f.root, ['commit', '--allow-empty', '-m', 'later unrelated local HEAD']);
+  const drift = runCli(['refresh-check', '--plan', planned.planPath], f.root, true);
+  assert.equal(drift.status, 1, drift.stderr);
+  assert.ok(JSON.parse(drift.stdout).repositories[0].issues.includes('head-differs-from-pull-result'));
+});
+
 test('no-id upstream refresh retains unnumbered identity and resumes without pushing', () => {
   const f = withUpstream();
   fs.writeFileSync(path.join(f.root, 'target.txt'), 'early development\n');

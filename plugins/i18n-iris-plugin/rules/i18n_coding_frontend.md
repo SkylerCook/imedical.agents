@@ -58,7 +58,7 @@ $g(PageLogicObj.shortcutKey + " 键打开模板维护")
 $trans("{0} 键打开模板维护", PageLogicObj.shortcutKey)
 ```
 
-修改前和最终 diff 后，对全部触碰的 JS/CSP 文件运行只读检查器；helper 名称取自 `.agents/config/i18n_project_profile.md`：
+修改前检查已有文件，最终 diff 后检查本次新增和修改的全部 JS/CSP。人工验收前取得最终文件的检查结果。helper 名称取自 `.agents/config/i18n_project_profile.md`：
 
 ```powershell
 node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `
@@ -123,7 +123,9 @@ datagrid / treegrid 列头规则：
 $.messager.alertSrcMsg("提示", $trans("还有 {0} 条记录待处理", count));
 ```
 
-后端返回的正文可直接传给 `alertSrcMsg`，前端新增的固定前缀单独用静态 helper 翻译。静态标题按控件自身的翻译行为处理。其他消息入口及 HTML 文案见 [HISUI 消息正文](i18n_hisui_widget_index.md#消息正文)。
+从响应组装处确认正文来源。已翻译或已填参的正文按上例展示。接口返回原始页面文案时，先用项目当前的页面翻译入口查译文，例如 `$.hisui.getTrans(result.msg)`，再按文本转义后传给 `alertSrcMsg`。缺译文时保留源文案。动态插入的业务值及标识符按原值展示，固定前缀用静态 helper 单独翻译。静态标题沿用控件自身的翻译行为。其他消息入口及 HTML 文案见 [HISUI 消息正文](i18n_hisui_widget_index.md#消息正文)。
+
+按实际响应对照语言可用、缺译文回退、已翻译或已填参正文，以及含 HTML 字符的值。接口只透传 `msg` 时，验证翻译命中一次，正文以文本渲染。
 
 ## CSS
 
