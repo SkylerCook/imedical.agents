@@ -1,6 +1,6 @@
 {
   "name": "demand-clarification-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "需求澄清",
   "description": "复用需求基线澄清业务变更并支持受管派发。",
   "entry": "AGENTS.md",

@@ -557,20 +557,20 @@
       "directory": "demand-clarification-plugin",
       "manifest": {
         "name": "demand-clarification-plugin",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "displayName": "需求澄清",
         "description": "复用需求基线澄清业务变更并支持受管派发。",
         "entry": "AGENTS.md",
         "skills": "skills/",
         "dependencies": []
       },
-      "manifestHash": "264cc3a18fce0dcefa2737ced01d0c830caa068f9718514ea263e54ad9d784ad"
+      "manifestHash": "5c9ab9713795db6479a282f215de2c61654a2f58c90e1cba708e3b32a643554e"
     },
     {
       "directory": "demand-delivery-plugin",
       "manifest": {
         "name": "demand-delivery-plugin",
-        "version": "0.13.0",
+        "version": "0.13.1",
         "displayName": "Demand Delivery Plugin",
         "description": "跨技术栈的需求提交，支持 project 显式无编号提交，以及连续人工验收、逐号交付恢复。",
         "entry": "AGENTS.md",

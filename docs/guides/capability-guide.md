@@ -44,6 +44,7 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 | 我想做什么 | 推荐入口 | 应提供的信息 |
 |---|---|---|
 | 开工前核对哪些行为要改、哪些要保留 | [demand-clarify](#demand-clarification-plugin) | 原始需求或 BOS 编号，已有的业务约定和用户补充说明 |
+| 明确要求按高影响调查一条需求 | [demand-impact-analysis](#demand-clarification-plugin) | 已确认的改动和希望保留的行为，现有任务或源码入口 |
 | 初始化 BOS 个人配置或接入项目 | [bos-init](#bos-plugin) | 明确个人初始化或目标项目接入；凭据只在仓外配置中填写 |
 | 查询 BOS 待办、历史或详情 | [bos-demand-query](#bos-plugin) | 查询模式或需求编号，按需补充日期和筛选条件 |
 | 处理已有 BOS 需求 | [bos-demand-handle](#bos-plugin) | 需求编号或充分正文、目标工程和操作范围 |
@@ -90,6 +91,8 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 ## demand-clarification-plugin
 
 可以请求：“列表要增加按科室筛选。请先核对不选科室时的查询范围，列出验收例。” [demand-clarify](../../plugins/demand-clarification-plugin/skills/demand-clarify/SKILL.md) 会从原需求和现有查询入口核对默认范围，在当前任务里列出要保留的行为，以及选择科室和不选科室时各应看到什么。若还想调整默认范围，会单列为待确认的业务变化。
+
+需要独立影响调查时，可说「$demand-impact-analysis，调查调整一类工单的分派范围，其他工单保持原状」，或明确说「这条按高影响走」。[demand-impact-analysis](../../plugins/demand-clarification-plugin/skills/demand-impact-analysis/SKILL.md) 沿真实写入和消费路径找反例，给出最小范围和验收例。有既有任务时把证据和用例补入同一份需求基线，独立调用直接给调查结论。
 
 ## demand-delivery-plugin
 
