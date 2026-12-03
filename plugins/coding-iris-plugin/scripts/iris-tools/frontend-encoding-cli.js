@@ -9,16 +9,25 @@ async function main(argv) {
     const command = argv.shift();
     if (!command || command === '--help') {
         console.log('frontend-encoding-cli.js probe --project-root <root> --files <workspace-relative-frontend-files...>\nfrontend-encoding-cli.js confirm --project-root <root> --source <encoding> --target <encoding> --confirm\nconfirm records an already obtained developer decision once for this target.');
-        console.log('frontend-encoding-cli.js check --project-root <root> --files <files...>\nfrontend-encoding-cli.js inspect --files <raw-files...>\nfrontend-encoding-cli.js convert --file <source> --source utf8|gbk|gb2312|gb18030 --target <encoding> --output <new-file>\ncheck requires confirmed server configuration before editing; inspect only reports byte-compatible candidates. convert never overwrites a file.');
+        console.log('frontend-encoding-cli.js check --project-root <root> --files <files...> [--edit-baseline-out <new-temp-file> | --edit-baseline-in <temp-file>]\nfrontend-encoding-cli.js inspect --files <raw-files...>\nfrontend-encoding-cli.js convert --file <source> --source utf8|gbk|gb2312|gb18030 --target <encoding> --output <new-file>\ncheck requires confirmed server configuration before editing; inspect only reports byte-compatible candidates. convert never overwrites a file.');
         return;
     }
     const options = {files: [], projectRoot: process.cwd()};
-    const names = {'--project-root':'projectRoot','--file':'file','--source':'source','--target':'target','--output':'output'};
+    const names = {'--project-root':'projectRoot','--file':'file','--source':'source','--target':'target','--output':'output',
+        '--edit-baseline-out':'editBaselineOut','--edit-baseline-in':'editBaselineIn'};
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--confirm') options.confirm = true;
         else if (argv[i] === '--files') { while (argv[i+1] && !argv[i+1].startsWith('--')) options.files.push(argv[++i]); }
-        else if (names[argv[i]] && argv[i+1] && !argv[i+1].startsWith('--')) options[names[argv[i]]] = argv[++i];
+        else if (Object.hasOwn(names,argv[i]) && argv[i+1] && !argv[i+1].startsWith('--')) {
+            const property = names[argv[i]];
+            if (property.startsWith('editBaseline') && Object.hasOwn(options,property)) throw new Error('invalid-edit-baseline-options');
+            options[property] = argv[++i];
+        }
         else throw new Error('unsupported-encoding-option');
+    }
+    const editBaseline = options.editBaselineOut || options.editBaselineIn;
+    if (editBaseline && (command !== 'check' || options.editBaselineOut && options.editBaselineIn)) {
+        throw new Error('invalid-edit-baseline-options');
     }
     if (command === 'probe') {
         if (!options.files.length) throw new Error('encoding-files-required');
@@ -75,6 +84,10 @@ async function main(argv) {
     if (!['check','inspect'].includes(command) || !options.files.length) throw new Error('encoding-files-required');
     const context = command === 'check' ? resolveWorkspaceContext(options.projectRoot) : null;
     if (context && workspaceContextBlockers(context).length) throw new Error('invalid-workspace-context');
+    if (editBaseline) {
+        console.log(JSON.stringify(require('./frontend-edit-format').check(context, options)));
+        return;
+    }
     const results = options.files.map(file => {
         const filename = path.resolve(options.projectRoot,file);
         if (!context) return {file,...encoding.inspect(fs.readFileSync(filename))};

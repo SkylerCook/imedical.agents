@@ -307,13 +307,13 @@ MCP helper 的 `tools` / `call` 已包含配置检查，已知参数可直接调
 
 ## 前端编码保护
 
-前端编码配置、首次确认、修改前检查与上传转换统一按[编码契约](references/frontend-encoding.md)执行。
+前端编码配置、首次确认、编辑检查与上传转换统一按[编码契约](references/frontend-encoding.md)执行。
 
 前端流程同时读取 `.agents/config/project.jsonc` 的 `plugins` 节：只有 `i18n-iris-plugin` 状态为 `enabled` 且修改前或最终 diff 命中 `$g`、`$trans`、翻译 key、用户可见文案或 `placeholder` / `title` / `tooltip` / `alt` 时，才追加 i18n profile、规则与 helper 静态检查。明确 i18n 需求切换到 `i18n-coding`；普通业务需求只应用轻量门禁，不自动进入完整 workflow。未启用 i18n 时不猜测 helper 语义，也不因插件目录存在而加载能力。
 
 明确的 backend-only Overlay 不适用前端字节门禁，profile 固定使用 `N/A (backend-only)`，前端导出入口会明确停止且不写 source/staging。若 manifest 后续新增 `frontend` SourceRoot，须按编码契约确认目标并验证实际源码。
 
-修改前后执行 `frontend-encoding-cli.js check --project-root . --files <files...>`。上传由部署入口按已确认目标编码生成产物，编码冲突与不可表示字符会阻止上传。
+前端编辑复用同一项 `check`，按本次文件记录写前格式并复核换行、BOM 和文件尾。已有工程通过正常能力包更新取得该检查。上传由部署入口按已确认目标编码生成产物，编码冲突与不可表示字符会阻止上传。
 
 ## 去项目化边界
 

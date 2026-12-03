@@ -40,7 +40,7 @@ Agent 编写或 Review `.cls` 时遵循 [CLS 命名与格式规范](references/c
 
 ## 插件定位
 
-修改或 Review CSP、HTML、JavaScript、CSS 前读取[前端命名与格式规范](references/frontend-coding-format.md)，最终 diff 后复核；传递项目覆盖和兼容基线，CSP 内服务端代码按 CLS 规范处理。
+修改或 Review CSP、HTML、JavaScript、CSS 前读取[前端命名与格式规范](references/frontend-coding-format.md)，最终 diff 后复核；传递项目覆盖和兼容基线，CSP 内服务端代码按 CLS 规范处理。修改源码时执行[编辑前后检查](references/frontend-encoding.md#编辑前后检查)。
 
 `coding-iris-plugin` 提供 IRIS/ObjectScript/CSP/JavaScript/HISUI 工程的通用编码规则、初始化流程和 IRIS 开发主力脚本。
 

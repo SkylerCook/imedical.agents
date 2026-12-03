@@ -43,7 +43,7 @@ description: Implement or modify IRIS CSP, JavaScript, CSS, or HISUI frontend co
 4. HISUI 控件选型或 API 不确定时，读取 `references/hisui-widget-index.md` 并继续检查 `.agents/vendor/hisui/dist/js/jquery.hisui.js`；样式、图标或多语言资源不确定时，读取 `references/hisui-style-index.md` 并检查对应主题 CSS、locale CSS 和页面实际引入关系。
 5. 仅当任务涉及上传、编码转换、远程读取或 CSP 编译时，再读取 `.mcp.json` 和 `rules/iris_coding_workflow.md`。
 6. 本地搜索 HISUI 已有能力、现有页面和同类组件；控件、交互、状态、样式及视觉资源按“框架能力 → 目标工程公共能力 → 页面级最小实现”的顺序复用。
-7. 修改或新增前端文件前执行 [编码契约](../../references/frontend-encoding.md) 的 `frontend-encoding-cli.js check`。按需项目未确认服务端编码时停止源码修改，仅调查和暂存导出。正常确认一次，后续按配置执行。
+7. 按[编辑检查](../../references/frontend-encoding.md#编辑前后检查)先记录本次文件的磁盘格式，再局部编辑并用同一基线执行写后检查。按需项目未确认服务端编码时，仅调查和暂存导出。
 8. 最终 diff 后再次执行同一 UI 条件门禁与条件 i18n 门禁；命中时完成 owner 规则要求的核对及 helper 静态检查，失败必须停止。
 9. 默认只做本地修改，授权部署时由入口按已确认服务器编码生成无损产物并回读核验。
 10. 用户已授权的 CSP 上传后，按[前端验证规则](../../rules/iris_coding_frontend.md#验证)执行指定目标编译及页面验证。
@@ -52,7 +52,7 @@ description: Implement or modify IRIS CSP, JavaScript, CSS, or HISUI frontend co
 
 - 最终 diff 的命名、格式、混合语言边界及历史契约已按前端规范复核；新文件检查完整内容。调用 review-agent 时传入冻结 diff、需求、范围、规范路径、项目覆盖、兼容基线和已有检查结果及覆盖项；无独立 Agent 时报告串行自审。
 
-- 每个触碰的 `.csp` / `.js` / `.css` 修改前后均已通过目标模式对应的字节检查；正常完成只报告一行编码摘要。
+- 本次前端文件已完成写后字节复核，正常完成只报告一行编码摘要。
 - 控件、通用布局、交互、状态、图标、插图和视觉样式均已优先检查并复用 HISUI；没有框架能力时才使用目标工程公共能力或页面级最小实现。
 - 自定义样式未复制或写死 HISUI 主题值，未用简写属性整体覆盖框架样式；涉及多主题或多语言资源时已核对目标页面实际加载的主题和 locale CSS。
 - 按钮与状态标签遵循前端规则的控件视觉归属；悬浮、焦点、禁用或等待异常优先消除业务覆盖，并在实际 HISUI 主题验证状态组合。

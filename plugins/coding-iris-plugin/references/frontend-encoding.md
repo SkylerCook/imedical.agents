@@ -16,12 +16,6 @@ CSP 的 HTTP `charset` 描述响应编码，输出可由 `%response.CharSet` 转
 
 确认前只做只读调查和 staging 导出。`source-sync plan` 和修改前检查会阻止未确认项目进入前端源码处理。直接使用编辑器、外部 IDE 或任意文件写入不在脚本的机器拦截范围，Agent 必须先执行检查。
 
-从当前工作区调用以下入口，`<files...>` 包括准备修改或新增的前端文件。
-
-```text
-node .agents/plugins/coding-iris-plugin/scripts/iris-tools/frontend-encoding-cli.js check --project-root . --files <files...>
-```
-
 首次取得开发人员确认后，保存项目级约定。以下示例表示本地 UTF-8、服务器 GBK，实际值沿确认结果填写。
 
 ```text
@@ -29,6 +23,28 @@ node .agents/plugins/coding-iris-plugin/scripts/iris-tools/frontend-encoding-cli
 ```
 
 命令只更新现有 `iris_project_profile.md` 的编码字段，同时保存非敏感目标指纹。目标变化会使原确认失效。已有确认、目标及范围一致时直接执行，无需反复询问。
+
+### 编辑前后检查
+
+从当前工作区调用现有 `check`。`<files...>` 只列准备修改或新增的前端文件。Agent 在写入前把磁盘上的换行、BOM 和文件尾格式记录到任务专属临时目录，编辑时沿用原格式做局部替换，写完用同一份基线、同一组文件复核。分批编辑时分别记录各批基线，最后清理本任务生成的临时文件。
+
+```text
+node .agents/plugins/coding-iris-plugin/scripts/iris-tools/frontend-encoding-cli.js check --project-root . --edit-baseline-out "<临时基线路径>" --files <files...>
+node .agents/plugins/coding-iris-plugin/scripts/iris-tools/frontend-encoding-cli.js check --project-root . --edit-baseline-in "<临时基线路径>" --files <files...>
+```
+
+若检查指出本次编辑引入的格式变化，先对照编辑前的格式和实际改动，修正对应文件后复核。已有混合换行文件按项目规则编辑新增行，并保留未编辑行的原字节。如果只是移除了某种换行所在的内容，工具提示复核，结合实际差异判断。明确要求调整格式的文件可以单独沿用不带基线选项的 `check` 做编码检查，最终 diff 核对预期变化。新建文件按项目约定或前端格式默认值写入。
+
+如现有文件在 Git 显示 `M` 但看不到内容改动，在文件所属的 GitRoot 核对工作区换行、暂存 blob 和 Git 按路径规则处理后的哈希。
+
+```text
+git ls-files --eol -- "<文件路径>"
+git ls-files --stage -- "<文件路径>"
+git hash-object "--path=<文件路径>" -- "<文件路径>"
+git --no-optional-locks diff --cached --exit-code --no-ext-diff --no-textconv -- "<文件路径>"
+```
+
+只有哈希与暂存 blob 一致、模式与文件类型相同，并且暂存与 HEAD 无差异时，才结合换行和原始字节判断是否为状态误报。部署仍按下文的原字节契约核对。
 
 ## 配置契约
 

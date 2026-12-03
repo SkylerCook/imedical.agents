@@ -71,10 +71,9 @@ node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `
 
 ## 编码策略
 
-- 修改前运行 `frontend-encoding-cli.js check`，部署按[编码契约](../references/frontend-encoding.md)的服务器目标生成并验证产物。
+- 修改前后按[编辑检查](../references/frontend-encoding.md#编辑前后检查)执行 `frontend-encoding-cli.js check`，以编辑前的磁盘格式复核本次文件。部署按[编码契约](../references/frontend-encoding.md)生成并验证服务器目标产物。
 - `project-utf8` 是 `utf8` 的兼容读取别名；`standard-gb2312` 只服务已明确确认的历史分支或旧工程，不得作为新任务或标版目录的默认候选。
 - 每个触碰文件修改前后必须运行 `check-frontend-encoding.ps1 -ExpectedEncoding utf8 -ErrorOnMismatch`；ASCII 与 UTF-8 字节兼容，可以按已确认的 `utf8` profile 继续。
-- 修改前运行 `frontend-encoding-cli.js check`，部署按[编码契约](../references/frontend-encoding.md)的服务器目标生成并验证产物。
 - 正常完成只输出一行编码摘要；仅异常时展开 frontendRoot、候选来源、期望编码、检测编码和冲突原因。
 
 ## HISUI 优先原则
@@ -155,11 +154,10 @@ node .agents/plugins/i18n-iris-plugin/scripts/check-i18n-helper-usage.js `
 
 - 默认做本地结构和引用检查；运行场景与结束条件统一按[共享测试协议](../../../agents/_shared/testing-protocol.md#验证范围与停止条件)选择。
 - 最终 diff 按前端规范检查命名、格式、兼容基线及范围，并重新执行[UI 条件门禁](#ui-条件门禁)；独立 Review 传递规则与规范路径、用户/项目覆盖、UI 启用状态及已有检查结果，无独立 Agent 时明确报告串行自审。
-- 前端文件变更后按配置的源码编码复检所有触碰文件，正常时只报告配置、文件数和保持的编码。
+- 按[编码策略](#编码策略)完成本次前端文件的写后字节复核。
 - 调整 DataGrid 列定义后，检查保存、校验、行编辑和回显逻辑中的 editor/列下标是否仍对应正确字段。
 - 用户明确要求部署时，先通过 UTF-8 字节门禁，再直接上传原始源文件并验证。
 - CSP 上传后使用 `scripts/iris-tools/compile-csp.js --documents <WebApp虚拟路径.csp> --execute`，通过 Atelier `action/compile` 编译明确目标；检查顶层及逐文档错误。默认直接编译指定 show.csp，不自动扩展父页面；生成类参数和页面功能另行验证。
-- 修改前运行 `frontend-encoding-cli.js check`，部署按[编码契约](../references/frontend-encoding.md)的服务器目标生成并验证产物。
 
 ## 前后端接口契约与旧调用迁移
 
