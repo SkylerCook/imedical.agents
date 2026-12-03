@@ -122,6 +122,7 @@ OS008 按目标编译分支核对保护。整数常量条件与嵌套分支可�
 - `DataType=Combo` 通常返回 `[{value,text},...]`，用于 combobox。
 - 无分页的小数组接口需避免加载大数据量字典。
 - 查询参数名、QueryName、MethodName 以目标工程已有模式为准。
+- 浏览器请求含合法值而方法入参为空，或页面校验失败但同参数直调成功时，按 [Broker 表单参数丢失](iris_coding_frontend.md#broker-表单参数丢失)定位实际请求链路。
 
 ## 验证
 

@@ -1,5 +1,7 @@
 # coding-iris-plugin
 
+Broker 表单出现缺参或校验错误时，按[排查指引](rules/iris_coding_frontend.md#broker-表单参数丢失)从实际请求和服务端取参定位。已有工程通过正常能力包更新取得指引。
+
 HISUI 2026-12-01 固定快照的新增 API、默认行内距及主题/locale 兼容边界见控件与样式参考；已有项目按正常能力包更新成套取得，不改预览配置、不自动部署 HIS 资源。
 
 IRIS 通用、前端及后端编码入口共用[需求代码自测](../../agents/_shared/testing-protocol.md#需求代码自测)。改变可执行行为的业务需求用合成数据实跑通过后，才完成本地验证。已有项目正常更新取得插件及共享协议，Overlay 先更新共享 CapabilityRoot 再刷新 ContextRoot。
