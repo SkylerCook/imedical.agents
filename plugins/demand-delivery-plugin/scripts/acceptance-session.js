@@ -2,12 +2,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { execFileSync, spawnSync } = require('node:child_process');
 const SCHEMA = 'demand-acceptance-session/v1';
 const HIERARCHY_SCHEMA = 'demand-acceptance-session/v2';
 const { hasBindings, normalizeBindings } = require('../../../scripts/lib/demand-code-binding');
 const realRepository = require('../../../scripts/lib/real-repository-commit');
 const { sourceSnapshot, committedSnapshot } = require('./acceptance-source-evidence');
 const { verifyStandardCommitMessage } = require('./commit-message-policy');
+const { pushPlan } = require('./commit-demand');
 const ACTIONS = ['commit', 'bos-log', 'push'];
 const PHASES = ['commit', 'bos', 'push'];
 const now = () => new Date().toISOString();
@@ -129,6 +131,16 @@ function applicable(item, phase) { return mode(item) !== 'none' && !(mode(item) 
 function codeReady(item) { return item.delivery.commit.status === 'succeeded' || (mode(item) === 'parent' && item.delivery.commit.status === 'inherited'); }
 function pushReady(item) { return item.delivery.push.status === 'succeeded' || (mode(item) === 'parent' && item.delivery.push.status === 'inherited'); }
 function gitFinished(state, item) { return codeReady(item) && (!state.scope.deliveryActions.includes('push') || pushReady(item)); }
+function allReleaseTargetsPushed(item) {
+  const targets = item.release?.repositories;
+  return !!targets?.length && targets.every(target => target.status === 'succeeded' && target.receipt?.verified === true);
+}
+function releaseBlocked(item) {
+  return item.delivery.push.status === 'blocked' || item.release?.repositories.some(repo => repo.status === 'blocked');
+}
+function releaseUncertain(item) {
+  return item.release?.repositories.some(repo => ['running', 'unknown'].includes(repo.status));
+}
 function createCommitVerifier() {
   const outcomes = new Map();
   return (root, ref, sha) => {
@@ -155,9 +167,9 @@ function refreshReferences(state, verifyCommit) {
     }
   }
   for (const item of state.demands) {
-    // Keep the log owner and original worktree evidence, but release Git as
-    // soon as its requested actions finish, including on legacy-session resume.
-    if (gitFinished(state, item)) item.publication = null;
+    // Keep ownership of local settlement and BOS, but release the remote
+    // publication slot once every target is confirmed.
+    if (gitFinished(state, item) || allReleaseTargetsPushed(item)) item.publication = null;
     if (completed(state, item, verifyCommit)) { item.claim = null; item.publication = null; }
   }
 }
@@ -298,17 +310,18 @@ function assertReviewedCommits(records, review) {
     fail('i18n-review-required: acceptance needs the decision for the exact delivered commits');
   }
 }
-function commitReceipt(state, item, receipt, verifyCommit) {
-  if (receipt.status !== 'verified' || String(receipt.demand) !== item.id) fail('Use the verified official commit plan for this demand');
+function commitReceipt(state, item, receipt, verifyCommit, candidate = false) {
+  if (receipt?.status !== 'verified' || String(receipt.demand) !== item.id) fail('Use the verified official commit plan for this demand');
+  const bos = state.scope.deliveryActions.includes('bos-log');
+  const verifyTarget = !candidate && (bos || !!item.release);
   const records = (receipt.repositories || []).map(repo => {
-    const bos = state.scope.deliveryActions.includes('bos-log');
-    const key = bos ? item.repositories.find(spec => canonical(spec.root) === canonical(repo.root))?.key :
+    const key = verifyTarget ? item.repositories.find(spec => canonical(spec.root) === canonical(repo.root))?.key :
       Object.keys(item.claim.worktrees).find(name => canonical(item.claim.worktrees[name]) === canonical(repo.root));
     const spec = item.repositories.find(entry => entry.key === key);
     if (!spec || repo.execution?.status !== 'verified' || !/^[a-f0-9]{40}$/.test(repo.execution.commit || '')) fail('Commit repository/hash is not verified');
     if (JSON.stringify([...repo.files].sort()) !== JSON.stringify(spec.files)) fail('Commit files differ from accepted scope');
     if (!new RegExp('^[a-z]+\\(' + item.id + '\\):').test(repo.message || '')) fail('Commit message has a different demand ID');
-    if (bos) {
+    if (verifyTarget) {
       const actual = verifyCommit(spec.root, spec.ref, repo.execution.commit);
       return { key, repo: actual.repo, ref: actual.ref, hash: actual.hashes[0] };
     }
@@ -316,10 +329,141 @@ function commitReceipt(state, item, receipt, verifyCommit) {
   });
   if (records.length !== item.repositories.length || new Set(records.map(record => record.key)).size !== records.length) fail('All target repositories must be verified');
   if (item.demandKind && item.demandKind !== receipt.kind) fail('demand-kind-mismatch');
-  if (receipt.kind === 'standard' || state.scope.deliveryActions.includes('bos-log')) {
+  if (receipt.kind === 'standard' || bos) {
     assertReviewedCommits(records,receipt.i18nReview);
   } else if (receipt.kind !== 'project') fail('demand-kind-required');
   return records;
+}
+function gitOptions() {
+  return { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30000,
+    env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1', GIT_OPTIONAL_LOCKS: '0' } };
+}
+function releaseGit(repo, ...args) {
+  return execFileSync('git', ['-C', repo, ...args], gitOptions()).trim();
+}
+function validateCandidateCheckout(spec, worktree, commit) {
+  const common = root => canonical(path.resolve(root, releaseGit(root, 'rev-parse', '--git-common-dir')));
+  const gitDir = root => canonical(releaseGit(root, 'rev-parse', '--absolute-git-dir'));
+  const realGitDir = gitDir(spec.root);
+  if (canonical(spec.root) === canonical(worktree) || canonical(releaseGit(spec.root, 'rev-parse', '--show-toplevel')) !== canonical(spec.root) ||
+      realGitDir !== common(spec.root) || common(worktree) !== realGitDir || gitDir(worktree) === realGitDir ||
+      canonical(releaseGit(worktree, 'rev-parse', '--show-toplevel')) !== canonical(worktree)) {
+    fail('Release candidate must use an isolated worktree of the scoped real repository');
+  }
+  if (releaseGit(worktree, 'rev-parse', 'HEAD') !== commit) fail('Release candidate worktree HEAD differs from the verified commit');
+  const ancestor = spawnSync('git', ['-C', spec.root, 'merge-base', '--is-ancestor', commit, spec.ref], gitOptions());
+  if (ancestor.status !== 1) fail('Release candidate must be separate from an existing real local target ref');
+}
+function releasePlanHash(state, item) {
+  const { kind, i18nReview, repositories } = item.release;
+  return hash({ scopeHash: state.scopeHash, id: item.id, kind, i18nReview,
+    repositories: repositories.map(({ status, receipt, evidenceRef, at, ...target }) => target) });
+}
+function assertReleasePlan(state, item, planHash = item.release?.planHash) {
+  if (!item.release || !/^[a-f0-9]{64}$/.test(planHash || '') ||
+      planHash !== item.release.planHash || planHash !== releasePlanHash(state, item)) fail('Frozen release plan changed');
+  return item.release;
+}
+function prepareRelease(state, item, input, verifyCommit) {
+  if (!item.publication || !groupReady(state, item) || mode(item) !== 'own' ||
+      !state.scope.deliveryActions.includes('push') || item.delivery.commit.status !== 'pending' || item.delivery.push.status !== 'pending') {
+    fail('Prepare an isolated release before recording any real commit or push');
+  }
+  const prior = item.release;
+  if (prior) {
+    assertReleasePlan(state, item, text(input.replacePlanHash, 'replacePlanHash'));
+    if (releaseUncertain(item) || releaseBlocked(item)) fail('Reconcile the prior release attempt before replacing its candidate');
+  }
+  const { receipt, targets } = input;
+  const records = commitReceipt(state, item, receipt, verifyCommit, true);
+  if (!Array.isArray(targets) || targets.length !== records.length || new Set(targets.map(target => target?.key)).size !== records.length) {
+    fail('Provide exactly one approved release target per scoped repository');
+  }
+  const { remoteFingerprint } = require('./publish-demand');
+  const repositories = item.repositories.map(spec => {
+    const { repo: worktree, hash: commit } = records.find(record => record.key === spec.key);
+    const target = targets.find(entry => entry?.key === spec.key);
+    if (!target || !/^[a-f0-9]{40}$/.test(target.base || '') || !/^[a-f0-9]{64}$/.test(target.remoteFingerprint || '')) {
+      fail('Release requires the exact fetched base and remote fingerprint for ' + spec.key);
+    }
+    const previous = prior?.repositories.find(repo => repo.key === spec.key);
+    if (previous?.status === 'succeeded') {
+      if (canonical(previous.worktree) !== canonical(worktree) || previous.commit !== commit ||
+          previous.base !== target.base || previous.remoteFingerprint !== target.remoteFingerprint) fail('A released target cannot be changed during replanning');
+      return previous;
+    }
+    if (previous && previous.remoteFingerprint !== target.remoteFingerprint) fail('Replanning cannot change the approved remote');
+    validateCandidateCheckout(spec, worktree, commit);
+    if (remoteFingerprint(spec.root, spec.remote) !== target.remoteFingerprint || remoteFingerprint(worktree, spec.remote) !== target.remoteFingerprint) {
+      fail('Configured remote differs from the approved release target');
+    }
+    const candidate = pushPlan({ repo: worktree, demand: item.id, kind: receipt.kind, remote: spec.remote, ref: spec.ref,
+      commit, base: target.base, quote: state.authorizations.push.quote, files: spec.files });
+    if (candidate.status !== 'ready') fail('Frozen release candidate must contain only its scoped outgoing commit');
+    return { key: spec.key, repo: spec.root, worktree, remote: spec.remote, ref: spec.ref, base: target.base, commit,
+      files: spec.files, remoteFingerprint: target.remoteFingerprint, status: 'prepared' };
+  });
+  const snapshots = state.demands.filter(row => row.decision.snapshot && codeOwner(state, row).id === item.id);
+  if (snapshots.length) {
+    const contentHash = committedSnapshot(item.repositories, records);
+    if (snapshots.some(row => row.decision.snapshot.contentHash !== contentHash)) fail('Candidate content differs from the accepted source snapshot');
+  }
+  item.release = { kind: receipt.kind, repositories, ...(receipt.i18nReview ? { i18nReview: receipt.i18nReview } : {}) };
+  item.release.planHash = releasePlanHash(state, item);
+  item.history.push({ event: 'release', status: 'prepared', at: now() });
+}
+function releaseReceipt(record, target) {
+  if (!record || record.key !== target.key || record.commit !== target.commit || record.remote !== target.remote || record.ref !== target.ref ||
+      record.verified !== true || !/^[a-f0-9]{40}$/.test(record.remoteHash || '') ||
+      (record.remoteHash !== target.commit && record.containsVerified !== true)) fail('Push receipt needs the exact target and independently verified remote containment');
+  return { key: record.key, commit: record.commit, remote: record.remote, ref: record.ref, remoteHash: record.remoteHash, verified: true,
+    ...(record.containsVerified === true ? { containsVerified: true } : {}) };
+}
+function recordRelease(state, item, input) {
+  const release = assertReleasePlan(state, item, text(input.planHash, 'planHash'));
+  const target = release.repositories.find(repo => repo.key === input.key);
+  if (!target) fail('Release status must identify an exact prepared target');
+  if (!['running', 'blocked', 'failed', 'unknown', 'succeeded'].includes(input.status)) fail('Unknown release status');
+  if (target.status === 'succeeded') {
+    if (input.status === 'succeeded' && JSON.stringify(releaseReceipt(input.receipt, target)) === JSON.stringify(target.receipt)) return;
+    fail('Release target already has a verified push receipt');
+  }
+  if (!item.publication) fail('Acquire publication ownership for the exact prepared release target');
+  if (input.status === 'running' && (!['prepared', 'failed'].includes(target.status) || release.repositories.some(repo => repo.status === 'running'))) {
+    fail('Release attempt already running or needs independent remote readback before retry');
+  }
+  if (target.status === 'blocked' || (input.status === 'blocked' && !['prepared', 'failed'].includes(target.status))) {
+    fail('A blocked release requires an explicit resume or a host denial before the command began');
+  }
+  if (input.status === 'unknown' && !['running', 'unknown'].includes(target.status)) fail('No release attempt to reconcile');
+  const evidenceRef = ['blocked', 'failed', 'unknown'].includes(input.status) ? text(input.evidenceRef, 'release evidenceRef') : undefined;
+  const receipt = input.status === 'succeeded' ? releaseReceipt(input.receipt, target) : undefined;
+  const at = now();
+  Object.assign(target, { status: input.status, at });
+  if (receipt) target.receipt = receipt;
+  if (evidenceRef) target.evidenceRef = evidenceRef;
+  else delete target.evidenceRef;
+  item.history.push({ event: 'release', key: target.key, status: input.status, at, ...(evidenceRef ? { evidenceRef } : {}) });
+  if (releaseBlocked(item) && !releaseUncertain(item)) {
+    item.claim = null; item.publication = null;
+  }
+}
+function finishRelease(state, item, input, verifyCommit) {
+  const release = assertReleasePlan(state, item, text(input.planHash, 'planHash'));
+  if (!allReleaseTargetsPushed(item)) fail('Verify every prepared commit on the remote before settling the real delivery');
+  if (!codeReady(item)) {
+    const i18nReview = release.i18nReview && { ...release.i18nReview,
+      commits: release.repositories.map(target => ({ root: target.repo, commit: target.commit })) };
+    const receipt = { status: 'verified', demand: item.id, kind: release.kind, i18nReview,
+      repositories: release.repositories.map(target => ({ root: target.repo, files: target.files,
+        message: releaseGit(target.repo, 'show', '-s', '--format=%B', target.commit),
+        execution: { status: 'verified', commit: target.commit } })) };
+    applyCore(state, 'record', { id: item.id, owner: input.owner, phase: 'commit', status: 'succeeded', receipt }, verifyCommit);
+  }
+  if (!pushReady(item)) {
+    const receipt = { repositories: release.repositories.map(target => target.receipt) };
+    applyCore(state, 'record', { id: item.id, owner: input.owner, phase: 'push', status: 'succeeded', receipt }, verifyCommit);
+  }
 }
 function applyCore(state, command, input, verifyCommit) {
   if (command === 'authorize') {
@@ -334,7 +478,7 @@ function applyCore(state, command, input, verifyCommit) {
     if (item.decision.status === input.status) return state;
     const root = state.schema === HIERARCHY_SCHEMA && item.parentId ? demand(state, { id: item.parentId }) : item;
     const related = state.schema === HIERARCHY_SCHEMA ? state.demands.filter(entry => entry.id === root.id || entry.parentId === root.id) : [item];
-    if (related.some(entry => entry.claim || entry.delivery.commit.records.length)) fail('Delivery has started; preserve receipts and reconcile a revised demand explicitly');
+    if (related.some(entry => entry.claim || entry.release || entry.delivery.commit.records.length)) fail('Delivery has started; preserve receipts and reconcile a revised demand explicitly');
     if (input.snapshot !== undefined && input.status !== 'passed') fail('Source snapshot only applies to a passed decision');
     const snapshot = input.snapshot === undefined ? undefined : acceptedSnapshot(state, item, input.snapshot);
     item.decision = { status: input.status, quote, at: now(), ...(snapshot ? { snapshot } : {}) };
@@ -345,7 +489,7 @@ function applyCore(state, command, input, verifyCommit) {
     const item = demand(state, input), owner = text(input.owner, 'owner');
     if (item.decision.status !== 'passed') fail('Only a human-passed demand can be delivered');
     if (completed(state, item, verifyCommit)) fail('Demand is already delivered');
-    if (item.delivery.push.status === 'blocked' && input.resume !== true) fail('Push is blocked; resume explicitly after the approval issue is resolved');
+    if (releaseBlocked(item) && input.resume !== true) fail('Push is blocked; resume explicitly after the approval issue is resolved');
     if (!groupReady(state, item)) fail('All related child demands must pass human acceptance before shared delivery');
     if (mode(item) === 'parent' && codeOwner(state, item).delivery.commit.status !== 'succeeded') fail('Wait for the verified parent commit; do not create a child commit');
     if (item.claim) {
@@ -360,20 +504,28 @@ function applyCore(state, command, input, verifyCommit) {
     if (Object.keys(input.worktrees || {}).some(key => !item.repositories.some(repo => repo.key === key))) fail('Unknown worktree repository key');
     const worktrees = {};
     for (const repo of item.repositories) {
-      worktrees[repo.key] = path.resolve(input.worktrees?.[repo.key] || repo.root);
+      const saved = item.release?.repositories.find(target => target.key === repo.key);
+      const previous = saved && (saved.status !== 'succeeded' || fs.existsSync(saved.worktree)) ? saved.worktree : undefined;
+      worktrees[repo.key] = path.resolve(input.worktrees?.[repo.key] || previous || repo.root);
+      if (previous && canonical(worktrees[repo.key]) !== canonical(previous)) fail('Prepared release worktree changed; resume the recorded checkout');
       if (!fs.existsSync(worktrees[repo.key])) fail('Prepare the actual worktree before claiming it');
-      for (const other of state.demands.filter(entry => entry.claim && !gitFinished(state, entry))) {
-        if (Object.values(other.claim.worktrees).some(root => canonical(root) === canonical(worktrees[repo.key]))) fail('Worktree is already in use; use an isolated checkout');
+      for (const other of state.demands.filter(entry => entry.id !== item.id && !gitFinished(state, entry))) {
+        const occupied = other.claim ? Object.values(other.claim.worktrees) : [];
+        const frozen = other.release?.repositories.map(target => target.worktree) || [];
+        if ([...occupied, ...frozen].some(root => canonical(root) === canonical(worktrees[repo.key]))) fail('Worktree is already in use; use an isolated checkout');
       }
     }
     if (new Set(Object.values(worktrees).map(canonical)).size !== Object.values(worktrees).length) fail('Use a distinct worktree for each repository');
     item.claim = { owner, worktrees, at: now() };
+    if (input.resume === true) {
+      for (const target of item.release?.repositories || []) if (target.status === 'blocked') target.status = 'prepared';
+    }
     return state;
   }
   if (command === 'publish') {
     const item = owned(state, input);
     if (!groupReady(state, item)) fail('Shared acceptance group is not ready');
-    if (gitFinished(state, item)) return state;
+    if (gitFinished(state, item) || allReleaseTargetsPushed(item)) return state;
     for (const action of state.scope.deliveryActions.filter(action => action !== 'bos-log')) {
       if (state.authorizations[action]?.scopeHash !== state.scopeHash) fail(`Missing scoped authorization: ${action}`);
     }
@@ -381,6 +533,13 @@ function applyCore(state, command, input, verifyCommit) {
       if (other.repositories.some(a => item.repositories.some(b => canonical(a.root) === canonical(b.root) && a.remote === b.remote && a.ref === b.ref))) fail('Publication is busy; prepare independently and wait before commit/push');
     }
     item.publication = { owner: item.claim.owner, at: now() };
+    return state;
+  }
+  if (['prepare-release', 'record-release', 'settle-release'].includes(command)) {
+    const item = owned(state, input);
+    if (command === 'prepare-release') prepareRelease(state, item, input, verifyCommit);
+    if (command === 'record-release') recordRelease(state, item, input);
+    if (command === 'settle-release') finishRelease(state, item, input, verifyCommit);
     return state;
   }
   if (command === 'inherit') {
@@ -398,7 +557,7 @@ function applyCore(state, command, input, verifyCommit) {
   if (command === 'release') {
     const item = owned(state, input);
     const untouched = item.delivery.commit.status === 'pending' && !item.delivery.commit.records.length;
-    if ((!untouched && item.delivery.push.status !== 'blocked') || ['running', 'unknown'].includes(item.delivery.bos.status)) {
+    if ((!untouched && !releaseBlocked(item) && !allReleaseTargetsPushed(item)) || releaseUncertain(item) || ['running', 'unknown'].includes(item.delivery.bos.status)) {
       fail('Keep delivery ownership until the recorded side effects are reconciled');
     }
     item.claim = null; item.publication = null;
@@ -433,8 +592,15 @@ function applyCore(state, command, input, verifyCommit) {
   if (!state.scope.deliveryActions.includes(action)) fail('Phase is outside the requested delivery actions');
   if (state.authorizations[action]?.scopeHash !== state.scopeHash) fail(`Missing scoped authorization: ${action}`);
   if (!applicable(item, phase)) fail('Phase is not applicable; shared commit/push must be referenced from the parent');
-  if (!item.publication && !(phase === 'bos' && gitFinished(state, item))) fail('Acquire publication ownership before side effects');
+  const settlingRelease = phase !== 'bos' && input.status === 'succeeded' && allReleaseTargetsPushed(item);
+  if (!item.publication && !settlingRelease && !(phase === 'bos' && gitFinished(state, item))) fail('Acquire publication ownership before side effects');
   if (!groupReady(state, item)) fail('All related child demands must pass before delivery');
+  if (item.release) {
+    assertReleasePlan(state, item);
+    if (phase === 'bos' ? !gitFinished(state, item) : !allReleaseTargetsPushed(item) || input.status !== 'succeeded') {
+      fail('Verify the frozen release on the remote before recording formal delivery');
+    }
+  }
   if (phase !== 'commit' && !codeReady(item)) fail('Commit verification must finish first');
   if (state.scope.deliveryActions.includes('bos-log') && ['bos', 'push'].includes(phase) && ['running', 'succeeded'].includes(input.status)) {
     const actual = realSelection(state, item, verifyCommit);
@@ -484,6 +650,8 @@ function applyCore(state, command, input, verifyCommit) {
   if (input.status === 'succeeded') {
     if (phase === 'commit') {
       const records = commitReceipt(state, item, input.receipt, verifyCommit);
+      if (item.release && (item.release.kind !== input.receipt.kind || records.some(record =>
+        !item.release.repositories.some(target => target.key === record.key && target.commit === record.hash)))) fail('Formal commit differs from the frozen published candidate');
       const hasSnapshot = state.demands.some(row => row.decision.snapshot && codeOwner(state, row).id === item.id);
       let sourceContentHash, sourceComparisonError;
       if (hasSnapshot) {
@@ -510,6 +678,10 @@ function applyCore(state, command, input, verifyCommit) {
         if (!commit || record.commit !== commit.hash || record.remote !== repo.remote || record.ref !== repo.ref ||
             record.verified !== true || !/^[a-f0-9]{40}$/.test(record.remoteHash || '') ||
             (record.remoteHash !== commit.hash && record.containsVerified !== true)) fail('Push receipt needs the exact target and independently verified remote containment');
+        if (item.release) {
+          const target = item.release.repositories.find(entry => entry.key === record.key);
+          if (!target || JSON.stringify(releaseReceipt(record, target)) !== JSON.stringify(target.receipt)) fail('Formal push receipt differs from the verified release result');
+        }
         const old = records.find(entry => entry.key === record.key);
         if (old && JSON.stringify(old) !== JSON.stringify(record)) fail('Conflicting push receipt');
         if (!old) records.push(record);
@@ -528,7 +700,7 @@ function applyCore(state, command, input, verifyCommit) {
 function apply(state, command, input) {
   // Reclaim legacy Git leases before checking another publisher; receipt and
   // inherited-reference validation still runs after each successful mutation.
-  for (const item of state.demands) if (gitFinished(state, item)) item.publication = null;
+  for (const item of state.demands) if (gitFinished(state, item) || allReleaseTargetsPushed(item)) item.publication = null;
   const verifyCommit = createCommitVerifier();
   const result = applyCore(state, command, input, verifyCommit);
   refreshReferences(state, verifyCommit);
@@ -536,7 +708,7 @@ function apply(state, command, input) {
 }
 function readyForClaim(state, item, verifyCommit = createCommitVerifier()) {
   return item.decision.status === 'passed' && groupReady(state, item) && !completed(state, item, verifyCommit) && !item.claim &&
-    item.delivery.push.status !== 'blocked' &&
+    !releaseBlocked(item) &&
     (mode(item) !== 'parent' || codeOwner(state, item).delivery.commit.status === 'succeeded');
 }
 function summarize(state, kind = 'accepted', includeGroup = true) {
@@ -573,7 +745,7 @@ function render(state, kind = 'accepted', format = 'markdown') {
 }
 function main(argv = process.argv.slice(2)) {
   try {
-    if (argv[0] === '--help') { process.stdout.write('acceptance-session.js <init|authorize|decide|claim|publish|inherit|record|reconcile-bos|release|status|next|report|capture-evidence> --directory <project task dir> [--input-file file|--stdin] [--id demand] [--kind accepted|delivered|failed|deferred|pending] [--format markdown|json|csv]\n'); return 0; }
+    if (argv[0] === '--help') { process.stdout.write('acceptance-session.js <init|authorize|decide|claim|publish|prepare-release|record-release|settle-release|inherit|record|reconcile-bos|release|status|next|report|capture-evidence> --directory <project task dir> [--input-file file|--stdin] [--id demand] [--kind accepted|delivered|failed|deferred|pending] [--format markdown|json|csv]\n'); return 0; }
     const command = argv.shift(), options = {};
     while (argv.length) {
       const key = argv.shift();
@@ -611,5 +783,5 @@ function main(argv = process.argv.slice(2)) {
     return 0;
   } catch (error) { process.stderr.write(`${error.message}\n`); return 1; }
 }
-module.exports = { create, load, mutate, apply, completed, selection, idsCsv, summarize, render, readyForClaim, main };
+module.exports = { create, load, mutate, apply, completed, selection, idsCsv, summarize, render, readyForClaim, assertReleasePlan, main };
 if (require.main === module) process.exitCode = main();

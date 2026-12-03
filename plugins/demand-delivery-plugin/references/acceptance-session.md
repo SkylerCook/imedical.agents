@@ -61,7 +61,24 @@ BOS 批次的 repositories.root/ref 表示已确认实仓和完整目标分支�
 
 发布排他仅覆盖**同一 session 内**遵循协议的执行者，以注册的仓库 root/remote/ref 为键。它不是跨批次/跨工具的全局 Git 锁；复用一个批次索引并保留现有 upstream/HEAD/hook 检查，外部变更按实际证据恢复。独立 worktree 可提前准备，不能提前发布。全部约定 Git 动作完成（commit 成功且 push 成功或不适用）后自动清空 publication；claim 保留日志交付者和原 worktrees 取证，但这些路径不再占有 Git 写入权。后续需求可复用已释放的 checkout；原交付者补录 BOS 时只读原实仓 commit，无需重新取得 Git 发布权。旧批次首次执行写命令也按已有成功回执释放，不改 schema/scopeHash 或日志状态；部分 push 仍保留占有直到全部目标成功。
 
+## 隔离候选发布
+
+适用新接受且约定推送的 `own` 需求。一条和一批走同一状态流，用户继续使用 `--pass`。
+
+1. **冻结已验收范围。** 用 `publish-demand.js target --fetch --repo <Git根> --remote <remote> --ref <完整ref>` 读取实际推送目标的 `remoteHash` 和 `remoteFingerprint`。本机缺少基线对象时命令从实际推送目标取得对象，工作区和分支指针不参与该操作。按该 SHA 创建专属具名 worktree，保留私有分支直至结算。只移入本需求差异并核对验收源码，沿用 `commit-demand plan/review`，以 `apply --confirm-commit --isolated --verify` 在冻结基线生成 verified 候选。根据实际依赖决定能否隔离后发布。
+2. **绑定计划并自动发布。** 使用已登记验收及 Git 授权的索引，按需 `claim` 候选 worktree，并取得 `publish` 占用。`prepare-release` 接收 `{id, owner, receipt, targets}`，其中 `receipt` 是完整的候选 verified 提交计划，`targets` 含每个目标的 `key`、实时远端 `base` 和已核对的 `remoteFingerprint`。只读计划命令返回摘要、`digest` 与面向宿主的 `justification`，原样使用它对精确的发布调用申请一次宿主许可。
+
+   ```text
+   node <能力根>/plugins/demand-delivery-plugin/scripts/publish-demand.js plan --directory <台账目录> --id <需求号> --owner <执行者>
+   node <能力根>/plugins/demand-delivery-plugin/scripts/publish-demand.js publish --directory <台账目录> --id <需求号> --owner <执行者> --plan <digest>
+   ```
+
+   发布调用核对目标和候选，执行非强制推送并回读实际目标。已回读的目标复用结果。暂态失败仅在重新核对基线和范围后安全重试。每仓保存成功结果，远端全部回读后自动释放发布权，本地同步与 BOS 沿各自边界续接。
+3. **拒绝、恢复与结算。** 宿主明确拒绝且发布程序未启动时，通过 `record-release` 登记 `{id, owner, key, planHash, status:"blocked", evidenceRef}`，保留候选及拒绝依据。确有权限后用 `claim` 的 `resume:true` 接续。对在途或结果未知的目标，以原 `digest` 调用 `publish-demand.js reconcile` 并指定 `--key <仓库key>`。它只回查远端。已确认原执行进程退出时传 `--evidence <执行证据引用>`；远端仍为冻结基线可按原计划重试，远端已沿该基线前进且确认没有候选时，按原验收范围重新验证并用 `prepare-release` 的 `replacePlanHash` 更新计划。回读成功后优先安全快进本地目标分支；需要合并时先核对共享工作区和差异。如无法安全同步，保留已推回执并报告「已推送，待实仓同步」。实仓目标包含候选后用 `settle-release {id, owner, planHash}` 结算正式 commit 和 push，按原 [BOS 实仓门禁](../../bos-plugin/references/code-update-log.md#实仓-commit-门禁)办理补录。
+
 ## 推送计划与隔离
+
+用于已登记实仓提交的历史需求续接。新通过项使用上面的隔离候选发布。
 
 1. **提交前核对远端基线。** 若共享本地目标分支含其他未推送的提交，先核对实际依赖和计划文件。独立需求改从目标远端最新基线创建专属 worktree，只移入本需求已验收的文件或片段。检查精确差异和验收快照，沿原提交检查。确实依赖未发布内容的需求等待依赖，其他需求继续。
 2. **生成只读推送计划。** 取确切目标的 `git ls-remote` SHA。从已登记的业务提交及实际 Git 根目录调用 `commit-demand.js push-plan`，参数见下例。隔离 worktree 中可直接核对该仓的最终业务提交。已有业务提交在远端前进时可使用 `--source <整合 SHA>` 保留原 SHA，工具仅接受以远端基线为第一父提交、原业务 SHA 为第二父提交的整合，且只允许这两笔待推提交。

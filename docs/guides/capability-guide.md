@@ -122,11 +122,11 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 
 已进入验收交付会话后可直接发送 `--pass` 加上列表。裸 `--pass` 在唯一待验收需求时直接执行，多候选时一次确认要验收并交付的编号。重复调用从未完成阶段续接。暂停与详细解析见技能[接收结论](../../plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#接收结论)。
 
-`demand-acceptance` 从当前工作区及上下文定位来源；`--worktree [路径]` 显式指定来源（兼容 `-worktree`）。最终实仓目标单独确认，来源为 worktree 时须先合入并取得实仓 commit 才能登记 BOS；省略来源参数不跳过这一步。接续已有批次保留原映射；明确调用复用既定范围内的合入及交付授权，缺目标先澄清，清理仍需独立授权。
+`demand-acceptance` 从当前工作区及上下文定位来源；`--worktree [路径]` 显式指定来源（兼容 `-worktree`）。最终实仓目标单独确认，BOS 须按已核实的实仓 commit 登记。接续沿用原映射及已授权范围，缺目标先澄清，清理仍需独立授权。
 
 明确调用开展验收交付后，默认先提交推送再补录适用的标版 BOS 日志。日志失败或未知只暂停日志，Git 完成即释放发布权供下一条继续。全部适用回执成功才算完整交付。遇到[宿主审批](../../plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#宿主审批)拒绝时，保留验收结论与已完成回执，从受阻阶段续接。用户明确暂不交付时保留限制。批次恢复见[验收索引协议](../../plugins/demand-delivery-plugin/references/acceptance-session.md)。正常更新能力包并刷新已启用索引即可取得。
 
-共享分支暂有其他待推提交时，独立需求可从远端基线隔离交付。有真实依赖的需求按依赖顺序发布。宿主拒绝本次推送时，已有提交保留，同批独立需求继续处理。[推送计划与隔离](../../plugins/demand-delivery-plugin/references/acceptance-session.md#推送计划与隔离)
+`--pass` 会先从远端基线准备隔离候选，再一次送审并执行 Git 推送与回查。远端确认后结算正式提交和推送。宿主拒绝时保留隔离候选，后续独立需求继续处理。[隔离候选发布](../../plugins/demand-delivery-plugin/references/acceptance-session.md#隔离候选发布)
 
 ## Rule、reference 和脚本怎么用
 
@@ -382,7 +382,7 @@ mobile-dev 还可处理“检查当前构建环境与变体”“按同类页面
 
 IRIS 远端连接统一入口：[会话管理、既有项目更新与回退](iris-managed-sessions.md)。普通查询正常连接，由管理进程复用和回收；真实宿主回执与服务端资源证据分别验收。
 
-前端修改、导出和部署的编码策略见[前端编码契约](../../plugins/coding-iris-plugin/references/frontend-encoding.md)。按需项目确认一次后复用配置，上传按服务器目标生成无损产物。
+前端修改以写前的磁盘格式核对换行、BOM 和文件尾。按需项目确认一次后复用配置，上传按服务器目标生成无损产物。 [前端编码契约](../../plugins/coding-iris-plugin/references/frontend-encoding.md)
 
 会话失败时读取 status 的 blockingReasons/nextAction，收集明确缺口，在原授权内核实并恢复。可靠本地退出证据由工具自动整理，未知写保留明确结果与指定 ID 的要求。编码 confirm 可附带 --files 提前验证目标可表示性。具体入口见[编码契约](../../plugins/coding-iris-plugin/references/frontend-encoding.md)和[统一会话](iris-managed-sessions.md)。
 

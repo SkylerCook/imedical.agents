@@ -12,7 +12,7 @@
 
 - 受管 Agent thin-index 随普通 Write 刷新，兼容此前引用 `bindings.yaml` 或 `plugin_profile.md` 的生成入口。Check 识别过期，定制与链接按冲突保留。见[更新手册](../docs/update-agents.md#agent-thin-index)。
 
-- 需求验收按[推送计划与隔离](../plugins/demand-delivery-plugin/references/acceptance-session.md#推送计划与隔离)核对远端基线和应推 SHA。宿主在推送启动前拒绝时释放批次占用并保留回执，后续独立需求从发布基线继续。 [标版提交格式](../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
+- 需求验收按[隔离候选发布](../plugins/demand-delivery-plugin/references/acceptance-session.md#隔离候选发布)冻结验收范围、候选 SHA 和实际远端目标。一次发布包含推送及回查，远端确认后释放占用并结算实仓回执。旧批次沿原 SHA 恢复。 [标版提交格式](../plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
 
 - BOS 0.20.1 在普通处理与夜跑的共用入口先按编号查正文，已有充分原文时复用。历史代码日志可按原 SHA 补录，预览拦截无可登记文件的提交。 [需求取证](../plugins/bos-plugin/skills/bos-demand-handle/SKILL.md#需求取证) [代码日志补录](../plugins/bos-plugin/skills/bos-code-update-log/SKILL.md)
 

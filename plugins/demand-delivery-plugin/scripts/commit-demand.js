@@ -19,6 +19,7 @@ function parseArgs(argv) {
     const token = argv[index];
     if (token === '--confirm-commit') args.confirmCommit = true;
     else if (token === '--verify') args.verify = true;
+    else if (token === '--isolated') args.isolated = true;
     else if (token === '--no-id') args.noId = true;
     else if (token === '--file') args.files.push(requiredValue(argv, ++index, token));
     else if (token === '--modification') args.modifications.push(requiredValue(argv, ++index, token));
@@ -563,7 +564,11 @@ function applyCommand(args) {
   for (const repo of plan.repositories) {
     checked.set(comparable(repo.root), assertRepoUnchanged(repo));
     assertCaseRenameIndex(repo);
-    if (plan.kind === 'standard' && !repo.upstream) throw new Error(`标版仓库缺少 upstream: ${repo.root}`);
+    if (args.isolated) {
+      const gitDir = fs.realpathSync.native(gitText(repo.root, ['rev-parse', '--absolute-git-dir']));
+      const common = fs.realpathSync.native(path.resolve(repo.root, gitText(repo.root, ['rev-parse', '--git-common-dir'])));
+      if (comparable(gitDir) === comparable(common)) throw new Error(`--isolated 只允许在隔离工作树生成候选提交: ${repo.root}`);
+    } else if (plan.kind === 'standard' && !repo.upstream) throw new Error(`标版仓库缺少 upstream: ${repo.root}`);
   }
 
   if (plan.kind === 'standard' && (!['passed','no-visible-impact'].includes(plan.i18nReview?.result) || !plan.i18nReview.evidence?.trim())) {
@@ -571,6 +576,12 @@ function applyCommand(args) {
   }
   let refreshed = false;
   for (const repo of plan.repositories) {
+    if (args.isolated) {
+      // The accepted candidate is based on a frozen remote SHA; publish-demand rechecks it before the push.
+      repo.execution.pull = 'isolated';
+      repo.execution.synchronizedHead = repo.head;
+      continue;
+    }
     if (!repo.upstream) {
       repo.execution.pull = 'local-only';
       repo.execution.synchronizedHead = repo.head;
@@ -621,7 +632,7 @@ function applyCommand(args) {
     inspectMenuPolicy(repo, true);
     const commitArgs = caseRename ? [...config, 'commit', '-F', messageFile] : ['commit', '--only', '-F', messageFile, '--', ...repo.files];
     // Reuse the global hook's opt-in gate; all other hook checks still run.
-    if (repo.execution.pull === 'up-to-date') commitArgs.unshift('-c', 'hooks.requireUpToDate=false');
+    if (['up-to-date', 'isolated'].includes(repo.execution.pull)) commitArgs.unshift('-c', 'hooks.requireUpToDate=false');
     runGit(repo.root, commitArgs);
     repo.execution.commit = gitText(repo.root, ['rev-parse', 'HEAD']);
     repo.execution.status = 'committed';

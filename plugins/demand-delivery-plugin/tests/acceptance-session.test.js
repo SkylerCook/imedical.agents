@@ -137,6 +137,132 @@ test('unconfirmed push outcomes and in-flight BOS cannot release the batch slot 
   assert.throws(() => f.record('push', 'blocked', undefined, denial), /no in-flight/);
   assert.equal(f.state().demands[0].publication.owner, 'worker-a');
 });
+
+function isolatedRelease(t, keys = ['api']) {
+  const f = fixture(t, keys);
+  const git = (root, ...args) => {
+    const result = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  const targets = [], worktrees = {};
+  const { remoteFingerprint } = require('../scripts/publish-demand');
+  for (const { key, root, remote } of f.input.demands[0].repositories) {
+    git(root, 'init', '-b', 'dev');
+    git(root, 'config', 'user.name', 'Fixture');
+    git(root, 'config', 'user.email', 'fixture@example.invalid');
+    git(root, 'config', 'commit.gpgSign', 'false');
+    git(root, 'config', 'core.hooksPath', path.join(f.root, 'empty-hooks'));
+    fs.writeFileSync(path.join(root, 'changed.txt'), 'Initial\n');
+    git(root, 'add', 'changed.txt');
+    git(root, 'commit', '-m', 'Initial');
+    const base = git(root, 'rev-parse', 'HEAD');
+    git(root, 'remote', 'add', remote, path.join(f.root, `${key}.git`));
+    worktrees[key] = path.join(f.root, `candidate-${key}`);
+    git(root, 'worktree', 'add', '--detach', worktrees[key], base);
+    targets.push({ key, base, remoteFingerprint: remoteFingerprint(root, remote) });
+  }
+  f.decision(); f.authorize(); f.claim('10', 'worker-a', worktrees); f.publish();
+  const releaseInput = { id: '10', owner: 'worker-a', receipt: f.commit(), targets };
+  const item = () => f.state().demands[0];
+  const prepare = () => f.act('prepare-release', releaseInput);
+  const record = (key, status, extra = {}) => f.act('record-release', { id: '10', owner: 'worker-a',
+    key, status, planHash: item().release.planHash, ...extra });
+  const settle = () => f.act('settle-release', { id: '10', owner: 'worker-a', planHash: item().release.planHash });
+  const remoteReceipt = key => {
+    const { commit, remote, ref } = item().release.repositories.find(target => target.key === key);
+    return { key, commit, remote, ref, remoteHash: commit, verified: true };
+  };
+  return { ...f, git, releaseInput, item, prepare, recordRelease: record, settle, remoteReceipt };
+}
+
+test('isolated release denial preserves the candidate, keeps the real ref at base and frees another delivery', t => {
+  const f = isolatedRelease(t);
+  const { root } = f.input.demands[0].repositories[0];
+  const { base } = f.releaseInput.targets[0];
+  const wrongRemote = structuredClone(f.releaseInput);
+  wrongRemote.targets[0].remoteFingerprint = '0'.repeat(64);
+  assert.throws(() => f.act('prepare-release', wrongRemote), /approved release target/);
+  const wrongFiles = structuredClone(f.releaseInput);
+  wrongFiles.receipt.repositories[0].files.push('unapproved.txt');
+  assert.throws(() => f.act('prepare-release', wrongFiles), /accepted scope/);
+  f.prepare();
+  const { worktree, commit } = f.item().release.repositories[0];
+  const planHash = f.item().release.planHash;
+  assert.throws(() => f.record('commit', 'succeeded', f.releaseInput.receipt), /Verify the frozen release/);
+  assert.throws(() => f.act('record-release', { id: '10', owner: 'worker-a', key: 'api', status: 'running' }), /planHash/);
+  assert.throws(() => f.recordRelease('api', 'running', { planHash: '0'.repeat(64) }), /plan changed/);
+  f.recordRelease('api', 'blocked', { evidenceRef: 'Host denied before starting Git' });
+  assert.equal(f.git(root, 'rev-parse', 'refs/heads/dev'), base);
+  assert.equal(f.git(worktree, 'rev-parse', 'HEAD'), commit);
+  assert.equal(f.item().publication, null);
+  assert.equal(f.item().claim, null);
+  assert.equal(f.item().delivery.commit.status, 'pending');
+  assert.equal(f.item().delivery.push.status, 'pending');
+  assert.equal(api.readyForClaim(f.state(), f.item()), false);
+  assert.throws(() => f.claim(), /resume explicitly/);
+  assert.throws(() => f.decision('10', 'deferred'), /Delivery has started/);
+  f.decision('2');
+  assert.throws(() => f.claim('2', 'worker-b', { api: worktree }), /already in use/);
+  f.claim('2', 'worker-b'); f.publish('2', 'worker-b');
+  f.act('release', { id: '2', owner: 'worker-b' });
+  f.act('claim', { id: '10', owner: 'worker-a', resume: true });
+  f.publish();
+  assert.equal(f.item().release.planHash, planHash);
+  assert.equal(f.item().release.repositories[0].status, 'prepared');
+  assert.equal(f.item().claim.worktrees.api, worktree);
+});
+
+test('settling an isolated release needs remote receipts and verifies the real checkout before BOS', t => {
+  const f = isolatedRelease(t);
+  f.prepare();
+  f.recordRelease('api', 'running');
+  assert.throws(() => f.recordRelease('api', 'running'), /already running/);
+  assert.throws(() => f.recordRelease('api', 'blocked', { evidenceRef: 'late denial' }), /before the command began/);
+  f.recordRelease('api', 'unknown', { evidenceRef: 'Connection lost' });
+  assert.throws(() => f.recordRelease('api', 'running'), /readback before retry/);
+  assert.throws(f.settle, /Verify every prepared commit on the remote/);
+  const receipt = f.remoteReceipt('api');
+  assert.throws(() => f.recordRelease('api', 'succeeded', { receipt: { ...receipt, ref: 'refs/heads/unapproved' } }), /exact target/);
+  // The publisher verified this remote readback; the state machine consumes its receipt.
+  f.recordRelease('api', 'succeeded', { receipt });
+  f.recordRelease('api', 'succeeded', { receipt });
+  assert.equal(f.item().publication, null);
+  assert.equal(f.item().claim.owner, 'worker-a');
+  assert.throws(f.settle, /not contained/);
+  assert.equal(f.item().delivery.commit.status, 'pending');
+  assert.equal(f.item().delivery.push.status, 'pending');
+  f.decision('2'); f.claim('2', 'worker-b'); f.publish('2', 'worker-b');
+  assert.equal(f.state().demands[1].publication.owner, 'worker-b');
+  const { root, ref } = f.input.demands[0].repositories[0];
+  f.git(root, 'merge', '--ff-only', receipt.commit);
+  f.settle();
+  const realRoot = fs.realpathSync.native(root);
+  assert.deepEqual(api.selection(f.item()), [{ repo: realRoot, ref, hash: receipt.commit }]);
+  assert.deepEqual(f.item().delivery.commit.i18nReview.commits, [{ root, commit: receipt.commit }]);
+  assert.deepEqual(f.item().delivery.push.records, [receipt]);
+  assert.equal(f.item().delivery.bos.status, 'pending');
+  f.bos();
+  assert.equal(api.summarize(f.state(), 'delivered').csv, '10');
+});
+
+test('replanning after a verified non-write preserves already published repositories', t => {
+  const f = isolatedRelease(t, ['api', 'web']);
+  f.prepare();
+  const replacePlanHash = f.item().release.planHash;
+  // Idempotent remote readback may recover a publish that was not recorded locally.
+  const receipt = f.remoteReceipt('api');
+  f.recordRelease('api', 'succeeded', { receipt });
+  f.recordRelease('web', 'running');
+  f.recordRelease('web', 'unknown', { evidenceRef: 'Connection lost' });
+  assert.throws(() => f.act('prepare-release', { ...f.releaseInput, replacePlanHash }), /Reconcile the prior release/);
+  f.recordRelease('web', 'failed', { evidenceRef: 'Previous process exited; remote still at base' });
+  f.act('prepare-release', { ...f.releaseInput, replacePlanHash });
+  assert.equal(f.item().release.repositories[0].status, 'succeeded');
+  assert.deepEqual(f.item().release.repositories[0].receipt, receipt);
+  assert.equal(f.item().release.repositories[1].status, 'prepared');
+});
+
 test('all repositories must have exact verified commits before a BOS receipt is accepted', t => {
   const f = fixture(t, ['api', 'web']); f.prepare();
   const bad = f.commit(); bad.repositories.pop();

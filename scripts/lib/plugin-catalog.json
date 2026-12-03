@@ -570,7 +570,7 @@
       "directory": "demand-delivery-plugin",
       "manifest": {
         "name": "demand-delivery-plugin",
-        "version": "0.13.1",
+        "version": "0.13.2",
         "displayName": "Demand Delivery Plugin",
         "description": "跨技术栈的需求提交，支持 project 显式无编号提交，以及连续人工验收、逐号交付恢复。",
         "entry": "AGENTS.md",
@@ -605,7 +605,7 @@
           }
         ]
       },
-      "manifestHash": "5ad1a79d84ee5348ea4c3b4ce0d1298628eec2c957e42586a5ed4ca0501d7245"
+      "manifestHash": "f9a961177ffd25a22f1a5e491f9ed00236e14cd4b9094fe758d8641c455f88de"
     },
     {
       "directory": "document-generation-plugin",

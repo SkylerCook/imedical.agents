@@ -71,6 +71,18 @@ function noIdPlan(repo, extra = []) {
   ], repo).stdout);
 }
 
+test('isolated apply refuses the shared checkout before touching its index', () => {
+  const f = createRepo();
+  fs.writeFileSync(path.join(f.root, 'target.txt'), 'accepted later\n');
+  const planned = noIdPlan(f.root);
+  const original = git(f.root, ['rev-parse', 'HEAD']).stdout.trim();
+  const result = runCli(['apply', '--plan', planned.planPath, '--confirm-commit', '--isolated'], f.root, true);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /只允许在隔离工作树/);
+  assert.equal(git(f.root, ['rev-parse', 'HEAD']).stdout.trim(), original);
+  assert.equal(git(f.root, ['diff', '--cached', '--name-only']).stdout, '');
+});
+
 test('push-plan isolates earlier unpublished commits and sends only the later accepted change', () => {
   const f = createRepo();
   const bare = path.join(f.parent, 'remote.git');

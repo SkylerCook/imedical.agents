@@ -310,6 +310,8 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 
 跨技术栈的需求提交与连续人工验收。demand-commit 支持 standard/project、精确文件计划、防漂移和本地提交校验；--plan 不提交，--commit 仅授权本地提交，project 暂无需求号可显式加 --no-id。[demand-acceptance](plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md) 接收连续验收与断点恢复。`demand-acceptance --pass` 支持编号列表及多行“编号＋标题”，范围确定后登记通过并直接逐号交付。独立需求逐号交付，主子共享提交及明确无代码项先按[代码归属协议](docs/demand-code-ownership.md)分流，不将单个子项通过视为整组可提交。默认定位当前工作区来源，`--worktree [路径]` 显式指定来源；最终目标单独确认，BOS 前须取得实仓 commit，own/parent/none 混合组逐项及整组分别核验完成。默认先提交推送再补 BOS，日志缺口只暂停日志，Git 完成即释放发布权；代码已推送但 BOS 待补时单列状态，完整交付仍须全部适用回执。选用 BOS 写入时条件使用 bos-plugin。按项目 profile 接入并刷新 thin-index，已部署旧入口由更新器迁移。报告按[共享测试协议](agents/_shared/testing-protocol.md#结果与交接)分别统计人工补验与待用户验收结论，保留实际功能验证范围。处理报告固定包含本批全部需求号汇总（含基线已满足、无需新增代码项），状态分组另列；格式与完整性核对见 [编号汇总契约](plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#编号汇总契约)。
 
+新通过项先准备隔离候选，再一次送审并执行推送与远端回查。远端确认后登记正式回执，旧批次从已有提交恢复。 [隔离候选发布](plugins/demand-delivery-plugin/references/acceptance-session.md#隔离候选发布)
+
 日常交付回执把当前结论和待处理事项放在前面，按目标仓库列出提交和推送核验结果。 [交付回执示例](plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#交付回执)
 
 框架推送新标版提交前检查实际提交对象的完整消息。Git 2.54+ 可对选定的标版业务仓另行启用本地格式钩子，已有钩子继续运行。 [标版提交格式](plugins/demand-delivery-plugin/skills/demand-commit/SKILL.md#提交格式)
@@ -329,7 +331,7 @@ Explorer -> Classifier -> Coder -> Template/Seed -> Verifier
 - 前端任务按目标工程 `project.jsonc` 的 `plugins` 节 执行条件 i18n 门禁：只有 i18n 已启用且任务或 diff 命中翻译 helper、翻译 key 或用户可见文案时，才追加 i18n 规则与稳定 key 检查；普通前端需求不进入完整 i18n workflow。
 - 本地优先、按需上传/编译的工作流约束。后端编译后回读并仅回填 Storage，覆盖新增表和字段演进；失败区分远端已编译与本地未同步，受管夜跑保留源码冻结版本复审门禁，见 [部署契约](plugins/coding-iris-plugin/references/deployment-protection.md#编译后-storage-同步)。
 - 已有显式 SQL Storage 类使用 `^` 分段时，新增持久化字段须同步填写 `SQLMap` 的新段位，编译后回读核对字段落位。部署拦截会提示先核对远端基线或如何修正上传候选。 [显式 SQL Storage 新增字段](plugins/coding-iris-plugin/references/deployment-protection.md#显式-sql-storage-新增字段)
-- 当前前端 UTF-8 原样编辑、导出和上传流程，以及仅供显式历史工程使用的 legacy GB2312 promote 兼容流程。
+- 前端编辑核对写入前后的换行、BOM 和文件尾，导出与上传沿既有编码约定。legacy GB2312 promote 仅用于明确指定的历史工程。 [前端编码契约](plugins/coding-iris-plugin/references/frontend-encoding.md)
 - HISUI 控件/API 按需读取 `references/hisui-widget-index.md`，主题 CSS、locale CSS、语义 class、图标和插图按需读取 `references/hisui-style-index.md`；弹窗内面板留白、裁切与滚动异常见[宽度排查指导](plugins/coding-iris-plugin/references/hisui-style-index.md#弹窗内面板的宽度留白与滚动)。
 - HISUI 资产固定到上游 `8fe1070`（2026-12-01），从 Gitee 的 `wanghc123/hisui` 检查更新。来源、构建与文件 SHA-256 见 [vendor 说明](vendor/hisui/README.md)；源仓具备只读检查、固定提交重建、校验与失败回滚入口，coding-iris-plugin 0.35.3 同步源码索引与新增 API/主题兼容说明。沿正常能力包更新分发，不改已有项目预览路径；上游已知资源缺项与实际 HIS 应用 helper 分开核对。
 - iris-agentic-dev MCP server Windows x64 可执行文件（当前 **v1.7.1**）内置在 `.agents/vendor/iris-agentic-dev/`；Windows 安装/更新先识别适用的 IRIS MCP 配置，再检查 vendor exe；仅有通用工程配置时跳过。有可用 vendor 时只把既有 IRIS MCP `command` / `mcp.serverPath` 收敛到该项目相对路径，目标工程 `.mcp.json` 仍保存实际连接事实，其它连接字段和 MCP server 不变。Write 只有在重新读取并确认 `.mcp.json` 与既有 `project-env.json` 均已落盘后才报告成功；历史更新器的确定性两阶段兼容命令见更新 runbook。
