@@ -126,6 +126,8 @@ IRIS 部署配置缺失时：Overlay 仅使用项目 manifest 明确声明的 pr
 
 明确调用开展验收交付后，默认先提交推送再补录适用的标版 BOS 日志。日志失败或未知只暂停日志，Git 完成即释放发布权供下一条继续。全部适用回执成功才算完整交付。遇到[宿主审批](../../plugins/demand-delivery-plugin/skills/demand-acceptance/SKILL.md#宿主审批)拒绝时，保留验收结论与已完成回执，从受阻阶段续接。用户明确暂不交付时保留限制。批次恢复见[验收索引协议](../../plugins/demand-delivery-plugin/references/acceptance-session.md)。正常更新能力包并刷新已启用索引即可取得。
 
+共享分支暂有其他待推提交时，独立需求可从远端基线隔离交付。有真实依赖的需求按依赖顺序发布。宿主拒绝本次推送时，已有提交保留，同批独立需求继续处理。[推送计划与隔离](../../plugins/demand-delivery-plugin/references/acceptance-session.md#推送计划与隔离)
+
 ## Rule、reference 和脚本怎么用
 
 - **Rule**：约束如何执行。Agent 先读工程入口和 profile，再按 skill 或规则索引加载相关 rule；命中前端 i18n 等条件时追加专项约束，不默认全量加载。

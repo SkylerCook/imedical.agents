@@ -345,6 +345,7 @@ function applyCore(state, command, input, verifyCommit) {
     const item = demand(state, input), owner = text(input.owner, 'owner');
     if (item.decision.status !== 'passed') fail('Only a human-passed demand can be delivered');
     if (completed(state, item, verifyCommit)) fail('Demand is already delivered');
+    if (item.delivery.push.status === 'blocked' && input.resume !== true) fail('Push is blocked; resume explicitly after the approval issue is resolved');
     if (!groupReady(state, item)) fail('All related child demands must pass human acceptance before shared delivery');
     if (mode(item) === 'parent' && codeOwner(state, item).delivery.commit.status !== 'succeeded') fail('Wait for the verified parent commit; do not create a child commit');
     if (item.claim) {
@@ -396,7 +397,10 @@ function applyCore(state, command, input, verifyCommit) {
   }
   if (command === 'release') {
     const item = owned(state, input);
-    if (item.delivery.commit.status !== 'pending' || item.delivery.commit.records.length || item.delivery.bos.status === 'unknown') fail('Keep delivery ownership until the recorded side effects are reconciled');
+    const untouched = item.delivery.commit.status === 'pending' && !item.delivery.commit.records.length;
+    if ((!untouched && item.delivery.push.status !== 'blocked') || ['running', 'unknown'].includes(item.delivery.bos.status)) {
+      fail('Keep delivery ownership until the recorded side effects are reconciled');
+    }
     item.claim = null; item.publication = null;
     return state;
   }
@@ -424,7 +428,7 @@ function applyCore(state, command, input, verifyCommit) {
   if (command !== 'record') fail('Unknown mutation command');
   const item = owned(state, input), phase = input.phase;
   if (input.durationMs !== undefined && (!Number.isFinite(input.durationMs) || input.durationMs < 0)) fail('durationMs must be finite and non-negative');
-  if (!PHASES.includes(phase) || !['running', 'failed', 'unknown', 'succeeded'].includes(input.status)) fail('Invalid delivery phase/status');
+  if (!PHASES.includes(phase) || !['running', 'failed', 'unknown', 'succeeded', 'blocked'].includes(input.status)) fail('Invalid delivery phase/status');
   const action = phase === 'bos' ? 'bos-log' : phase;
   if (!state.scope.deliveryActions.includes(action)) fail('Phase is outside the requested delivery actions');
   if (state.authorizations[action]?.scopeHash !== state.scopeHash) fail(`Missing scoped authorization: ${action}`);
@@ -437,6 +441,17 @@ function applyCore(state, command, input, verifyCommit) {
     if (mode(item) === 'parent' && !sameSelection(actual, realSelection(state, codeOwner(state, item), verifyCommit))) fail('Inherited real commits differ from the parent');
   }
   const previous = item.delivery[phase];
+  if (input.status === 'blocked') {
+    if (phase !== 'push' || previous.status !== 'running' || ['running', 'unknown'].includes(item.delivery.bos.status)) {
+      fail('An approval denial can release only a pending push whose command did not start, with no in-flight or unknown BOS write');
+    }
+    const at = now(), evidenceRef = text(input.evidenceRef, 'approval denial evidenceRef');
+    item.delivery.push = { ...previous, status: 'blocked', at, evidenceRef };
+    item.history.push({ event: 'push', status: 'blocked', at, evidenceRef });
+    item.publication = null;
+    item.claim = null;
+    return state;
+  }
   if (phase === 'push' && ['running','succeeded'].includes(input.status) &&
       (item.demandKind === 'standard' || item.delivery.commit.kind === 'standard' || state.scope.deliveryActions.includes('bos-log'))) {
     assertReviewedCommits(item.delivery.commit.records,item.delivery.commit.i18nReview);
@@ -521,6 +536,7 @@ function apply(state, command, input) {
 }
 function readyForClaim(state, item, verifyCommit = createCommitVerifier()) {
   return item.decision.status === 'passed' && groupReady(state, item) && !completed(state, item, verifyCommit) && !item.claim &&
+    item.delivery.push.status !== 'blocked' &&
     (mode(item) !== 'parent' || codeOwner(state, item).delivery.commit.status === 'succeeded');
 }
 function summarize(state, kind = 'accepted', includeGroup = true) {

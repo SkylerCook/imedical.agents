@@ -71,6 +71,47 @@ function noIdPlan(repo, extra = []) {
   ], repo).stdout);
 }
 
+test('push-plan isolates earlier unpublished commits and sends only the later accepted change', () => {
+  const f = createRepo();
+  const bare = path.join(f.parent, 'remote.git');
+  git(f.root, ['init', '--bare', bare]);
+  git(f.root, ['remote', 'add', 'origin', bare]);
+  git(f.root, ['push', '-u', 'origin', 'main']);
+  const base = git(f.root, ['rev-parse', 'HEAD']).stdout.trim();
+  const commitFile = (root, file, message) => {
+    fs.writeFileSync(path.join(root, file), `${message}\n`);
+    git(root, ['add', file]);
+    git(root, ['commit', '-m', message]);
+    return git(root, ['rev-parse', 'HEAD']).stdout.trim();
+  };
+  const pending = commitFile(f.root, 'target.txt', 'fix(11):pending approval');
+  const chained = commitFile(f.root, 'unrelated.txt', 'fix(12):independent');
+  const quote = 'demand-acceptance --pass 12';
+  const pushPlan = (root, commit, ...extra) => runCli([
+    'push-plan', '--repo', root, '--kind', 'project', '--demand', '12', '--commit', commit,
+    '--remote', 'origin', '--ref', 'refs/heads/main', '--base', base, '--quote', quote,
+    '--file', 'unrelated.txt', ...extra,
+  ], root, true);
+  assert.deepEqual(JSON.parse(pushPlan(f.root, chained).stdout).outgoing, [pending, chained]);
+  assert.equal(JSON.parse(pushPlan(f.root, chained).stdout).status, 'requires-isolation');
+  const isolated = path.join(f.parent, 'isolated');
+  git(f.root, ['worktree', 'add', '--detach', isolated, base]);
+  git(isolated, ['cherry-pick', chained]);
+  const independent = git(isolated, ['rev-parse', 'HEAD']).stdout.trim();
+  const result = JSON.parse(pushPlan(isolated, independent).stdout);
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(result.outgoing, [independent]);
+  assert.ok(result.justification.includes(quote));
+  assert.ok(result.justification.includes('refs/heads/main'));
+  assert.match(pushPlan(isolated, independent, '--file', 'target.txt').stderr, /推送差异文件与已验收范围不一致/);
+  assert.equal(git(f.root, ['ls-remote', 'origin', 'refs/heads/main']).stdout.trim().split(/\s/)[0], base);
+  run('git', result.gitArgs, isolated);
+  assert.equal(git(f.root, ['ls-remote', 'origin', 'refs/heads/main']).stdout.trim().split(/\s/)[0], independent);
+  assert.equal(git(f.root, ['merge-base', '--is-ancestor', pending, independent], true).status, 1);
+  assert.equal(git(f.root, ['rev-parse', 'HEAD']).stdout.trim(), chained);
+  git(f.root, ['worktree', 'remove', isolated]);
+});
+
 test('no-id plans are distinct and commit verified project changes without a demand scope', () => {
   const f = createRepo();
   fs.writeFileSync(path.join(f.root, 'target.txt'), 'early development\n');

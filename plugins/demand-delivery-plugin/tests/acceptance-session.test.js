@@ -101,6 +101,42 @@ test('claims cannot silently switch worktrees during resume', t => {
   const isolated = path.join(f.root, 'isolated'); fs.mkdirSync(isolated);
   assert.throws(() => f.claim('10', 'worker-a', { api: isolated }), /worktree|Worktree/);
 });
+test('push denial releases the batch slot without discarding the accepted commit or partial push', t => {
+  const f = fixture(t, ['api', 'web']);
+  f.prepare(); f.commits();
+  f.record('push', 'succeeded', f.push('api'));
+  f.record('push', 'running');
+  f.decision('2');
+  const before = f.state().demands[0];
+  assert.throws(() => f.record('push', 'blocked'), /evidenceRef/);
+  f.record('push', 'blocked', undefined, { evidenceRef: 'host denied process creation' });
+  const parked = f.state().demands[0];
+  assert.equal(parked.claim, null);
+  assert.equal(parked.publication, null);
+  assert.deepEqual(parked.delivery.commit, before.delivery.commit);
+  assert.deepEqual(parked.delivery.push.records, before.delivery.push.records);
+  assert.equal(api.readyForClaim(f.state(), parked), false);
+  assert.throws(() => f.claim(), /resume explicitly/);
+  f.claim('2', 'worker-b'); f.publish('2', 'worker-b');
+  assert.equal(f.state().demands[1].publication.owner, 'worker-b');
+  f.act('release', { id: '2', owner: 'worker-b' });
+  f.act('claim', { id: '10', owner: 'worker-a', resume: true });
+  f.publish();
+  f.record('push', 'running'); f.record('push', 'succeeded', f.push('web'));
+  assert.equal(f.state().demands[0].delivery.push.records.length, 2);
+});
+
+test('unconfirmed push outcomes and in-flight BOS cannot release the batch slot as an approval denial', t => {
+  const f = fixture(t); f.prepare(); f.commits();
+  const denial = { evidenceRef: 'host report' };
+  f.record('push', 'running'); f.record('push', 'unknown');
+  assert.throws(() => f.record('push', 'blocked', undefined, denial), /command did not start/);
+  f.record('push', 'running');
+  const select = api.selection(f.state().demands[0]);
+  f.record('bos', 'running', { select });
+  assert.throws(() => f.record('push', 'blocked', undefined, denial), /no in-flight/);
+  assert.equal(f.state().demands[0].publication.owner, 'worker-a');
+});
 test('all repositories must have exact verified commits before a BOS receipt is accepted', t => {
   const f = fixture(t, ['api', 'web']); f.prepare();
   const bad = f.commit(); bad.repositories.pop();

@@ -670,6 +670,47 @@ function verifyCommand(args) {
   console.log(JSON.stringify(plan, null, 2));
 }
 
+function pushPlan(args) {
+  const { demand, remote, ref, commit, base, source = commit, quote, kind } = args;
+  if (!args.repo || !/^\d+$/.test(demand || '') || !/^[a-z0-9][a-z0-9._/-]*$/i.test(remote || '') ||
+      !/^refs\/heads\/[^\s]+$/.test(ref || '') || ![commit, base, source].every(sha => /^[a-f0-9]{40}$/.test(sha || '')) ||
+      !KINDS.has(kind) || !quote?.trim() || !args.files.length) {
+    throw new Error('push-plan 需要仓库、需求号、类型、remote、完整目标 ref、远端基线 SHA、业务 SHA、用户授权原话和精确文件清单');
+  }
+  const repo = fs.realpathSync.native(path.resolve(args.repo));
+  const readOnly = { env: { GIT_NO_REPLACE_OBJECTS: '1', GIT_OPTIONAL_LOCKS: '0' } };
+  const read = (...parameters) => gitText(repo, parameters, readOnly);
+  const contains = (ancestor, tip) => {
+    const result = runGit(repo, ['merge-base', '--is-ancestor', ancestor, tip], { ...readOnly, allowFailure: true });
+    if (result.status > 1) throw new Error('无法核对发布提交的祖先关系');
+    return result.status === 0;
+  };
+  if (comparable(fs.realpathSync.native(read('rev-parse', '--show-toplevel'))) !== comparable(repo)) throw new Error('push-plan 需要 Git 仓库根目录');
+  read('check-ref-format', ref);
+  if (read('remote', 'get-url', '--push', '--all', remote).split(/\r?\n/).length !== 1) throw new Error('remote 配置了多个推送目标');
+  for (const sha of new Set([base, commit, source])) {
+    if (read('rev-parse', '--verify', `${sha}^{commit}`) !== sha) throw new Error('推送范围必须使用实际提交 SHA');
+  }
+  if (kind === 'standard') verifyStandardCommitMessage(repo, commit, demand);
+  else if (!new RegExp(`^[a-z]+\\(${demand}\\):`).test(read('show', '-s', '--format=%s', commit))) {
+    throw new Error('推送提交的需求号与已验收需求不一致');
+  }
+  const result = { demand, repo, remote, ref, base, commit, source };
+  if (contains(commit, base)) return { ...result, status: 'already-published' };
+  if (!contains(base, source) || !contains(commit, source)) return { ...result, status: 'requires-isolation' };
+  const range = `${base}..${source}`;
+  const outgoing = read('rev-list', '--reverse', '--topo-order', range).split(/\r?\n/);
+  const expected = source === commit ? [commit] : [commit, source];
+  if (outgoing.length !== expected.length || outgoing.some((sha, index) => sha !== expected[index]) ||
+      (source !== commit && read('show', '-s', '--format=%P', source) !== `${base} ${commit}`)) {
+    return { ...result, status: 'requires-isolation', outgoing };
+  }
+  const changed = runGit(repo, ['diff', '--no-ext-diff', '--name-only', '--no-renames', '-z', base, source], readOnly).stdout.split('\0').filter(Boolean).sort();
+  if (JSON.stringify(changed) !== JSON.stringify([...new Set(args.files)].sort())) throw new Error('推送差异文件与已验收范围不一致');
+  return { ...result, status: 'ready', outgoing, files: changed, gitArgs: ['-C', repo, 'push', '--no-follow-tags', '--recurse-submodules=no', remote, `${source}:${ref}`],
+    justification: `用户原话为「${quote}」。该调用授权本需求交付及目标分支推送。需求 ${demand} 将 ${repo} 的 ${outgoing.join('、')} 从已核对的远端基线 ${base} 快进推送到 ${remote} ${ref}，涉及 ${changed.length} 个已验收文件。` };
+}
+
 function main() {
   const [, , command, action, ...options] = process.argv;
   if (command === 'hook') {
@@ -686,11 +727,12 @@ function main() {
   else if (args.command === 'refresh-check') refreshCheckCommand(args);
   else if (args.command === 'apply') applyCommand(args);
   else if (args.command === 'verify') verifyCommand(args);
+  else if (args.command === 'push-plan') console.log(JSON.stringify(pushPlan(args), null, 2));
   else if (args.command === 'verify-message') {
     if (!args.repo || !args.commit || !args.demand) throw new Error('用法: commit-demand.js verify-message --repo <仓库> --commit <完整 SHA> --demand <需求号>');
     verifyStandardCommitMessage(path.resolve(args.repo), args.commit, args.demand);
     console.log(JSON.stringify({ status: 'verified', commit: args.commit, demand: args.demand }));
-  } else throw new Error('用法: commit-demand.js <plan|review|refresh-check|apply|verify|verify-message|hook> ...');
+  } else throw new Error('用法: commit-demand.js <plan|review|refresh-check|apply|verify|verify-message|push-plan|hook> ...');
 }
 
 if (require.main === module) {
@@ -702,4 +744,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { main, buildMessage, validateModification, planCommand, applyCommand, verifyCommand };
+module.exports = { main, buildMessage, validateModification, planCommand, applyCommand, verifyCommand, pushPlan };
