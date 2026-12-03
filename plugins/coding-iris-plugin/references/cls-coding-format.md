@@ -25,6 +25,18 @@
 
 新增或重命名 ObjectScript 分层类时，类名末尾表示层级的 `BLH`、`SQL`、`DATA` 必须全部大写。例如，`OrderBLH`、`OrderSQL`、`OrderDATA` 符合规范，`OrderBlh`、`OrderSql`、`OrderData` 均须修正。修改已有类的方法时，保留该类原名。
 
+### 实体属性与 SQL 字段命名（OS012）
+
+OS012 仅适用于本次新建表的实体类。历史类的新增属性、字段修改和既有声明均排除在本条编码与 Review 范围外。新表中映射到 SQL 列的属性按以下规则命名：`Property` 名用小驼峰，显式声明的 `SqlFieldName` 用全小写下划线命名。两侧单词及顺序一致，连续缩写按一个词处理。
+
+SQL 列名已确定时，按下划线分词反推新增属性名，并沿用项目已有的缩写写法。例如，`create_user_dr`、`update_user_dr` 对应 `createUserDR`、`updateUserDR`；`create_datetime`、`update_datetime` 对应 `createDatetime`、`updateDatetime`，属性类型仍写 `%DateTime`。新表可用 `createTime → create_time`、`updateTime → update_time` 表示创建与更新时间。已有对外属性如 `createDateTime` 保留原名及 SQL 映射。
+
+```objectscript
+Property effectText As %String(COLLATION = "Exact", MAXLEN = 1024) [ SqlColumnNumber = 22, SqlFieldName = effect_text ];
+```
+
+例如 `requireText` 对应 `require_text`，引用属性 `applyUserDR` 对应 `apply_user_dr`，`effectIds` 对应 `effect_ids`。Review 时核对实际声明，`effect_Ids` 中的大写 `I` 应改为小写。已有列名属于 SQL 接口契约，涉及改名时单独评估迁移和调用方。
+
 ### 通用命名约定
 
 | 对象 | 默认约定 | 示例 |

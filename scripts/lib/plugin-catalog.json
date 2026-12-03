@@ -365,7 +365,7 @@
       "directory": "coding-iris-plugin",
       "manifest": {
         "name": "coding-iris-plugin",
-        "version": "0.35.7",
+        "version": "0.35.8",
         "displayName": "IRIS Coding Plugin",
         "description": "Reusable fast/full/guarded coding rules and workflows for IRIS ObjectScript, CSP, JavaScript, and HISUI projects.",
         "entry": "AGENTS.md",
@@ -551,7 +551,7 @@
           "vendor/xml-parser"
         ]
       },
-      "manifestHash": "0d0ce44e9df8c0d401aa6724eb54c8bb787223b5c0ce042b83799acdcd2887a3"
+      "manifestHash": "329e4fadf8733bde2a0df25e32e2ee50ce85ee04d8eab2aae8905357f61f6acb"
     },
     {
       "directory": "demand-clarification-plugin",
